@@ -1,0 +1,16 @@
+---
+// PLACEHOLDER wordmark: plain type until ERCM has a logo file.
+// Replace the inner markup with an <img> or inline SVG when one exists.
+import { SITE } from '../../site.config.mjs';
+interface Props { size?: 'sm' | 'lg' }
+const { size = 'sm' } = Astro.props;
+---
+<a href="/" class="group inline-flex flex-col no-underline" aria-label={`${SITE.shortName} home`}>
+  <span
+    class:list={[
+      'font-serif font-semibold tracking-tight text-ink',
+      size === 'lg' ? 'text-4xl' : 'text-2xl',
+    ]}
+  >{SITE.shortName}</span>
+  <span class="mt-0.5 block h-0.5 w-6 bg-gold transition-all group-hover:w-full" aria-hidden="true"></span>
+</a>

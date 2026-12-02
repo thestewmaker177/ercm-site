@@ -1,0 +1,14 @@
+---
+// A visibly-labelled placeholder. Anything rendered through this is NOT
+// real content, and the label says so. Used for unbuilt sections and,
+// later, for clearly-marked example content.
+interface Props { phase?: number; title?: string }
+const { phase, title = 'Not built yet' } = Astro.props;
+---
+<div class="my-8 border border-dashed border-ink-2/50 bg-surface px-5 py-6">
+  <p class="label mb-2 text-gold-ink">
+    Placeholder{phase !== undefined && <span> · builds in Phase {phase}</span>}
+  </p>
+  <p class="font-serif text-xl text-ink">{title}</p>
+  <div class="mt-2 text-sm text-ink-2"><slot /></div>
+</div>

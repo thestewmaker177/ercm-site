@@ -1,0 +1,18 @@
+# build output
+dist/
+.astro/
+.wrangler/
+
+# dependencies
+node_modules/
+
+# secrets: API keys live in Cloudflare, never in the repo
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# logs and OS files
+npm-debug.log*
+.DS_Store

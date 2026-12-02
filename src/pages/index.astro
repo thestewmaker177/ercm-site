@@ -1,0 +1,42 @@
+---
+// Home: the shop window. Phase 0 shows the final layout as labelled
+// placeholders; Phase 6 wires each block to live data from its section.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Placeholder from '../components/Placeholder.astro';
+import { SITE } from '../../site.config.mjs';
+---
+<BaseLayout>
+  <section class="border-b border-rule pb-12 pt-14 sm:pt-24">
+    <p class="label mb-4">{SITE.name}</p>
+    <h1 class="max-w-[22ch] text-4xl sm:text-6xl">
+      Student equity research and market tools, published in the open.
+    </h1>
+    <p class="mt-6 max-w-[56ch] text-lg text-ink-2">
+      Read a report, use a tool, take what is useful. No application required.
+    </p>
+    <p class="mt-8 flex flex-wrap gap-x-6 gap-y-2">
+      <a href="/research">Read the research</a>
+      <a href="/markets">Open the market tools</a>
+    </p>
+  </section>
+
+  <Placeholder phase={3} title="Next three catalysts">
+    A live strip counting down to the next three market events: earnings for covered names and major economic releases.
+  </Placeholder>
+
+  <Placeholder phase={2} title="Latest research">
+    The three most recent reports, each with ticker, call and one-line thesis.
+  </Placeholder>
+
+  <Placeholder phase={5} title="Newest indicator">
+    The most recent Quant Lab indicator, or an honest note that the first is in progress.
+  </Placeholder>
+
+  <Placeholder phase={4} title="Analyst program banner">
+    Shown only while applications are open; switches on and off from the application dates.
+  </Placeholder>
+
+  <Placeholder phase={4} title="Partners">
+    Partner logos, once there are partners to show.
+  </Placeholder>
+</BaseLayout>

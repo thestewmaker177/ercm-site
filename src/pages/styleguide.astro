@@ -1,0 +1,106 @@
+---
+// Internal reference for the design system. Not linked in the nav and
+// never indexed. Use it to check tokens, type and number formatting.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Change from '../components/Change.astro';
+import Placeholder from '../components/Placeholder.astro';
+import Disclaimer from '../components/Disclaimer.astro';
+
+const swatches = [
+  { name: 'Ground', token: '--ground', hex: '#FAF8F2', use: 'Page background', ratio: '' },
+  { name: 'Surface', token: '--surface', hex: '#FFFFFF', use: 'Cards, panels', ratio: '' },
+  { name: 'Rule', token: '--rule', hex: '#E4DECF', use: 'Hairlines (decorative)', ratio: '1.26' },
+  { name: 'Navy ink', token: '--ink', hex: '#14233F', use: 'Headings, body', ratio: '14.74' },
+  { name: 'Ink secondary', token: '--ink-2', hex: '#5A6475', use: 'Labels, captions', ratio: '5.63' },
+  { name: 'Gold', token: '--gold', hex: '#C79A3A', use: 'Non-text accent only', ratio: '2.44' },
+  { name: 'Gold ink', token: '--gold-ink', hex: '#8D6C28', use: 'Links, key figures', ratio: '4.59' },
+  { name: 'Positive', token: '--pos', hex: '#1F7A52', use: 'Gains, beats (+ sign, ▲)', ratio: '4.99' },
+  { name: 'Negative', token: '--neg', hex: '#B4323A', use: 'Losses, misses (− sign, ▼)', ratio: '5.72' },
+];
+
+// Clearly fake numbers, used only to show formatting.
+const demo = [
+  { label: 'Example A', v: 1234.5, ch: 1.24 },
+  { label: 'Example B', v: 98.07, ch: -0.61 },
+  { label: 'Example C', v: 5.0, ch: 0 },
+];
+---
+<BaseLayout title="Style guide" noindex>
+  <PageHeader eyebrow="Internal" title="Style guide: Ink & Gold" standfirst="Every token, type style and number rule in one place. All figures on this page are fake." />
+
+  <section class="mt-10">
+    <h2 class="text-2xl">Colour</h2>
+    <p class="mt-1 text-sm text-ink-2">Contrast ratio against paper. Text needs 4.5:1.</p>
+    <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {swatches.map((s) => (
+        <li class="tile flex items-center gap-4 p-3">
+          <span class="h-12 w-12 shrink-0 border border-rule" style={`background:${s.hex}`}></span>
+          <span class="text-sm">
+            <span class="block font-medium">{s.name}</span>
+            <span class="num block text-xs text-ink-2">{s.token} {s.hex}{s.ratio && ` · ${s.ratio}:1`}</span>
+            <span class="block text-xs text-ink-2">{s.use}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="mt-14">
+    <h2 class="text-2xl">Type</h2>
+    <div class="mt-6 space-y-4">
+      <p class="font-serif text-5xl">Newsreader for headings</p>
+      <p class="font-serif text-3xl italic">Italic for a pull quote or thesis line</p>
+      <p class="max-w-[60ch]">Inter for body and interface text. Reports are set in a reading column of about 68 characters, which keeps long-form research comfortable on a phone and a desktop.</p>
+      <p class="num text-lg">IBM Plex Mono for every number: 0123456789</p>
+      <p class="label">Label style for eyebrows and table heads</p>
+      <p><a href="/styleguide">A link in gold ink with a gold underline</a></p>
+    </div>
+  </section>
+
+  <section class="mt-14">
+    <h2 class="text-2xl">Numbers</h2>
+    <p class="mt-1 text-sm text-ink-2">Tabular figures so columns align. Colour never appears without a sign and arrow.</p>
+    <table class="mt-6 w-full max-w-lg text-sm">
+      <thead>
+        <tr class="border-b border-ink text-left">
+          <th class="label py-2 font-medium">Series</th>
+          <th class="label py-2 text-right font-medium">Level</th>
+          <th class="label py-2 text-right font-medium">Change</th>
+        </tr>
+      </thead>
+      <tbody>
+        {demo.map((r) => (
+          <tr class="border-b border-rule">
+            <td class="py-2">{r.label}</td>
+            <td class="num py-2 text-right">{r.v.toLocaleString('en-CA', { minimumFractionDigits: 2 })}</td>
+            <td class="py-2 text-right"><Change value={r.ch} suffix="%" /></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+
+    <div class="mt-8 grid max-w-2xl gap-4 sm:grid-cols-3">
+      {demo.map((r) => (
+        <div class="tile p-4">
+          <p class="label">{r.label}</p>
+          <p class="num mt-2 text-2xl text-ink">{r.v.toLocaleString('en-CA', { minimumFractionDigits: 2 })}</p>
+          <p class="mt-1 text-sm"><Change value={r.ch} suffix="%" /></p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="mt-14">
+    <h2 class="text-2xl">Placeholder</h2>
+    <Placeholder phase={2} title="How unbuilt or example content is marked">
+      Anything inside this frame is not real content.
+    </Placeholder>
+  </section>
+
+  <section class="mt-14">
+    <h2 class="text-2xl">Disclaimer variants</h2>
+    <Disclaimer variant="report" position="Placeholder position disclosure: the author holds no position in the subject company." />
+    <Disclaimer variant="quant" />
+  </section>
+</BaseLayout>

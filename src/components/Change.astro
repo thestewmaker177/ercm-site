@@ -1,0 +1,19 @@
+---
+// A signed change figure. Enforces the house rule: positive/negative
+// colour is ALWAYS paired with a sign and an arrow, never colour alone.
+// Usage: <Change value={1.24} suffix="%" />  ->  ▲ +1.24%
+interface Props { value: number; decimals?: number; suffix?: string }
+const { value, decimals = 2, suffix = '' } = Astro.props;
+
+const dir = value > 0 ? 'up' : value < 0 ? 'down' : 'flat';
+const abs = Math.abs(value).toFixed(decimals);
+const sign = dir === 'up' ? '+' : dir === 'down' ? '−' : '';
+const arrow = dir === 'up' ? '▲' : dir === 'down' ? '▼' : '■';
+const colour = dir === 'up' ? 'text-pos' : dir === 'down' ? 'text-neg' : 'text-ink-2';
+const spoken = dir === 'up' ? 'up' : dir === 'down' ? 'down' : 'unchanged';
+---
+<span class:list={['num whitespace-nowrap', colour]}>
+  <span aria-hidden="true" class="mr-0.5 text-[0.75em]">{arrow}</span>
+  <span aria-hidden="true">{sign}{abs}{suffix}</span>
+  <span class="sr-only">{spoken} {abs}{suffix}</span>
+</span>

@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────────
+   DESIGN TOKENS: "2A, Ink & Gold"
+   Raw values live ONLY here, as CSS custom properties. Tailwind
+   utilities (bg-ground, text-ink, ...) point at these variables, so a
+   future dark mode is one extra block that redefines them.
+   Contrast ratios are against --ground (paper).
+   ───────────────────────────────────────────────────────────── */
+:root {
+  --ground:   #FAF8F2; /* page background */
+  --surface:  #FFFFFF; /* cards, panels */
+  --rule:     #E4DECF; /* hairlines, dividers (decorative only) */
+  --ink:      #14233F; /* headings, body            14.74:1 */
+  --ink-2:    #5A6475; /* labels, captions           5.63:1 */
+  --gold:     #C79A3A; /* NON-TEXT accent only: underlines, rules, chart
+                          highlights. 2.44:1, fails as text. */
+  --gold-ink: #8D6C28; /* gold for TEXT: links, key figures   4.59:1 */
+  --pos:      #1F7A52; /* gains, beats   4.99:1, always with sign/arrow */
+  --neg:      #B4323A; /* losses, misses 5.72:1, always with sign/arrow */
+  --focus:    var(--ink);
+
+  color-scheme: light;
+}
+
+/* Future dark mode for data-heavy sections goes here:
+   [data-theme="dark"] { --ground: ...; --ink: ...; }  */
+
+@theme inline {
+  --color-ground:   var(--ground);
+  --color-surface:  var(--surface);
+  --color-rule:     var(--rule);
+  --color-ink:      var(--ink);
+  --color-ink-2:    var(--ink-2);
+  --color-gold:     var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --color-pos:      var(--pos);
+  --color-neg:      var(--neg);
+
+  --font-serif: "Newsreader Variable", Georgia, "Times New Roman", serif;
+  --font-sans:  "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono:  "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+/* ── Base ─────────────────────────────────────────────────── */
+@layer base {
+  html {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body { line-height: 1.6; }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    color: var(--ink);
+    line-height: 1.15;
+    font-weight: 500;
+    text-wrap: balance;
+  }
+
+  /* Links: gold-ink text, gold underline. The underline (not colour
+     alone) is what marks a link. */
+  a {
+    color: var(--gold-ink);
+    text-decoration-line: underline;
+    text-decoration-color: var(--gold);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  a:hover { color: var(--ink); text-decoration-color: var(--ink); }
+
+  /* Keyboard focus: navy ring, visible on paper, surface and gold. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  /* Every table gets tabular figures, everywhere, by default. */
+  table { font-variant-numeric: tabular-nums; border-collapse: collapse; }
+
+  ::selection { background: color-mix(in srgb, var(--gold) 35%, transparent); }
+}
+
+/* ── Utilities that encode house rules ────────────────────── */
+@layer components {
+  /* ALL numbers: monospace with tabular figures. */
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* Data tiles (Markets, home strip). */
+  .tile {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Small-caps style label used for eyebrows, tile labels, table heads. */
+  .label {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    font-weight: 500;
+  }
+
+  /* Long-form reading column for reports and notes. */
+  .prose-ercm { max-width: 68ch; }
+  .prose-ercm p { margin-block: 1em; }
+}
+
+/* ── Motion: respect the OS setting, always ───────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

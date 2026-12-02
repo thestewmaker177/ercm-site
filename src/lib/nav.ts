@@ -1,0 +1,107 @@
+// ─────────────────────────────────────────────────────────────
+// SITE MAP: single source for the header, footer and stub pages.
+// URLs here are permanent. Changing one later means adding a redirect.
+//
+// `built: false` means the page is generated as a clearly-labelled
+// placeholder by src/pages/[...stub].astro. When a phase builds the
+// real page as its own file, set `built: true` here.
+// ─────────────────────────────────────────────────────────────
+
+export interface Page {
+  label: string;
+  href: string;
+  phase: number;
+  blurb: string;
+  built?: boolean;
+}
+
+export interface Section {
+  label: string;
+  href: string;
+  group: 'public' | 'club';
+  intro: string;
+  phase: number;
+  built?: boolean;
+  pages: Page[];
+}
+
+export const SECTIONS: Section[] = [
+  {
+    label: 'Research',
+    href: '/research',
+    group: 'public',
+    phase: 2,
+    intro: 'Equity research written by ERCM analysts, free to read. Search and filter every report we have published.',
+    pages: [
+      { label: 'Coverage universe', href: '/research/coverage', phase: 2, blurb: 'Every name we cover, in one table.' },
+      { label: 'Track record', href: '/research/track-record', phase: 2, blurb: 'How each published call has played out, with a small-sample caveat.' },
+    ],
+  },
+  {
+    label: 'Markets',
+    href: '/markets',
+    group: 'public',
+    phase: 3,
+    intro: 'Live macro and market tools that update themselves.',
+    pages: [
+      { label: 'Macro dashboard', href: '/markets/dashboard', phase: 3, blurb: 'Macro series and our published growth/inflation regime classification.' },
+      { label: 'Calendar', href: '/markets/calendar', phase: 3, blurb: 'Economic releases, earnings for covered names and the next three catalysts.' },
+      { label: 'Heatmaps', href: '/markets/heatmaps', phase: 3, blurb: 'TSX, S&P 500, TSX energy and FX at a glance.' },
+      { label: 'Weekly notes', href: '/markets/notes', phase: 3, blurb: 'A dated weekly read on markets.' },
+    ],
+  },
+  {
+    label: 'Quant Lab',
+    href: '/quant',
+    group: 'public',
+    phase: 5,
+    intro: 'Technical-analysis indicators built and tested by ERCM, published with their logic and robustness results.',
+    pages: [
+      { label: 'Methodology', href: '/quant/methodology', phase: 5, blurb: 'How every indicator is built, tested and reported.' },
+    ],
+  },
+  {
+    label: 'Analyst Program',
+    href: '/program',
+    group: 'club',
+    phase: 4,
+    intro: 'Open to students in every faculty. The endpoint is a published report under your own name.',
+    pages: [
+      { label: 'Apply', href: '/program/apply', phase: 4, blurb: 'Application form with open, close and decision dates.' },
+    ],
+  },
+  {
+    label: 'About',
+    href: '/about',
+    group: 'club',
+    phase: 4,
+    intro: 'Who ERCM is and where our people go.',
+    pages: [
+      { label: 'Team', href: '/about/team', phase: 4, blurb: 'Directors and analysts.' },
+      { label: 'Outcomes', href: '/about/outcomes', phase: 4, blurb: 'Role held here, next to role held now.' },
+    ],
+  },
+  {
+    label: 'Connect',
+    href: '/connect',
+    group: 'club',
+    phase: 4,
+    intro: 'Events, partners and how to reach us.',
+    pages: [
+      { label: 'Events', href: '/connect/events', phase: 4, blurb: 'Upcoming and past events.' },
+      { label: 'Partners', href: '/connect/partners', phase: 4, blurb: 'Organisations we work with.' },
+      { label: 'Contact', href: '/connect/contact', phase: 4, blurb: 'Get in touch.' },
+    ],
+  },
+];
+
+/** Normalise a pathname so /research, /research.html and /research/ all match. */
+export function normalise(path: string): string {
+  const p = path.replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/+$/, '');
+  return p === '' ? '/' : p;
+}
+
+export function isActive(current: string, href: string): boolean {
+  const c = normalise(current);
+  return c === href || c.startsWith(href + '/');
+}

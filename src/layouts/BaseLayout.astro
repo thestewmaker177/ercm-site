@@ -1,0 +1,59 @@
+---
+// The base layout every page uses: <head>, skip link, header, main, footer.
+// Fonts are self-hosted npm packages bundled at build time; the site
+// makes no calls to Google Fonts or any font CDN.
+import '@fontsource-variable/newsreader/opsz.css';
+import '@fontsource-variable/inter/index.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '../styles/global.css';
+
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { SITE } from '../../site.config.mjs';
+import { normalise } from '../lib/nav';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+}
+const {
+  title,
+  description = `${SITE.name}: student equity research and live market tools. ${SITE.affiliation}.`,
+  noindex = false,
+} = Astro.props;
+
+const fullTitle = title ? `${title} · ${SITE.shortName}` : `${SITE.shortName} · ${SITE.name}`;
+const canonical = new URL(normalise(Astro.url.pathname), SITE.url).href;
+const robots = !SITE.indexable || noindex ? 'noindex, nofollow' : 'index, follow';
+---
+<!doctype html>
+<html lang="en-CA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={robots} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#FAF8F2" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={SITE.shortName} />
+  </head>
+  <body class="min-h-screen bg-ground text-ink antialiased">
+    <a
+      href="#main"
+      class="sr-only rounded-sm bg-ink px-3 py-2 text-ground no-underline focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50"
+    >Skip to content</a>
+    <SiteHeader />
+    <main id="main" class="mx-auto max-w-6xl px-4 sm:px-6">
+      <slot />
+    </main>
+    <SiteFooter />
+  </body>
+</html>

@@ -1,0 +1,11 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { SECTIONS } from '../lib/nav';
+---
+<BaseLayout title="Page not found" noindex>
+  <PageHeader eyebrow="404" title="That page does not exist." standfirst="It may have moved, or the link may be wrong. Try one of these." />
+  <ul class="mt-8 grid gap-3 sm:grid-cols-3">
+    {SECTIONS.map((s) => <li><a href={s.href} class="font-serif text-xl">{s.label}</a></li>)}
+  </ul>
+</BaseLayout>

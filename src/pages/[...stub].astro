@@ -1,0 +1,60 @@
+---
+// Generates a labelled placeholder for every page in src/lib/nav.ts that
+// is not built yet, so the whole URL map exists (and the nav works) from
+// Phase 0. When a phase builds a real page as its own file, mark it
+// `built: true` in nav.ts and it drops out of this list.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHeader from '../components/PageHeader.astro';
+import Placeholder from '../components/Placeholder.astro';
+import Disclaimer from '../components/Disclaimer.astro';
+import { SECTIONS, type Section } from '../lib/nav';
+
+export function getStaticPaths() {
+  const paths = [];
+  for (const s of SECTIONS) {
+    if (!s.built) {
+      paths.push({ params: { stub: s.href.slice(1) }, props: { kind: 'section', section: s } });
+    }
+    for (const p of s.pages) {
+      if (!p.built) {
+        paths.push({ params: { stub: p.href.slice(1) }, props: { kind: 'page', section: s, page: p } });
+      }
+    }
+  }
+  return paths;
+}
+
+const { kind, section, page } = Astro.props as {
+  kind: 'section' | 'page';
+  section: Section;
+  page?: { label: string; href: string; phase: number; blurb: string };
+};
+
+const title = kind === 'section' ? section.label : page!.label;
+const standfirst = kind === 'section' ? section.intro : page!.blurb;
+const phase = kind === 'section' ? section.phase : page!.phase;
+const isQuant = section.href === '/quant';
+---
+<BaseLayout title={title} description={standfirst}>
+  <PageHeader eyebrow={kind === 'page' ? section.label : undefined} title={title} standfirst={standfirst} />
+
+  <Placeholder phase={phase} title={`${title} is not built yet`}>
+    This page exists so the URL and navigation are fixed from day one. Its real content arrives in Phase {phase}.
+  </Placeholder>
+
+  {kind === 'section' && section.pages.length > 0 && (
+    <section aria-labelledby="in-section" class="mt-10">
+      <h2 id="in-section" class="label mb-4">In this section</h2>
+      <ul class="divide-y divide-rule border-y border-rule">
+        {section.pages.map((p) => (
+          <li class="py-4">
+            <a href={p.href} class="font-serif text-xl">{p.label}</a>
+            <p class="mt-1 text-sm text-ink-2">{p.blurb}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {isQuant && <Disclaimer variant="quant" />}
+</BaseLayout>

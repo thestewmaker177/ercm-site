@@ -1,0 +1,21 @@
+// Cloudflare Workers config. The Astro adapter reads this at build time
+// and writes the final deploy config into dist/. API keys are NOT set
+// here: they go in the Cloudflare dashboard as secrets (Phase 3).
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "ercm-site",
+	"compatibility_date": "2026-11-23",
+	"compatibility_flags": ["global_fetch_strictly_public"],
+	"main": "@astrojs/cloudflare/entrypoints/server",
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS",
+		// Serve /research.html at /research, and never add trailing slashes.
+		"html_handling": "drop-trailing-slash",
+		// Unknown URLs get the styled 404 page with a real 404 status.
+		"not_found_handling": "404-page"
+	},
+	"observability": {
+		"enabled": true
+	}
+}

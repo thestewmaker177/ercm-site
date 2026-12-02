@@ -1,0 +1,36 @@
+---
+// The reusable disclaimer. Text comes from src/lib/disclaimer.ts.
+//   variant="footer"  compact, used once in the global footer
+//   variant="report"  boxed, end of every report page; pass `position`
+//                     for the per-report holdings disclosure (Phase 2)
+//   variant="quant"   boxed, adds the backtest-is-hypothetical line
+import {
+  DISCLAIMER_TITLE,
+  DISCLAIMER_BASE,
+  DISCLAIMER_BACKTEST,
+} from '../lib/disclaimer';
+
+interface Props {
+  variant?: 'footer' | 'report' | 'quant';
+  position?: string;
+}
+const { variant = 'report', position } = Astro.props;
+
+const paras = [
+  ...(position ? [position] : []),
+  ...DISCLAIMER_BASE,
+  ...(variant === 'quant' ? [DISCLAIMER_BACKTEST] : []),
+];
+const boxed = variant !== 'footer';
+---
+<aside
+  aria-label={DISCLAIMER_TITLE}
+  class:list={[
+    boxed
+      ? 'mt-12 border-t-2 border-ink bg-surface px-5 py-5 text-sm text-ink-2'
+      : 'text-xs text-ink-2',
+  ]}
+>
+  <p class:list={['label', boxed ? 'mb-3 text-ink' : 'mb-2']}>{DISCLAIMER_TITLE}</p>
+  {paras.map((p) => <p class="mb-2 max-w-[80ch] last:mb-0">{p}</p>)}
+</aside>
