@@ -1,0 +1,255 @@
+// ─────────────────────────────────────────────────────────────
+// DECAP CMS CONFIG, built in code (not a hand-written config.yml) so
+// it reads the repo name from site.config.mjs and the dropdown
+// values from taxonomy.ts. src/pages/admin.astro hands it to Decap.
+//
+// Field names must match src/content.config.ts. src/lib/cms/drift.ts
+// checks that at build time and fails the build if they diverge.
+// ─────────────────────────────────────────────────────────────
+
+import { SITE } from '../../../site.config.mjs';
+import {
+  CALLS, COVERAGE_STATUS, CURRENCIES, EVENT_TYPES, EXCHANGES,
+  INDICATOR_STATUS, MEMBER_STATUS, SECTORS,
+} from '../taxonomy';
+
+// Pinned Decap release + its Subresource Integrity hash. The browser
+// refuses to run the script if the CDN copy differs by a single byte.
+// To upgrade: change both, hash computed from the npm tarball's
+// dist/decap-cms.js (see README).
+export const DECAP_VERSION = '3.18.0';
+export const DECAP_SRI = 'sha384-Vu0vdYOBhK+2KywHCtNZ9sCqpzkwx358AT6pCSg8om/clLoDzpWYF41jrtEk/WMM';
+
+type Field = Record<string, unknown> & { name: string };
+
+// ── Field helpers: keep the collection definitions readable ──
+const str = (name: string, label: string, x: object = {}): Field => ({ name, label, widget: 'string', ...x });
+const text = (name: string, label: string, x: object = {}): Field => ({ name, label, widget: 'text', ...x });
+const md = (name: string, label: string, x: object = {}): Field => ({
+  name, label, widget: 'markdown', modes: ['rich_text', 'raw'], ...x,
+});
+const num = (name: string, label: string, x: object = {}): Field => ({ name, label, widget: 'number', value_type: 'float', ...x });
+const int = (name: string, label: string, x: object = {}): Field => ({ name, label, widget: 'number', value_type: 'int', ...x });
+const bool = (name: string, label: string, x: object = {}): Field => ({ name, label, widget: 'boolean', default: false, ...x });
+const select = (name: string, label: string, options: readonly string[], x: object = {}): Field => ({
+  name, label, widget: 'select', options: [...options], ...x,
+});
+const dateOnly = (name: string, label: string, x: object = {}): Field => ({
+  name, label, widget: 'datetime',
+  format: 'YYYY-MM-DD', date_format: 'YYYY-MM-DD', time_format: false, picker_utc: true, ...x,
+});
+const dateTime = (name: string, label: string, x: object = {}): Field => ({
+  name, label, widget: 'datetime', format: 'YYYY-MM-DDTHH:mm:ssZ', picker_utc: false, ...x,
+});
+const team = (name: string, label: string, x: object = {}): Field => ({
+  name, label, widget: 'relation', collection: 'team',
+  search_fields: ['name'], value_field: '{{slug}}', display_fields: ['name'],
+  multiple: true, ...x,
+});
+const opt = { required: false };
+
+const placeholder = bool('placeholder', 'Example content', {
+  hint: 'Tick ONLY for illustrative content. The page shows a visible "Placeholder" banner.',
+});
+const draft = bool('draft', 'Draft', { hint: 'Saved to the repo but not shown on the site.' });
+
+// ── Collections ──────────────────────────────────────────────
+export const DECAP_COLLECTIONS = [
+  {
+    name: 'reports',
+    label: 'Reports',
+    label_singular: 'Report',
+    description: 'Equity research reports. The web address is set from the publication month and ticker on first save, and never changes.',
+    folder: 'src/content/reports',
+    create: true,
+    extension: 'md',
+    format: 'frontmatter',
+    slug: '{{year}}-{{month}}-{{ticker}}',
+    identifier_field: 'title',
+    summary: '{{ticker}} · {{call}} · {{date}} · {{title}}',
+    sortable_fields: ['date', 'ticker', 'title'],
+    fields: [
+      str('title', 'Report title'),
+      str('company', 'Company name'),
+      str('ticker', 'Ticker', { pattern: ['^[A-Z0-9.-]{1,10}$', 'Uppercase, no exchange suffix, e.g. CNQ'] }),
+      select('exchange', 'Exchange', EXCHANGES),
+      select('sector', 'Sector (GICS)', SECTORS),
+      select('call', 'Call', CALLS),
+      select('currency', 'Price currency', CURRENCIES, { default: 'CAD' }),
+      num('priceAtPublication', 'Price at publication', { min: 0, step: 0.01, hint: 'Closing price on the publication date.' }),
+      num('target', 'Target price', { min: 0, step: 0.01 }),
+      int('horizonMonths', 'Horizon (months)', { default: 12, min: 1, max: 60 }),
+      dateOnly('date', 'Publication date', { hint: 'Sets the yyyy-mm in the web address when first saved.' }),
+      team('authors', 'Author(s)', { min: 1 }),
+      text('thesisLine', 'One-sentence thesis', { hint: 'Shown on the tear sheet and archive. Max 300 characters.' }),
+      md('thesis', 'Thesis'),
+      md('business', 'Business'),
+      md('drivers', 'Drivers'),
+      md('valuation', 'Valuation'),
+      md('risks', 'Risks'),
+      md('wrongIf', 'What would prove this wrong'),
+      bool('authorHoldsPosition', 'An author holds a position in this company'),
+      bool('clubHoldsPosition', 'ERCM holds a position in this company'),
+      { name: 'pdf', label: 'PDF version (optional)', widget: 'file', ...opt },
+      draft,
+      placeholder,
+    ],
+  },
+  {
+    name: 'coverage',
+    label: 'Coverage universe',
+    label_singular: 'Covered name',
+    description: 'Every company ERCM covers. Call and target come from the newest report automatically.',
+    folder: 'src/content/coverage',
+    create: true,
+    extension: 'yml',
+    format: 'yml',
+    slug: '{{ticker}}',
+    identifier_field: 'ticker',
+    summary: '{{ticker}} · {{company}} · {{status}}',
+    sortable_fields: ['ticker', 'company', 'added'],
+    fields: [
+      str('ticker', 'Ticker', { pattern: ['^[A-Z0-9.-]{1,10}$', 'Uppercase, no exchange suffix, e.g. CNQ'] }),
+      str('company', 'Company name'),
+      select('exchange', 'Exchange', EXCHANGES),
+      select('sector', 'Sector (GICS)', SECTORS),
+      select('status', 'Coverage status', COVERAGE_STATUS, { default: 'Initiating' }),
+      team('analysts', 'Analyst(s)', opt),
+      dateOnly('added', 'Added to coverage'),
+      placeholder,
+    ],
+  },
+  {
+    name: 'notes',
+    label: 'Weekly notes',
+    label_singular: 'Weekly note',
+    folder: 'src/content/notes',
+    create: true,
+    extension: 'md',
+    format: 'frontmatter',
+    slug: '{{year}}-{{month}}-{{day}}',
+    identifier_field: 'title',
+    summary: '{{date}} · {{title}}',
+    sortable_fields: ['date', 'title'],
+    fields: [
+      str('title', 'Title'),
+      dateOnly('date', 'Date', { hint: 'Sets the web address (yyyy-mm-dd) when first saved.' }),
+      text('summary', 'Summary', { hint: 'Two sentences at most. Shown in the notes index.' }),
+      team('authors', 'Author(s)', { min: 1 }),
+      md('body', 'Note'),
+      draft,
+      placeholder,
+    ],
+  },
+  {
+    name: 'indicators',
+    label: 'Quant Lab indicators',
+    label_singular: 'Indicator',
+    folder: 'src/content/indicators',
+    create: true,
+    extension: 'md',
+    format: 'frontmatter',
+    slug: '{{slug}}',
+    identifier_field: 'name',
+    summary: '{{name}} · {{status}}',
+    fields: [
+      str('name', 'Indicator name'),
+      text('summary', 'One-line summary', { hint: 'Shown on the card. Max 200 characters.' }),
+      select('status', 'Status', INDICATOR_STATUS, { default: 'In development' }),
+      md('measures', 'What it measures'),
+      md('intuition', 'Intuition'),
+      md('logic', 'Logic in plain English', { hint: 'Explain it without code first.' }),
+      {
+        name: 'parameters', label: 'Parameters', label_singular: 'Parameter', widget: 'list', ...opt,
+        fields: [str('name', 'Name'), str('default', 'Default value'), str('description', 'What it does')],
+      },
+      str('tradingviewUrl', 'TradingView script page URL', opt),
+      str('scriptUrl', 'Source code URL', opt),
+      md('robustness', 'Robustness results', opt),
+      dateOnly('date', 'Publication date', opt),
+      team('authors', 'Author(s)', { min: 1 }),
+      draft,
+      placeholder,
+    ],
+  },
+  {
+    name: 'events',
+    label: 'Events',
+    label_singular: 'Event',
+    folder: 'src/content/events',
+    create: true,
+    extension: 'md',
+    format: 'frontmatter',
+    slug: '{{year}}-{{month}}-{{day}}-{{slug}}',
+    identifier_field: 'title',
+    summary: '{{date}} · {{title}}',
+    sortable_fields: ['date', 'title'],
+    fields: [
+      str('title', 'Event title'),
+      dateTime('date', 'Starts', { hint: 'Your local time (Edmonton).' }),
+      dateTime('endDate', 'Ends', opt),
+      select('type', 'Type', EVENT_TYPES),
+      str('location', 'Location'),
+      text('summary', 'Summary', { hint: 'Max 300 characters.' }),
+      str('registrationUrl', 'Registration link', opt),
+      md('body', 'Details', opt),
+      draft,
+      placeholder,
+    ],
+  },
+  {
+    name: 'team',
+    label: 'Team',
+    label_singular: 'Team member',
+    description: 'Current members and alumni. Create a person here before naming them as an author.',
+    folder: 'src/content/team',
+    create: true,
+    extension: 'md',
+    format: 'frontmatter',
+    slug: '{{slug}}',
+    identifier_field: 'name',
+    summary: '{{name}} · {{ercmRole}} · {{status}}',
+    sortable_fields: ['name', 'order'],
+    fields: [
+      str('name', 'Name'),
+      str('ercmRole', 'Role at ERCM', { hint: 'e.g. Director of Equity Research' }),
+      select('status', 'Status', MEMBER_STATUS, { default: 'Current' }),
+      str('term', 'Term', { hint: 'e.g. 2026-27' }),
+      str('faculty', 'Faculty / program', opt),
+      str('currentRole', 'Role held now (alumni)', { ...opt, hint: 'Shown on the Outcomes page, e.g. Analyst, Firm Name.' }),
+      str('linkedin', 'LinkedIn URL', opt),
+      { name: 'photo', label: 'Photo', widget: 'image', ...opt },
+      int('order', 'Sort order', { default: 100, hint: 'Lower numbers appear first.' }),
+      md('body', 'Short bio', opt),
+      placeholder,
+    ],
+  },
+];
+
+// ── Full config handed to Decap ──────────────────────────────
+export const CMS_CONFIG = {
+  load_config_file: false,
+  backend: {
+    name: 'github',
+    repo: `${SITE.repo.owner}/${SITE.repo.name}`,
+    branch: SITE.repo.branch,
+    // base_url is set in the browser to the current origin (admin.astro),
+    // so login works on workers.dev now and on the custom domain later.
+    auth_endpoint: 'oauth',
+    auth_scope: 'public_repo',
+    commit_messages: {
+      create: 'content({{collection}}): create {{slug}}',
+      update: 'content({{collection}}): update {{slug}}',
+      delete: 'content({{collection}}): delete {{slug}}',
+      uploadMedia: 'media: upload {{path}}',
+      deleteMedia: 'media: delete {{path}}',
+    },
+  },
+  site_url: SITE.url,
+  display_url: SITE.url,
+  publish_mode: 'simple',
+  media_folder: 'public/uploads',
+  public_folder: '/uploads',
+  slug: { encoding: 'ascii', clean_accents: true, sanitize_replacement: '-' },
+  collections: DECAP_COLLECTIONS,
+};

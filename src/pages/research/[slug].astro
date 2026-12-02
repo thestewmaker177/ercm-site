@@ -1,0 +1,67 @@
+---
+// /research/[yyyy-mm-ticker]: a single report. PHASE 1 VERSION: all the
+// data and sections in reading order with the disclaimer, so a CMS
+// publish shows up complete. Phase 2 builds the designed tear sheet.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Disclaimer from '../../components/Disclaimer.astro';
+import Change from '../../components/Change.astro';
+import { getEntries } from 'astro:content';
+import { publishedReports, fmtDate, fmtPrice, impliedReturn, type Report } from '../../lib/reports';
+import { positionDisclosure } from '../../lib/disclaimer';
+import { md } from '../../lib/markdown';
+
+export async function getStaticPaths() {
+  const reports = await publishedReports();
+  return reports.map((report) => ({ params: { slug: report.id }, props: { report } }));
+}
+
+const { report } = Astro.props as { report: Report };
+const d = report.data;
+const authors = await getEntries(d.authors);
+
+const sections = [
+  ['Thesis', d.thesis],
+  ['Business', d.business],
+  ['Drivers', d.drivers],
+  ['Valuation', d.valuation],
+  ['Risks', d.risks],
+  ['What would prove this wrong', d.wrongIf],
+] as const;
+---
+<BaseLayout title={`${d.ticker}: ${d.title}`} description={d.thesisLine}>
+  <article class="pt-10 sm:pt-16">
+    {d.placeholder && (
+      <p class="label mb-6 border border-dashed border-ink-2/50 bg-surface px-4 py-3 text-gold-ink">
+        Placeholder · Example report for layout only. Not real research.
+      </p>
+    )}
+
+    <p class="label"><a href="/research" class="text-ink-2 no-underline hover:text-ink">Research</a> / {d.sector}</p>
+    <h1 class="mt-3 text-4xl sm:text-5xl">{d.title}</h1>
+    <p class="mt-4 max-w-[60ch] font-serif text-xl italic text-ink">{d.thesisLine}</p>
+
+    <dl class="tile mt-8 grid grid-cols-2 gap-x-6 gap-y-4 p-5 text-sm sm:grid-cols-4">
+      <div><dt class="label">Ticker</dt><dd class="num mt-1 text-base">{d.ticker} <span class="text-ink-2">{d.exchange}</span></dd></div>
+      <div><dt class="label">Call</dt><dd class="mt-1 text-base font-medium">{d.call}</dd></div>
+      <div><dt class="label">Price at publication</dt><dd class="num mt-1 text-base">{fmtPrice(d.priceAtPublication, d.currency)}</dd></div>
+      <div><dt class="label">Target</dt><dd class="num mt-1 text-base">{fmtPrice(d.target, d.currency)}</dd></div>
+      <div><dt class="label">Implied move</dt><dd class="mt-1 text-base"><Change value={impliedReturn(d.priceAtPublication, d.target)} decimals={1} suffix="%" /></dd></div>
+      <div><dt class="label">Horizon</dt><dd class="num mt-1 text-base">{d.horizonMonths} mo</dd></div>
+      <div><dt class="label">Published</dt><dd class="mt-1 text-base"><time datetime={d.date.toISOString().slice(0, 10)}>{fmtDate(d.date)}</time></dd></div>
+      <div><dt class="label">Author{authors.length > 1 ? 's' : ''}</dt><dd class="mt-1 text-base">{authors.map((a) => a.data.name).join(', ')}</dd></div>
+    </dl>
+
+    <div class="prose-ercm mt-10">
+      {sections.map(([heading, body]) => (
+        <section class="mt-10">
+          <h2 class="text-2xl">{heading}</h2>
+          <div class="report-body mt-3" set:html={md(body)} />
+        </section>
+      ))}
+    </div>
+
+    {d.pdf && <p class="mt-10"><a href={d.pdf}>Download the PDF version</a></p>}
+
+    <Disclaimer variant="report" position={positionDisclosure(d.authorHoldsPosition, d.clubHoldsPosition)} />
+  </article>
+</BaseLayout>

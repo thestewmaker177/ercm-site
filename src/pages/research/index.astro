@@ -1,0 +1,42 @@
+---
+// /research: report archive. PHASE 1 VERSION: a plain newest-first list
+// so CMS publishing can be tested end to end. Phase 2 adds search,
+// filters and the full design.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { publishedReports, fmtDate } from '../../lib/reports';
+import { SECTIONS } from '../../lib/nav';
+
+const reports = await publishedReports();
+const section = SECTIONS.find((s) => s.href === '/research')!;
+---
+<BaseLayout title="Research" description={section.intro}>
+  <PageHeader title="Research" standfirst={section.intro} />
+
+  {reports.length === 0 ? (
+    <div class="my-10 border-y border-rule py-10">
+      <p class="font-serif text-2xl">No reports published yet.</p>
+      <p class="mt-2 max-w-[56ch] text-ink-2">
+        The first ERCM reports are in progress. Each one will appear here the moment it is published.
+      </p>
+    </div>
+  ) : (
+    <ol class="mt-6 divide-y divide-rule border-b border-rule">
+      {reports.map((r) => (
+        <li class="py-6">
+          <p class="label">
+            <span class="num">{r.data.ticker}</span> · {r.data.exchange} · {r.data.sector} · <time datetime={r.data.date.toISOString().slice(0, 10)}>{fmtDate(r.data.date)}</time>
+            {r.data.placeholder && <span class="ml-2 text-gold-ink">· Placeholder</span>}
+          </p>
+          <h2 class="mt-2 text-2xl"><a href={`/research/${r.id}`}>{r.data.title}</a></h2>
+          <p class="mt-1 max-w-[70ch] text-ink-2">{r.data.thesisLine}</p>
+          <p class="mt-2 text-sm"><span class="label text-ink">Call:</span> {r.data.call}</p>
+        </li>
+      ))}
+    </ol>
+  )}
+
+  <ul class="mt-10 flex flex-wrap gap-6">
+    {section.pages.map((p) => <li><a href={p.href}>{p.label}</a></li>)}
+  </ul>
+</BaseLayout>

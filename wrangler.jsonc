@@ -13,7 +13,11 @@
 		// Serve /research.html at /research, and never add trailing slashes.
 		"html_handling": "drop-trailing-slash",
 		// Unknown URLs get the styled 404 page with a real 404 status.
-		"not_found_handling": "404-page"
+		"not_found_handling": "404-page",
+		// Routes that must ALWAYS run server code. Without this, Cloudflare
+		// answers browser page loads of unknown paths with the 404 page and
+		// the server never runs. Phase 3 adds the live Markets routes here.
+		"run_worker_first": ["/oauth", "/oauth/*"]
 	},
 	"observability": {
 		"enabled": true

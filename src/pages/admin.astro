@@ -1,0 +1,34 @@
+---
+// /admin: the Decap CMS editor. A static page that loads the pinned,
+// integrity-checked Decap script and starts it with our generated config.
+// This is the one page on the site that needs JavaScript.
+import { CMS_CONFIG, DECAP_VERSION, DECAP_SRI } from '../lib/cms/config';
+import { assertCmsMatchesSchemas } from '../lib/cms/drift';
+import { SITE } from '../../site.config.mjs';
+
+assertCmsMatchesSchemas();
+---
+<!doctype html>
+<html lang="en-CA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{SITE.shortName} admin</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <noscript>The {SITE.shortName} editor needs JavaScript. The public site does not.</noscript>
+    <script is:inline>window.CMS_MANUAL_INIT = true;</script>
+    <script
+      is:inline
+      src={`https://unpkg.com/decap-cms@${DECAP_VERSION}/dist/decap-cms.js`}
+      integrity={DECAP_SRI}
+      crossorigin="anonymous"
+    ></script>
+    <script is:inline define:vars={{ config: CMS_CONFIG }}>
+      config.backend.base_url = window.location.origin;
+      window.CMS.init({ config });
+    </script>
+  </body>
+</html>

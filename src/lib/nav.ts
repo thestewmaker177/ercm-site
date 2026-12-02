@@ -31,6 +31,7 @@ export const SECTIONS: Section[] = [
     href: '/research',
     group: 'public',
     phase: 2,
+    built: true, // src/pages/research/index.astro
     intro: 'Equity research written by ERCM analysts, free to read. Search and filter every report we have published.',
     pages: [
       { label: 'Coverage universe', href: '/research/coverage', phase: 2, blurb: 'Every name we cover, in one table.' },

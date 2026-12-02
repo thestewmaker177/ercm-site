@@ -1,0 +1,139 @@
+// ─────────────────────────────────────────────────────────────
+// CONTENT MODEL. Six collections, each a folder of files under
+// src/content/. The CMS writes these files; the site reads them.
+// If a file breaks its schema, the build fails and the live site
+// stays on the previous good version (nothing broken ever ships).
+//
+// Every collection has:
+//   placeholder  true = example content, rendered with a visible
+//                "Placeholder" banner. Never set on real work.
+//   draft        true = saved but not shown on the site (where relevant).
+// ─────────────────────────────────────────────────────────────
+
+import { defineCollection, reference } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+import {
+  CALLS, COVERAGE_STATUS, CURRENCIES, EVENT_TYPES, EXCHANGES,
+  INDICATOR_STATUS, MEMBER_STATUS, SECTORS,
+} from './lib/taxonomy';
+
+// The CMS saves a cleared optional field as "", so treat "" as absent.
+const optionalText = z.string().optional().transform((v) => v?.trim() || undefined);
+const optionalUrl = z.union([z.literal(''), z.url()]).optional().transform((v) => v || undefined);
+const ticker = z.string().regex(/^[A-Z0-9.-]{1,10}$/, 'Uppercase ticker, e.g. CNQ or ATH');
+const flags = {
+  placeholder: z.boolean().default(false),
+};
+
+// ── Report ── /research/[yyyy-mm-ticker] ─────────────────────
+export const reportSchema = z.object({
+  title: z.string().min(5),
+  company: z.string().min(1),
+  ticker,
+  exchange: z.enum(EXCHANGES),
+  sector: z.enum(SECTORS),
+  call: z.enum(CALLS),
+  currency: z.enum(CURRENCIES),
+  priceAtPublication: z.number().positive(),
+  target: z.number().positive(),
+  horizonMonths: z.number().int().min(1).max(60),
+  date: z.coerce.date(), // publication date; also sets the URL's yyyy-mm
+  authors: z.array(reference('team')).min(1),
+  thesisLine: z.string().min(10).max(300), // one sentence for the tear sheet
+  // Body sections, in reading order. Each is markdown.
+  thesis: z.string().min(1),
+  business: z.string().min(1),
+  drivers: z.string().min(1),
+  valuation: z.string().min(1),
+  risks: z.string().min(1),
+  wrongIf: z.string().min(1), // "What would prove this wrong"
+  authorHoldsPosition: z.boolean().default(false),
+  clubHoldsPosition: z.boolean().default(false),
+  pdf: optionalText,
+  draft: z.boolean().default(false),
+  ...flags,
+});
+
+// ── Team member ── /about/team, /about/outcomes ──────────────
+export const teamSchema = z.object({
+  name: z.string().min(1),
+  ercmRole: z.string().min(1), // e.g. "Director of Equity Research"
+  status: z.enum(MEMBER_STATUS),
+  term: z.string().min(1), // e.g. "2026-27"
+  faculty: optionalText,
+  currentRole: optionalText, // alumni: role held now, for /about/outcomes
+  linkedin: optionalUrl,
+  photo: optionalText,
+  order: z.number().int().default(100), // lower sorts first
+  ...flags,
+});
+
+// ── Coverage entry ── /research/coverage ─────────────────────
+// Call, target and latest report are NOT stored here: they are read
+// from the newest report on the same ticker, so they can't drift.
+export const coverageSchema = z.object({
+  ticker,
+  company: z.string().min(1),
+  exchange: z.enum(EXCHANGES),
+  sector: z.enum(SECTORS),
+  status: z.enum(COVERAGE_STATUS),
+  analysts: z.array(reference('team')).default([]),
+  added: z.coerce.date(),
+  ...flags,
+});
+
+// ── Indicator ── /quant/[slug] ───────────────────────────────
+export const indicatorSchema = z.object({
+  name: z.string().min(1),
+  summary: z.string().min(10).max(200),
+  status: z.enum(INDICATOR_STATUS),
+  measures: z.string().min(1),
+  intuition: z.string().min(1),
+  logic: z.string().min(1), // plain English before any code
+  parameters: z
+    .array(z.object({ name: z.string(), default: z.string(), description: z.string() }))
+    .default([]),
+  tradingviewUrl: optionalUrl,
+  scriptUrl: optionalUrl,
+  robustness: optionalText,
+  date: z.coerce.date().optional(), // publication date
+  authors: z.array(reference('team')).min(1),
+  draft: z.boolean().default(false),
+  ...flags,
+});
+
+// ── Weekly note ── /markets/notes/[yyyy-mm-dd] ───────────────
+export const noteSchema = z.object({
+  title: z.string().min(1),
+  date: z.coerce.date(),
+  summary: z.string().min(10).max(300),
+  authors: z.array(reference('team')).min(1),
+  draft: z.boolean().default(false),
+  ...flags,
+});
+
+// ── Event ── /connect/events ─────────────────────────────────
+export const eventSchema = z.object({
+  title: z.string().min(1),
+  date: z.coerce.date(), // start, stored with timezone offset
+  endDate: z.coerce.date().optional(),
+  type: z.enum(EVENT_TYPES),
+  location: z.string().min(1),
+  summary: z.string().min(10).max(300),
+  registrationUrl: optionalUrl,
+  draft: z.boolean().default(false),
+  ...flags,
+});
+
+const folder = (name: string, ext = 'md') =>
+  glob({ pattern: `**/*.${ext}`, base: `./src/content/${name}` });
+
+export const collections = {
+  reports: defineCollection({ loader: folder('reports'), schema: reportSchema }),
+  team: defineCollection({ loader: folder('team'), schema: teamSchema }),
+  coverage: defineCollection({ loader: folder('coverage', 'yml'), schema: coverageSchema }),
+  indicators: defineCollection({ loader: folder('indicators'), schema: indicatorSchema }),
+  notes: defineCollection({ loader: folder('notes'), schema: noteSchema }),
+  events: defineCollection({ loader: folder('events'), schema: eventSchema }),
+};

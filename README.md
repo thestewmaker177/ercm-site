@@ -26,8 +26,35 @@ npx wrangler dev   # serve the build in Cloudflare's runtime at http://localhost
 | `src/components/` | Header, footer, wordmark, disclaimer, page header, placeholder frame, signed-change figure. |
 | `src/layouts/BaseLayout.astro` | The page shell every route uses. |
 | `src/pages/` | Routes. `[...stub].astro` generates a labelled placeholder for every page in `nav.ts` not yet built. `/styleguide` is an internal, unindexed reference. |
-| `wrangler.jsonc` | Cloudflare Workers config: clean URLs, custom 404. |
-| `public/` | Static files served as-is (favicon, robots.txt). |
+| `wrangler.jsonc` | Cloudflare Workers config: clean URLs, custom 404, and `run_worker_first` for routes that must run server code. |
+| `public/` | Static files served as-is (favicon, robots.txt). CMS uploads land in `public/uploads/`. |
+| `src/content.config.ts` | **The content model.** Schemas for reports, team, coverage, indicators, weekly notes and events. A file that breaks its schema fails the build, so it never reaches the live site. |
+| `src/content/<collection>/` | The content itself, one file per entry, written by the CMS. |
+| `src/lib/taxonomy.ts` | Dropdown values (exchanges, sectors, calls, statuses) shared by the schemas and the CMS. |
+| `src/lib/cms/config.ts` | Decap CMS config, generated in code from `site.config.mjs` and `taxonomy.ts`. Pins the Decap version and its integrity hash. |
+| `src/lib/cms/drift.ts` | Build-time check that every CMS field matches the schema, and vice versa. |
+| `src/pages/admin.astro` | `/admin`, the editor. The only page that needs JavaScript. |
+| `src/pages/oauth/` + `src/lib/server/oauth.ts` | The GitHub login bridge for the CMS. Runs on the Worker; needs `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` set as Cloudflare secrets. |
+
+## Publishing (no code)
+
+Go to `/admin`, log in with GitHub (your account needs write access to this repo), fill in the form, and click Publish. The CMS commits a file to `main`; Cloudflare rebuilds and the page is live in about a minute or two. A report's web address is set from its publication month and ticker on first save (`/research/2027-01-cnq`) and never changes afterwards.
+
+## Upgrading Decap
+
+Change `DECAP_VERSION` in `src/lib/cms/config.ts`, then recompute `DECAP_SRI`:
+
+```bash
+npm pack decap-cms@<version> && tar xzf decap-cms-<version>.tgz package/dist/decap-cms.js
+echo "sha384-$(openssl dgst -sha384 -binary package/dist/decap-cms.js | openssl base64 -A)"
+```
+
+## Moving the repo to a club account
+
+1. Transfer the repo on GitHub.
+2. Change `repo.owner` in `site.config.mjs`.
+3. Create a new GitHub OAuth App under the club account and replace the two Cloudflare secrets.
+4. Reconnect the Cloudflare build to the transferred repo.
 
 ## House rules (enforced in code)
 

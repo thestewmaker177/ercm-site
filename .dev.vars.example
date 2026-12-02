@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local testing of CMS login (never commit .dev.vars).
+# Use a separate GitHub OAuth App whose callback is http://localhost:8787/oauth/callback
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
