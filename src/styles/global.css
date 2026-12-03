@@ -155,7 +155,10 @@
 .hero-candles .candle {
   transform-box: fill-box;
   transform-origin: center;
-  animation: candle-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  /* "backwards", not "both": once a candle has landed, no transform is left
+     on it, so the browser redraws it as sharp vector instead of keeping a
+     stretched bitmap layer from the start of the animation. */
+  animation: candle-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
 
 /* 2. Track record chart: the running line draws itself, once. */

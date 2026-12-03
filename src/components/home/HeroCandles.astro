@@ -23,7 +23,7 @@ const lo = Math.min(...candles.map((k) => k.l)), hi = Math.max(...candles.map((k
 const y = (v: number) => PAD + (1 - (v - lo) / (hi - lo)) * (H - 2 * PAD);
 const step = (W - 2 * PAD) / N, body = step * 0.56;
 ---
-<svg viewBox={`0 0 ${W} ${H}`} class="hero-candles w-full" aria-hidden="true" focusable="false">
+<svg viewBox={`0 0 ${W} ${H}`} class="hero-candles w-full" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
   <line x1="0" x2={W} y1={H - 1} y2={H - 1} stroke="var(--rule)" />
   {candles.map((k, i) => {
     const x = PAD + i * step + step / 2;
@@ -32,10 +32,10 @@ const step = (W - 2 * PAD) / N, body = step * 0.56;
     const last = i === N - 1;
     return (
       <g class="candle" style={`animation-delay:${i * 38}ms`}>
-        <line x1={x} x2={x} y1={y(k.h)} y2={y(k.l)} stroke={last ? 'var(--gold)' : 'var(--ink-2)'} stroke-width="1" />
+        <line x1={x} x2={x} y1={y(k.h)} y2={y(k.l)} stroke={last ? 'var(--gold)' : 'var(--ink-2)'} stroke-width="1" vector-effect="non-scaling-stroke" />
         <rect x={x - body / 2} y={top} width={body} height={Math.max(1.5, bot - top)}
           fill={last ? 'var(--gold)' : up ? 'var(--surface)' : 'var(--ink)'}
-          stroke={last ? 'var(--gold)' : 'var(--ink)'} stroke-width="1" />
+          stroke={last ? 'var(--gold)' : 'var(--ink)'} stroke-width="1" vector-effect="non-scaling-stroke" />
       </g>
     );
   })}

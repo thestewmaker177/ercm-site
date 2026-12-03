@@ -1,7 +1,7 @@
 ---
 // Thin ticker band under the nav (home page only).
 //
-// Left: 10-year government yields, from our own data pipeline (Bank of
+// Left: 10-year government yields (each links to its live TradingView chart), from our own data pipeline (Bank of
 // Canada and FRED daily closes), labelled with the close date. TradingView
 // does not license government bond yields for embedding, so live yields
 // are not possible in the widget; a dated close is honest instead.
@@ -19,8 +19,8 @@ const { snapshot, now } = Astro.props;
 const today = todayIso(now);
 
 const yields = [
-  { key: 'ca_10y', name: 'Canada 10Y', short: 'CA 10Y' },
-  { key: 'us_10y', name: 'US 10Y', short: 'US 10Y' },
+  { key: 'ca_10y', name: 'Canada 10Y', short: 'CA 10Y', tv: 'TVC-CA10Y' },
+  { key: 'us_10y', name: 'US 10Y', short: 'US 10Y', tv: 'TVC-US10Y' },
 ]
   .map((y) => ({ ...y, t: tileView(snapshot, y.key, now, today) }))
   .filter((y) => y.t.state !== 'missing' && y.t.value !== undefined);
@@ -34,23 +34,23 @@ const config = {
   locale: 'en',
 };
 ---
-<div class="flex h-[46px] items-stretch overflow-hidden border-b border-rule bg-surface print:hidden" role="region" aria-label="Market prices">
+<div class="flex min-h-[72px] items-stretch border-b border-rule bg-surface print:hidden" role="region" aria-label="Market prices">
   {yields.length > 0 && (
-    <a href="/markets/dashboard" class="flex shrink-0 items-center gap-4 border-r border-rule px-3 text-ink no-underline hover:bg-ground sm:gap-6 sm:px-5"
-      title="Daily closing yields from the Bank of Canada and FRED. Open the macro dashboard.">
-      {yields.map(({ name, short, t }) => (
-        <span class="flex flex-col leading-tight">
+    <div class="flex shrink-0 items-stretch border-r border-rule">
+      {yields.map(({ name, short, tv, t }) => (
+        <a href={`https://www.tradingview.com/symbols/${tv}/`} target="_blank" rel="noopener"
+          class="flex flex-col justify-center px-3 leading-snug text-ink no-underline hover:bg-ground sm:px-4"
+          title={`${name}: ${fmtDay(t.asOf!)} close (Bank of Canada / FRED). Opens the live chart on TradingView.`}>
           <span class="text-[11px] font-medium"><span class="sm:hidden">{short}</span><span class="hidden sm:inline">{name}</span> <span class="font-normal text-ink-2">· {fmtDay(t.asOf!, { month: 'short', day: 'numeric' })}<span class="hidden sm:inline"> close</span></span></span>
-          <span class="text-[13px]">
-            <span class="num font-medium">{t.value!.toFixed(2)}%</span>
-            {t.change !== undefined && <span class="ml-1 text-[11px]"><Change value={t.change * 100} decimals={0} suffix="bp" tone="neutral" /></span>}
-          </span>
-        </span>
+          <span class="num text-[13px] font-medium">{t.value!.toFixed(2)}%</span>
+          {t.change !== undefined && <span class="text-[11px]"><Change value={t.change * 100} decimals={0} suffix="bp" /></span>}
+          <span class="sr-only">(opens TradingView in a new tab)</span>
+        </a>
       ))}
-    </a>
+    </div>
   )}
   <div class="tv-ticker min-w-0 flex-1">
-    <div class="tradingview-widget-container h-[46px] overflow-hidden">
+    <div class="tradingview-widget-container">
       <div class="tradingview-widget-container__widget"></div>
       <script is:inline type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async set:html={JSON.stringify(config)}></script>
     </div>
