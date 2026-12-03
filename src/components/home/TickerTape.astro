@@ -34,7 +34,7 @@ const config = {
   locale: 'en',
 };
 ---
-<div class="flex h-[46px] items-stretch overflow-hidden border-b border-rule bg-surface print:hidden">
+<div class="flex h-[46px] items-stretch overflow-hidden border-b border-rule bg-surface print:hidden" role="region" aria-label="Market prices">
   {yields.length > 0 && (
     <a href="/markets/dashboard" class="flex shrink-0 items-center gap-4 border-r border-rule px-3 text-ink no-underline hover:bg-ground sm:gap-6 sm:px-5"
       title="Daily closing yields from the Bank of Canada and FRED. Open the macro dashboard.">
@@ -49,7 +49,7 @@ const config = {
       ))}
     </a>
   )}
-  <div class="tv-ticker min-w-0 flex-1" aria-label="Live market prices from TradingView" role="region">
+  <div class="tv-ticker min-w-0 flex-1">
     <div class="tradingview-widget-container h-[46px] overflow-hidden">
       <div class="tradingview-widget-container__widget"></div>
       <script is:inline type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async set:html={JSON.stringify(config)}></script>
