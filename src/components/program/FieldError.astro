@@ -1,0 +1,6 @@
+---
+// Inline error under a form field, linked to the field via aria-describedby.
+interface Props { name: string; msg?: string }
+const { name, msg } = Astro.props;
+---
+{msg && <p id={`${name}-err`} class="mt-1.5 text-sm text-neg">{msg}</p>}

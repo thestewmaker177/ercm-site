@@ -4,7 +4,7 @@
 // Whether that GitHub account may actually edit is decided by GitHub:
 // Decap refuses anyone without write access to the repo.
 import type { APIRoute } from 'astro';
-import { STATE_COOKIE, handshakePage, readCookie, secrets } from '../../lib/server/oauth';
+import { STATE_COOKIE, handshakePage, readCookie, secrets } from '../../../lib/server/oauth';
 
 export const prerender = false;
 

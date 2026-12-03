@@ -5,3 +5,5 @@ GITHUB_CLIENT_SECRET=
 # Market data (Phase 3). Free keys from fred.stlouisfed.org and finnhub.io
 FRED_API_KEY=
 FINNHUB_API_KEY=
+# Date-driven rebuilds (Phase 4). Workers & Pages > ercm-site > Settings > Builds > Deploy Hooks
+DEPLOY_HOOK_URL=

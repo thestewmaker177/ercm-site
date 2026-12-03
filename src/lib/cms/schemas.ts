@@ -1,28 +1,36 @@
-// Maps each CMS collection to its content schema, and reads validation
-// rules out of a schema so the CMS can enforce them in the form.
+// Maps each CMS collection (and each single-file collection) to the
+// schema the site validates it with, and reads validation rules out of
+// a schema so the CMS form can enforce them.
+import { z } from 'astro/zod';
 import {
-  reportSchema, teamSchema, coverageSchema, indicatorSchema, noteSchema, eventSchema, calendarEventSchema,
+  reportSchema, teamSchema, coverageSchema, indicatorSchema, noteSchema, eventSchema,
+  calendarEventSchema, partnerSchema,
 } from '../../content.config';
+import { programSchema, siteSettingsSchema } from '../settings';
 
-type AnyZod = { def: Record<string, any>; minLength?: number | null; maxLength?: number | null; minValue?: number | null; maxValue?: number | null };
+type AnyZod = { def: Record<string, any>; shape?: Record<string, AnyZod>; minLength?: number | null; maxLength?: number | null; minValue?: number | null; maxValue?: number | null };
 
-export const SCHEMAS: Record<string, { shape: Record<string, AnyZod> }> = {
+/** Folder collections: one schema per entry file. */
+export const SCHEMAS: Record<string, AnyZod> = {
   reports: reportSchema as any,
   team: teamSchema as any,
   coverage: coverageSchema as any,
   indicators: indicatorSchema as any,
   notes: noteSchema as any,
   events: eventSchema as any,
+  partners: partnerSchema as any,
 };
 
-/** Schemas for list items inside single-file CMS collections. */
-export const FILE_LIST_SCHEMAS: Record<string, { shape: Record<string, AnyZod> }> = {
-  'calendar/events': calendarEventSchema as any,
+/** Single-file collections: `${collection}/${file}` -> schema of the whole file. */
+export const FILE_SCHEMAS: Record<string, AnyZod> = {
+  'calendar/events': z.object({ events: z.array(calendarEventSchema) }) as any,
+  'settings/program': programSchema as any,
+  'settings/site': siteSettingsSchema as any,
 };
 
-/** Strip optional/default/preprocess wrappers to reach the real type. */
+/** Strip optional/default/preprocess/refine wrappers to reach the real type. */
 export function unwrap(t: AnyZod): AnyZod {
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 12; i++) {
     const d = t.def;
     if (d.type === 'optional' || d.type === 'default' || d.type === 'nullable' || d.type === 'prefault') t = d.innerType;
     else if (d.type === 'pipe') t = d.in.def.type === 'transform' ? d.out : d.in;
@@ -31,15 +39,16 @@ export function unwrap(t: AnyZod): AnyZod {
   return t;
 }
 
-export interface Rules {
-  pattern?: [string, string];
-  min?: number;
-  max?: number;
+/** The object shape of a schema (after unwrapping), or undefined. */
+export function shapeOf(t: AnyZod): Record<string, AnyZod> | undefined {
+  const u = unwrap(t);
+  return u.def.type === 'object' ? (u.def.shape as Record<string, AnyZod>) : undefined;
 }
 
+export interface Rules { pattern?: [string, string]; min?: number; max?: number }
+
 /** The form-level rules implied by one schema field. */
-export function rulesFor(collection: string, field: string): Rules {
-  const raw = SCHEMAS[collection]?.shape[field];
+export function rulesForField(raw: AnyZod | undefined): Rules {
   if (!raw) return {};
   const t = unwrap(raw);
   if (t.def.type === 'string') {
@@ -53,12 +62,16 @@ export function rulesFor(collection: string, field: string): Rules {
     return { pattern: [`^[\\s\\S]{${min},${max ?? ''}}$`, msg] };
   }
   if (t.def.type === 'number') {
-    const r: Rules = {};
-    // .int() implies +/- MAX_SAFE_INTEGER bounds; those aren't real limits.
     const real = (v?: number | null) => typeof v === 'number' && Math.abs(v) < Number.MAX_SAFE_INTEGER;
+    const r: Rules = {};
     if (real(t.minValue)) r.min = t.minValue!;
     if (real(t.maxValue)) r.max = t.maxValue!;
     return r;
   }
   return {};
+}
+
+/** Back-compat helper for folder collections. */
+export function rulesFor(collection: string, field: string): Rules {
+  return rulesForField(shapeOf(SCHEMAS[collection])?.[field]);
 }

@@ -1,0 +1,33 @@
+---
+// /about/outcomes: where ERCM members went. Alumni entries in the Team
+// collection: role held here, next to role held now.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { getCollection } from 'astro:content';
+const alumni = (await getCollection('team', ({ data }) => data.status === 'Alumni' && !data.placeholder))
+  .sort((a, b) => b.data.term.localeCompare(a.data.term) || a.data.name.localeCompare(b.data.name));
+---
+<BaseLayout title="Outcomes" description="Where ERCM members went: role held here, next to role held now.">
+  <PageHeader eyebrow="About" title="Outcomes" standfirst="Where our members went: the role they held at ERCM, next to the role they hold now." />
+  {alumni.length === 0 ? (
+    <div class="mt-10 border-y border-rule py-10">
+      <p class="font-serif text-2xl">Our first members are still here.</p>
+      <p class="mt-2 max-w-[56ch] text-ink-2">This page lists each alumnus's role at ERCM next to their role now. It starts filling in as members graduate.</p>
+    </div>
+  ) : (
+    <div class="mt-10 overflow-x-auto border-t-2 border-ink">
+      <table class="w-full min-w-[40rem] text-sm">
+        <thead><tr class="border-b border-ink text-left"><th class="label px-3 py-2 font-medium">Name</th><th class="label px-3 py-2 font-medium">Role at ERCM</th><th class="label px-3 py-2 font-medium">Role now</th></tr></thead>
+        <tbody>
+          {alumni.map(({ data: a }) => (
+            <tr class="border-b border-rule bg-surface">
+              <th scope="row" class="px-3 py-3 text-left font-medium">{a.linkedin ? <a href={a.linkedin} rel="noopener" target="_blank">{a.name}</a> : a.name}</th>
+              <td class="px-3 py-3">{a.ercmRole} <span class="text-ink-2">({a.term})</span></td>
+              <td class="px-3 py-3">{a.currentRole ?? <span class="text-ink-2">Not shared</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</BaseLayout>

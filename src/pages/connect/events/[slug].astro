@@ -1,0 +1,29 @@
+---
+// /connect/events/[slug]: one event. Rendered per request so a past
+// event never shows a live "Register" link.
+export const prerender = false;
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { getEntry, render } from 'astro:content';
+import { fmtEventDate } from '../../../lib/events';
+
+const entry = await getEntry('events', Astro.params.slug!);
+if (!entry || entry.data.draft) return new Response(null, { status: 404 });
+const d = entry.data;
+const ended = (d.endDate ?? new Date(d.date.valueOf() + 2 * 3_600_000)) < new Date();
+const { Content } = await render(entry);
+Astro.response.headers.set('Cache-Control', 'public, max-age=600');
+---
+<BaseLayout title={d.title} description={d.summary}>
+  <article class="pt-10 sm:pt-16">
+    {d.placeholder && <p class="label mb-6 border border-dashed border-ink-2/50 bg-surface px-4 py-3 text-gold-ink">Placeholder · Example event for layout only.</p>}
+    <p class="label"><a href="/connect/events" class="text-ink-2 no-underline hover:text-ink">Events</a> / {d.type}{ended && ' · Past event'}</p>
+    <h1 class="mt-3 max-w-[28ch] text-4xl sm:text-5xl">{d.title}</h1>
+    <p class="mt-4 max-w-[58ch] text-lg text-ink-2">{d.summary}</p>
+    <dl class="tile mt-8 grid gap-4 p-5 sm:grid-cols-3">
+      <div><dt class="label">When</dt><dd class="mt-1">{fmtEventDate(d.date)}{d.endDate && <span class="block text-sm text-ink-2">until {fmtEventDate(d.endDate)}</span>}</dd></div>
+      <div><dt class="label">Where</dt><dd class="mt-1">{d.location}</dd></div>
+      <div><dt class="label">Registration</dt><dd class="mt-1">{ended ? <span class="text-ink-2">Closed</span> : d.registrationUrl ? <a href={d.registrationUrl} rel="noopener" target="_blank">Register</a> : <span class="text-ink-2">Not required</span>}</dd></div>
+    </dl>
+    {entry.body?.trim() && <div class="prose-ercm report-body mt-10"><Content /></div>}
+  </article>
+</BaseLayout>

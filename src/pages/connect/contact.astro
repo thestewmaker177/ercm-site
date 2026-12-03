@@ -1,0 +1,29 @@
+---
+// /connect/contact: from Site settings > Contact and About. Anything not
+// filled in is left out rather than shown as a fake value.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { SITE_SETTINGS as s } from '../../lib/settings';
+const links = [
+  ['Instagram', s.instagram],
+  ['LinkedIn', s.linkedin],
+].filter(([, u]) => u) as [string, string][];
+---
+<BaseLayout title="Contact" description="Get in touch with ERCM.">
+  <PageHeader eyebrow="Connect" title="Contact" standfirst="Questions about our research, the Analyst Program, or working with us." />
+  <div class="mt-10 grid gap-6 sm:grid-cols-2">
+    <div class="tile p-6">
+      <p class="label">Email</p>
+      {s.contactEmail
+        ? <p class="mt-2 text-xl"><a href={`mailto:${s.contactEmail}`}>{s.contactEmail}</a></p>
+        : <p class="mt-2 text-ink-2">Our club email address is coming soon.</p>}
+    </div>
+    <div class="tile p-6">
+      <p class="label">Elsewhere</p>
+      {links.length
+        ? <ul class="mt-2 space-y-1 text-lg">{links.map(([n, u]) => <li><a href={u} rel="noopener" target="_blank">{n}</a></li>)}</ul>
+        : <p class="mt-2 text-ink-2">Social links coming soon.</p>}
+    </div>
+  </div>
+  <p class="mt-10 max-w-[60ch] text-ink-2">Interested in the Analyst Program? Everything is on the <a href="/program">program page</a>, including dates.</p>
+</BaseLayout>

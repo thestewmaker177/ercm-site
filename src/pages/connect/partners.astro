@@ -1,0 +1,31 @@
+---
+// /connect/partners: from the Partners collection in the CMS.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { getCollection } from 'astro:content';
+import { SITE_SETTINGS as s } from '../../lib/settings';
+const partners = (await getCollection('partners', ({ data }) => data.active))
+  .sort((a, b) => a.data.order - b.data.order || a.data.name.localeCompare(b.data.name));
+---
+<BaseLayout title="Partners" description="Organisations ERCM works with.">
+  <PageHeader eyebrow="Connect" title="Partners" standfirst="Organisations we work with." />
+  {partners.length === 0 ? (
+    <div class="mt-10 border-y border-rule py-10">
+      <p class="font-serif text-2xl">No partners yet.</p>
+      <p class="mt-2 max-w-[56ch] text-ink-2">We're looking for firms and campus groups who want to support student research. {s.contactEmail ? <>Email <a href={`mailto:${s.contactEmail}`}>{s.contactEmail}</a>.</> : <>See our <a href="/connect/contact">contact page</a>.</>}</p>
+    </div>
+  ) : (
+    <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {partners.map(({ data: p }) => (
+        <li class="tile flex flex-col p-6">
+          {p.placeholder && <p class="label mb-2 text-gold-ink">Placeholder</p>}
+          {p.logo ? <img src={p.logo} alt={p.name} class="h-12 w-auto max-w-[12rem] object-contain object-left" loading="lazy" /> : <p class="font-serif text-2xl">{p.name}</p>}
+          <p class="label mt-4">{p.type}</p>
+          {p.logo && <p class="font-medium">{p.name}</p>}
+          {p.description && <p class="mt-1 text-sm text-ink-2">{p.description}</p>}
+          {p.url && <p class="mt-auto pt-4 text-sm"><a href={p.url} rel="noopener" target="_blank">Website</a></p>}
+        </li>
+      ))}
+    </ul>
+  )}
+</BaseLayout>

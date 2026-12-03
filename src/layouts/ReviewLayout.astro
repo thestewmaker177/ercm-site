@@ -1,0 +1,32 @@
+---
+// Minimal layout for the private reviewer pages: no site navigation,
+// never indexed, clearly marked as private.
+import '@fontsource-variable/inter/index.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource-variable/newsreader/opsz.css';
+import '../styles/global.css';
+interface Props { title: string; login: string }
+const { title, login } = Astro.props;
+---
+<!doctype html>
+<html lang="en-CA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} · ERCM reviewers</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="min-h-screen bg-ground text-ink">
+    <header class="border-b-2 border-ink bg-surface">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <p><a href="/admin/applications" class="font-serif text-xl text-ink no-underline">ERCM</a> <span class="label ml-2">Private · application review</span></p>
+        <form method="post" action="/admin/applications/logout" class="flex items-center gap-3 text-sm">
+          <span class="text-ink-2">Signed in as <strong class="font-medium text-ink">{login}</strong></span>
+          <button class="rounded-sm border border-ink/30 px-3 py-1 hover:border-ink">Sign out</button>
+        </form>
+      </div>
+    </header>
+    <main class="mx-auto max-w-6xl px-4 pb-20 sm:px-6"><slot /></main>
+  </body>
+</html>

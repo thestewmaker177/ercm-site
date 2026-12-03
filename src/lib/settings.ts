@@ -1,0 +1,82 @@
+// ─────────────────────────────────────────────────────────────
+// SINGLE-FILE SETTINGS edited in the CMS:
+//   src/data/program.yml   Analyst Program: dates, pods, curriculum...
+//   src/data/site.yml      contact details, socials, About text
+// Parsed and validated here at build time (and bundled for the server).
+// A bad edit fails the build; the live site keeps the last good version.
+// ─────────────────────────────────────────────────────────────
+
+import { z } from 'astro/zod';
+import { parse } from 'yaml';
+import programRaw from '../data/program.yml?raw';
+import siteRaw from '../data/site.yml?raw';
+
+const text = z.string().optional().transform((v) => v?.trim() || undefined);
+const url = z.union([z.literal(''), z.url()]).optional().transform((v) => v || undefined);
+const email = z.union([z.literal(''), z.email()]).optional().transform((v) => v || undefined);
+
+export const programSchema = z.object({
+  cohort: z.string().min(1),
+  placeholder: z.boolean().default(false),
+  opens: z.coerce.date(),
+  closes: z.coerce.date(),
+  decisionsBy: z.coerce.date(),
+  programStart: z.coerce.date(),
+  programEnd: z.coerce.date(),
+  hoursPerWeek: z.string().min(1),
+  intro: z.string().min(1),
+  podSize: z.string().min(1),
+  pods: z.string().min(1),
+  curriculum: z.array(z.object({ when: z.string().min(1), title: z.string().min(1), description: z.string().min(1) })).default([]),
+  criteria: z.array(z.string().min(1)).default([]),
+  faq: z.array(z.object({ question: z.string().min(1), answer: z.string().min(1) })).default([]),
+  allowedEmailDomains: z.array(z.string().min(3)).default(['ualberta.ca']),
+  retentionDays: z.number().int().min(30).max(730).default(180),
+}).refine((p) => p.opens < p.closes, { message: 'Applications must open before they close.', path: ['closes'] });
+
+export const siteSettingsSchema = z.object({
+  contactEmail: email,
+  instagram: url,
+  linkedin: url,
+  aboutHeadline: z.string().min(1),
+  aboutBody: z.string().min(1),
+  aboutPlaceholder: z.boolean().default(false),
+});
+
+export const PROGRAM = programSchema.parse(parse(programRaw));
+export const SITE_SETTINGS = siteSettingsSchema.parse(parse(siteRaw));
+
+// ── Program phase: drives the Join button, program page and the form ──
+export type ProgramPhase = 'tba' | 'upcoming' | 'open' | 'review' | 'decided';
+
+export function programPhase(p = PROGRAM, now = new Date()): ProgramPhase {
+  if (p.placeholder) return 'tba';
+  if (now < p.opens) return 'upcoming';
+  if (now <= p.closes) return 'open';
+  // decisionsBy is a calendar date; treat it as the end of that day in Edmonton (UTC-6).
+  const decided = new Date(p.decisionsBy.valueOf() + 30 * 3_600_000);
+  return now < decided ? 'review' : 'decided';
+}
+
+/** When applications from this cohort are deleted. */
+export function purgeAfter(p = PROGRAM): string {
+  const d = new Date(p.decisionsBy);
+  d.setUTCDate(d.getUTCDate() + p.retentionDays);
+  return d.toISOString().slice(0, 10);
+}
+
+export function isAllowedEmail(addr: string, p = PROGRAM): boolean {
+  const domain = addr.trim().toLowerCase().split('@')[1] ?? '';
+  return p.allowedEmailDomains.some((d) => domain === d.toLowerCase());
+}
+
+/** Format a date/time in Edmonton time. */
+export function fmtWhen(d: Date, withTime = true): string {
+  const date = d.toLocaleDateString('en-CA', { timeZone: 'America/Edmonton', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  if (!withTime) return date;
+  const time = d.toLocaleTimeString('en-CA', { timeZone: 'America/Edmonton', hour: 'numeric', minute: '2-digit' });
+  return `${date}, ${time} Edmonton time`;
+}
+/** Calendar dates stored as UTC midnight: format without shifting the day. */
+export const fmtDateOnly = (d: Date) =>
+  d.toLocaleDateString('en-CA', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });

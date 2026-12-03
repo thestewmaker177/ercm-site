@@ -1,0 +1,195 @@
+---
+// /program/apply: the application form. Rendered on each request.
+//   GET   shows dates, and the form only while applications are open.
+//   POST  checks the window, origin, honeypot and rate limit, validates,
+//         stores in D1, then redirects (303) to a confirmation.
+// Works fully without JavaScript; errors re-render next to each field.
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import KeyDates from '../../components/program/KeyDates.astro';
+import FieldError from '../../components/program/FieldError.astro';
+import { PROGRAM as p, programPhase, purgeAfter } from '../../lib/settings';
+import { validateApplication, LIMITS, YEARS, type Errors } from '../../lib/applications/validate';
+import { saveApplication, allowSubmission, hashIp } from '../../lib/applications/store';
+
+const e = env as unknown as Env & { GITHUB_CLIENT_SECRET?: string };
+const db = e.APPLICATIONS;
+const phase = programPhase(p, new Date());
+
+let errors: Errors = {};
+let values: Record<string, string> = {};
+
+if (Astro.request.method === 'POST') {
+  const origin = Astro.request.headers.get('origin');
+  if (origin && origin !== Astro.url.origin) {
+    errors.form = 'This form can only be submitted from the ERCM site.';
+  } else if (phase !== 'open') {
+    errors.form = 'Applications are not open right now.';
+  } else if (!db) {
+    errors.form = 'Applications cannot be saved right now. Please try again later.';
+  } else {
+    const form = await Astro.request.formData();
+    const result = await validateApplication(form, { allowedDomains: p.allowedEmailDomains, requireResume: true });
+    if (!result.ok) {
+      errors = result.errors;
+      values = result.values;
+    } else {
+      const ip = Astro.request.headers.get('cf-connecting-ip') ?? 'unknown';
+      const allowed = await allowSubmission(db, await hashIp(ip, e.GITHUB_CLIENT_SECRET ?? 'ercm'));
+      if (!allowed) {
+        errors.form = 'Too many submissions from this connection. Please wait an hour and try again.';
+        values = form ? Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === 'string')) as Record<string, string> : {};
+      } else {
+        const { id, replaced } = await saveApplication(db, p.cohort, result.value, purgeAfter(p));
+        return Astro.redirect(`/program/apply?ref=${id}${replaced ? '&updated=1' : ''}`, 303);
+      }
+    }
+  }
+  Astro.response.status = 400;
+}
+
+const ref = Astro.url.searchParams.get('ref');
+const updated = Astro.url.searchParams.get('updated') === '1';
+const errorList = Object.entries(errors).filter(([k]) => k !== 'form');
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+// Field helpers
+const fieldCls = (k: string) => `mt-1.5 w-full rounded-sm border bg-surface px-3 py-2 text-ink ${errors[k as keyof Errors] ? 'border-neg' : 'border-rule focus:border-ink'}`;
+const described = (k: keyof Errors, hint?: string) => [errors[k] ? `${k}-err` : '', hint ?? ''].filter(Boolean).join(' ') || undefined;
+---
+<BaseLayout title="Apply: Analyst Program" description={`Apply to the ERCM Analyst Program, ${p.cohort}. Open to students in every faculty.`}>
+  <header class="border-b border-rule pb-8 pt-10 sm:pt-16">
+    <p class="label mb-3"><a href="/program" class="text-ink-2 no-underline hover:text-ink">Analyst Program</a> / Apply</p>
+    <h1 class="text-4xl sm:text-5xl">Apply for {p.cohort}</h1>
+    <p class="mt-4 max-w-[60ch] text-lg text-ink-2">Open to University of Alberta students in every faculty. No finance experience needed.</p>
+  </header>
+
+  {ref ? (
+    <section class="mt-10 max-w-[60ch] border-l-2 border-pos bg-surface p-6" aria-live="polite">
+      <p class="label text-pos">{updated ? 'Application updated' : 'Application received'}</p>
+      <p class="mt-2 font-serif text-2xl">Thank you. Your reference is <span class="num">{ref}</span>.</p>
+      <p class="mt-3 text-ink-2">Keep this reference. We don't send a confirmation email. {updated ? 'Your new answers replaced your earlier application.' : 'If you need to change something before the deadline, submit again with the same email: the new application replaces this one.'}</p>
+      <p class="mt-3 text-ink-2">We'll reply to your university email by the decision date below.</p>
+    </section>
+  ) : null}
+
+  <div class="mt-10"><KeyDates phase={phase} /></div>
+
+  {!ref && phase !== 'open' && (
+    <section class="mt-10 max-w-[60ch]">
+      {phase === 'tba' && <p class="text-lg">Applications for {p.cohort} haven't opened yet. The dates will appear above as soon as they're set.</p>}
+      {phase === 'upcoming' && <p class="text-lg">Applications aren't open yet. Come back on the opening date above. The form will be on this page.</p>}
+      {phase === 'review' && <p class="text-lg">Applications for {p.cohort} are closed and under review. Everyone who applied will hear back by the decision date above.</p>}
+      {phase === 'decided' && <p class="text-lg">Applications for {p.cohort} are closed. The next intake will be announced here.</p>}
+      {errors.form && <p class="mt-4 text-neg">{errors.form}</p>}
+      <p class="mt-6"><a href="/program">Read about the program</a></p>
+    </section>
+  )}
+
+  {!ref && phase === 'open' && (
+    <form method="post" enctype="multipart/form-data" class="mt-10 max-w-[44rem]" novalidate>
+      {(errors.form || errorList.length > 0) && (
+        <div class="mb-8 border-l-2 border-neg bg-surface p-5" role="alert" aria-labelledby="err-h" tabindex="-1">
+          <h2 id="err-h" class="font-serif text-xl text-neg">{errors.form ?? 'Please fix the following'}</h2>
+          {errorList.length > 0 && (
+            <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
+              {errorList.map(([k, msg]) => <li><a href={`#${k}`} class="text-neg">{msg}</a></li>)}
+            </ul>
+          )}
+        </div>
+      )}
+
+      <!-- Bots fill this in; people never see it. -->
+      <div class="absolute -left-[9999px]" aria-hidden="true">
+        <label>Website <input name="website" type="text" tabindex="-1" autocomplete="off" /></label>
+      </div>
+
+      <fieldset class="space-y-6">
+        <legend class="font-serif text-2xl">About you</legend>
+        <div>
+          <label for="fullName" class="font-medium">Full name</label>
+          <input id="fullName" name="fullName" type="text" required maxlength={LIMITS.fullName} autocomplete="name" value={values.fullName} class={fieldCls('fullName')} aria-invalid={!!errors.fullName} aria-describedby={described('fullName')} />
+          <FieldError name="fullName" msg={errors.fullName} />
+        </div>
+        <div>
+          <label for="email" class="font-medium">University email</label>
+          <p id="email-hint" class="text-sm text-ink-2">Must end in {p.allowedEmailDomains.map((d) => `@${d}`).join(' or ')}. We reply here.</p>
+          <input id="email" name="email" type="email" required autocomplete="email" value={values.email} class={fieldCls('email')} aria-invalid={!!errors.email} aria-describedby={described('email', 'email-hint')} />
+          <FieldError name="email" msg={errors.email} />
+        </div>
+        <div class="grid gap-6 sm:grid-cols-2">
+          <div>
+            <label for="faculty" class="font-medium">Faculty or program</label>
+            <input id="faculty" name="faculty" type="text" required maxlength={LIMITS.faculty} placeholder="e.g. Science, Engineering, BCom" value={values.faculty} class={fieldCls('faculty')} aria-invalid={!!errors.faculty} aria-describedby={described('faculty')} />
+            <FieldError name="faculty" msg={errors.faculty} />
+          </div>
+          <div>
+            <label for="year" class="font-medium">Year of study</label>
+            <select id="year" name="year" required class={fieldCls('year')} aria-invalid={!!errors.year} aria-describedby={described('year')}>
+              <option value="">Choose one</option>
+              {YEARS.map((y) => <option selected={values.year === y}>{y}</option>)}
+            </select>
+            <FieldError name="year" msg={errors.year} />
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="mt-12 space-y-6">
+        <legend class="font-serif text-2xl">Your answers</legend>
+        <div>
+          <label for="why" class="font-medium">Why do you want to join the Analyst Program?</label>
+          <p id="why-hint" class="text-sm text-ink-2">A few short paragraphs. Up to {LIMITS.why.toLocaleString()} characters.</p>
+          <textarea id="why" name="why" rows="7" required maxlength={LIMITS.why} class={fieldCls('why')} aria-invalid={!!errors.why} aria-describedby={described('why', 'why-hint')}>{values.why}</textarea>
+          <FieldError name="why" msg={errors.why} />
+        </div>
+        <div>
+          <label for="pitch" class="font-medium">Name a public company you'd like to research, and tell us why.</label>
+          <p id="pitch-hint" class="text-sm text-ink-2">Any company, any market. We're looking at how you think, not whether you pick a winner. Up to {LIMITS.pitch.toLocaleString()} characters.</p>
+          <textarea id="pitch" name="pitch" rows="6" required maxlength={LIMITS.pitch} class={fieldCls('pitch')} aria-invalid={!!errors.pitch} aria-describedby={described('pitch', 'pitch-hint')}>{values.pitch}</textarea>
+          <FieldError name="pitch" msg={errors.pitch} />
+        </div>
+        <div>
+          <label for="experience" class="font-medium">Relevant experience <span class="font-normal text-ink-2">(optional)</span></label>
+          <p id="experience-hint" class="text-sm text-ink-2">Clubs, courses, jobs, personal investing, anything. Leaving this blank is fine.</p>
+          <textarea id="experience" name="experience" rows="4" maxlength={LIMITS.experience} class={fieldCls('experience')} aria-invalid={!!errors.experience} aria-describedby={described('experience', 'experience-hint')}>{values.experience}</textarea>
+          <FieldError name="experience" msg={errors.experience} />
+        </div>
+      </fieldset>
+
+      <fieldset class="mt-12 space-y-6">
+        <legend class="font-serif text-2xl">Resume and links</legend>
+        <div>
+          <label for="resume" class="font-medium">Resume</label>
+          <p id="resume-hint" class="text-sm text-ink-2">PDF, under 1.5 MB.{values.email && ' Please attach it again: files cannot be kept between attempts.'}</p>
+          <input id="resume" name="resume" type="file" accept="application/pdf,.pdf" required class="mt-1.5 block w-full text-sm file:mr-4 file:rounded-sm file:border file:border-ink/30 file:bg-surface file:px-3 file:py-2 file:text-ink" aria-invalid={!!errors.resume} aria-describedby={described('resume', 'resume-hint')} />
+          <FieldError name="resume" msg={errors.resume} />
+        </div>
+        <div>
+          <label for="linkedin" class="font-medium">LinkedIn profile <span class="font-normal text-ink-2">(optional)</span></label>
+          <input id="linkedin" name="linkedin" type="url" placeholder="https://www.linkedin.com/in/..." value={values.linkedin} class={fieldCls('linkedin')} aria-invalid={!!errors.linkedin} aria-describedby={described('linkedin')} />
+          <FieldError name="linkedin" msg={errors.linkedin} />
+        </div>
+      </fieldset>
+
+      <fieldset class="mt-12 space-y-4">
+        <legend class="font-serif text-2xl">Confirm</legend>
+        <div>
+          <label class="flex gap-3"><input id="commitment" name="commitment" type="checkbox" value="yes" class="mt-1 h-4 w-4 accent-ink" aria-describedby={described('commitment')} /> <span>I can commit {p.hoursPerWeek} a week for the full semester.</span></label>
+          <FieldError name="commitment" msg={errors.commitment} />
+        </div>
+        <div>
+          <label class="flex gap-3"><input id="consent" name="consent" type="checkbox" value="yes" class="mt-1 h-4 w-4 accent-ink" aria-describedby={described('consent')} /> <span>I have read <a href="/program/privacy" target="_blank">how ERCM handles applications</a>, including that they are deleted {p.retentionDays} days after decisions.</span></label>
+          <FieldError name="consent" msg={errors.consent} />
+        </div>
+      </fieldset>
+
+      <div class="mt-10 flex flex-wrap items-center gap-4 border-t border-rule pt-6">
+        <button type="submit" class="rounded-sm bg-ink px-6 py-3 font-medium text-ground hover:bg-gold hover:text-ink">Submit application</button>
+        <p class="text-sm text-ink-2">Submitting again with the same email replaces your earlier application.</p>
+      </div>
+    </form>
+  )}
+</BaseLayout>

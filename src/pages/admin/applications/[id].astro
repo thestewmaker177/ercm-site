@@ -1,0 +1,63 @@
+---
+// /admin/applications/[id]: one application. Delete is a POST with a
+// per-session token, so it can't be triggered from another site.
+export const prerender = false;
+import ReviewLayout from '../../../layouts/ReviewLayout.astro';
+import { reviewer, setPrivate } from '../../../lib/server/review';
+import { actionToken } from '../../../lib/server/session';
+import { getApplication, deleteApplication } from '../../../lib/applications/store';
+import { fmtWhen } from '../../../lib/settings';
+
+const r = await reviewer(Astro);
+if (!r) return Astro.redirect('/oauth/admin', 302);
+setPrivate(Astro);
+
+const id = Astro.params.id!;
+const token = await actionToken(r.cookie, `delete:${id}`, r.secret);
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (form.get('token') === token && form.get('confirm') === 'yes') {
+    await deleteApplication(r.db, id);
+    return Astro.redirect(`/admin/applications?deleted=${id}`, 303);
+  }
+  Astro.response.status = 400;
+}
+
+const a = await getApplication(r.db, id);
+if (!a) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+const fields: [string, string | null][] = [
+  ['Why they want to join', a.why],
+  ['Company they would research', a.pitch],
+  ['Relevant experience', a.experience],
+];
+---
+<ReviewLayout title={a.full_name} login={r.login}>
+  <p class="pt-8 text-sm"><a href={`/admin/applications?cohort=${encodeURIComponent(a.cohort)}`}>← All {a.cohort} applications</a></p>
+  <h1 class="mt-4 text-4xl">{a.full_name}</h1>
+  <dl class="mt-6 grid gap-x-10 gap-y-3 sm:grid-cols-3">
+    <div><dt class="label">Email</dt><dd><a href={`mailto:${a.email}`}>{a.email}</a></dd></div>
+    <div><dt class="label">Faculty, year</dt><dd>{a.faculty}, {a.year}</dd></div>
+    <div><dt class="label">Reference</dt><dd class="num">{a.id}</dd></div>
+    <div><dt class="label">Resume</dt><dd>{a.resume_name ? <a href={`/admin/applications/${a.id}/resume`}>{a.resume_name}</a> : 'None'}</dd></div>
+    <div><dt class="label">LinkedIn</dt><dd>{a.linkedin ? <a href={a.linkedin} rel="noopener noreferrer" target="_blank">Profile</a> : 'Not given'}</dd></div>
+    <div><dt class="label">Submitted</dt><dd class="text-sm">{fmtWhen(new Date(a.submitted_at))}{a.updated_at !== a.submitted_at && <span class="block text-ink-2">Updated {fmtWhen(new Date(a.updated_at))}</span>}</dd></div>
+  </dl>
+
+  <div class="mt-10 max-w-[70ch] space-y-8">
+    {fields.map(([label, body]) => (
+      <section>
+        <h2 class="text-2xl">{label}</h2>
+        {body ? <p class="mt-2 whitespace-pre-line">{body}</p> : <p class="mt-2 text-ink-2">Left blank.</p>}
+      </section>
+    ))}
+  </div>
+
+  <form method="post" class="mt-16 max-w-[70ch] border-t border-rule pt-6">
+    <h2 class="text-xl text-neg">Delete this application</h2>
+    <p class="mt-1 text-sm text-ink-2">Removes the application and resume permanently, for example when the applicant asks. Otherwise it is deleted automatically on {a.purge_after}.</p>
+    <input type="hidden" name="token" value={token} />
+    <label class="mt-3 flex gap-2 text-sm"><input type="checkbox" name="confirm" value="yes" required class="accent-ink" /> I understand this can't be undone.</label>
+    <button class="mt-3 rounded-sm border border-neg px-4 py-2 text-sm text-neg hover:bg-neg hover:text-ground">Delete permanently</button>
+  </form>
+</ReviewLayout>

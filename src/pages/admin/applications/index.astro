@@ -1,0 +1,69 @@
+---
+// /admin/applications: private list of Analyst Program applications.
+export const prerender = false;
+import ReviewLayout from '../../../layouts/ReviewLayout.astro';
+import { reviewer, setPrivate } from '../../../lib/server/review';
+import { listApplications, cohorts } from '../../../lib/applications/store';
+import { PROGRAM, fmtWhen } from '../../../lib/settings';
+
+const r = await reviewer(Astro);
+if (!r) return Astro.redirect('/oauth/admin', 302);
+setPrivate(Astro);
+
+const all = await cohorts(r.db);
+const cohort = Astro.url.searchParams.get('cohort') ?? (all.some((c) => c.cohort === PROGRAM.cohort) ? PROGRAM.cohort : all[0]?.cohort ?? PROGRAM.cohort);
+const apps = await listApplications(r.db, cohort);
+const deleted = Astro.url.searchParams.get('deleted');
+const fmt = (iso: string) => fmtWhen(new Date(iso)).replace(' Edmonton time', '');
+---
+<ReviewLayout title="Applications" login={r.login}>
+  <div class="flex flex-wrap items-end justify-between gap-4 pt-10">
+    <div>
+      <h1 class="text-4xl">Applications</h1>
+      <p class="mt-2 text-ink-2">{apps.length} for {cohort}. Deleted automatically {PROGRAM.retentionDays} days after decisions.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-4 text-sm">
+      {all.length > 1 && (
+        <form method="get" class="flex items-center gap-2">
+          <label for="cohort" class="label">Cohort</label>
+          <select id="cohort" name="cohort" class="rounded-sm border border-rule bg-surface px-2 py-1">
+            {all.map((c) => <option value={c.cohort} selected={c.cohort === cohort}>{c.cohort} ({c.n})</option>)}
+          </select>
+          <button class="rounded-sm border border-ink/30 px-2 py-1">Show</button>
+        </form>
+      )}
+      {apps.length > 0 && <a href={`/admin/applications/export.csv?cohort=${encodeURIComponent(cohort)}`}>Download CSV</a>}
+    </div>
+  </div>
+
+  {deleted && <p class="mt-6 border-l-2 border-pos bg-surface px-4 py-2 text-sm">Application {deleted} and its resume were deleted.</p>}
+
+  {apps.length === 0 ? (
+    <p class="mt-10 text-ink-2">No applications for {cohort} yet.</p>
+  ) : (
+    <div class="mt-8 overflow-x-auto border-t-2 border-ink">
+      <table class="w-full min-w-[48rem] text-sm">
+        <thead>
+          <tr class="border-b border-ink text-left">
+            <th class="label px-3 py-2 font-medium">Name</th>
+            <th class="label px-3 py-2 font-medium">Faculty, year</th>
+            <th class="label px-3 py-2 font-medium">Company pitched</th>
+            <th class="label px-3 py-2 font-medium">Resume</th>
+            <th class="label px-3 py-2 font-medium">Submitted</th>
+          </tr>
+        </thead>
+        <tbody>
+          {apps.map((a) => (
+            <tr class="border-b border-rule bg-surface align-top">
+              <td class="px-3 py-3"><a href={`/admin/applications/${a.id}`} class="font-medium">{a.full_name}</a><span class="block text-xs text-ink-2">{a.email}</span></td>
+              <td class="px-3 py-3">{a.faculty}<span class="block text-xs text-ink-2">{a.year}</span></td>
+              <td class="max-w-[22rem] px-3 py-3 text-ink-2">{a.pitch.slice(0, 110)}{a.pitch.length > 110 && '…'}</td>
+              <td class="px-3 py-3">{a.resume_name ? <a href={`/admin/applications/${a.id}/resume`}>PDF</a> : <span class="text-ink-2">none</span>}</td>
+              <td class="px-3 py-3 text-xs text-ink-2">{fmt(a.submitted_at)}{a.updated_at !== a.submitted_at && <span class="block">updated {fmt(a.updated_at)}</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</ReviewLayout>

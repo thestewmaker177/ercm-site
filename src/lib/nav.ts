@@ -67,9 +67,10 @@ export const SECTIONS: Section[] = [
     href: '/program',
     group: 'club',
     phase: 4,
+    built: true,
     intro: 'Open to students in every faculty. The endpoint is a published report under your own name.',
     pages: [
-      { label: 'Apply', href: '/program/apply', phase: 4, blurb: 'Application form with open, close and decision dates.' },
+      { label: 'Apply', href: '/program/apply', phase: 4, built: true, blurb: 'Application form with open, close and decision dates.' },
     ],
   },
   {
@@ -77,10 +78,11 @@ export const SECTIONS: Section[] = [
     href: '/about',
     group: 'club',
     phase: 4,
+    built: true,
     intro: 'Who ERCM is and where our people go.',
     pages: [
-      { label: 'Team', href: '/about/team', phase: 4, blurb: 'Directors and analysts.' },
-      { label: 'Outcomes', href: '/about/outcomes', phase: 4, blurb: 'Role held here, next to role held now.' },
+      { label: 'Team', href: '/about/team', phase: 4, built: true, blurb: 'Directors and analysts.' },
+      { label: 'Outcomes', href: '/about/outcomes', phase: 4, built: true, blurb: 'Role held here, next to role held now.' },
     ],
   },
   {
@@ -88,11 +90,12 @@ export const SECTIONS: Section[] = [
     href: '/connect',
     group: 'club',
     phase: 4,
+    built: true,
     intro: 'Events, partners and how to reach us.',
     pages: [
-      { label: 'Events', href: '/connect/events', phase: 4, blurb: 'Upcoming and past events.' },
-      { label: 'Partners', href: '/connect/partners', phase: 4, blurb: 'Organisations we work with.' },
-      { label: 'Contact', href: '/connect/contact', phase: 4, blurb: 'Get in touch.' },
+      { label: 'Events', href: '/connect/events', phase: 4, built: true, blurb: 'Upcoming and past events.' },
+      { label: 'Partners', href: '/connect/partners', phase: 4, built: true, blurb: 'Organisations we work with.' },
+      { label: 'Contact', href: '/connect/contact', phase: 4, built: true, blurb: 'Get in touch.' },
     ],
   },
 ];

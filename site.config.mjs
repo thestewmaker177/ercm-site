@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 // ERCM site config: the ONE place for values that change when
 // the repo moves to a club account, the domain is bought, or
-// recruiting opens. Everything else in the codebase reads from here.
+// reviewers change. Everything else in the codebase reads from here.
 // ─────────────────────────────────────────────────────────────
 
 export const SITE = {
@@ -25,7 +25,8 @@ export const SITE = {
   // Flip to true at launch in Phase 6.
   indexable: false,
 
-  // TEMPORARY manual switch for the loud Join button. Phase 4 replaces this
-  // with the application open/close dates, so it flips itself.
-  recruiting: false,
+  // GitHub usernames allowed to read Analyst Program applications at
+  // /admin/applications. Reviewers need a free GitHub account but NO
+  // access to this repo. Case doesn't matter.
+  applicationReviewers: ['thestewmaker177'],
 };

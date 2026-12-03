@@ -1,0 +1,21 @@
+---
+// A team member card: photo if there is one, otherwise initials.
+import { render, type CollectionEntry } from 'astro:content';
+interface Props { member: CollectionEntry<'team'> }
+const { member } = Astro.props;
+const d = member.data;
+const initials = d.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+const { Content } = await render(member);
+---
+<article class="tile flex gap-4 p-5">
+  {d.photo
+    ? <img src={d.photo} alt="" width="72" height="72" loading="lazy" class="h-18 w-18 shrink-0 rounded-full border border-rule object-cover" />
+    : <span class="grid h-18 w-18 shrink-0 place-items-center rounded-full border border-rule bg-ground font-serif text-2xl text-ink" aria-hidden="true">{initials}</span>}
+  <div class="min-w-0">
+    <h3 class="text-xl">{d.name}</h3>
+    <p class="text-sm font-medium text-ink">{d.ercmRole}</p>
+    {d.faculty && <p class="text-sm text-ink-2">{d.faculty}</p>}
+    {member.body?.trim() && <div class="report-body mt-2 text-sm text-ink-2"><Content /></div>}
+    {d.linkedin && <p class="mt-2 text-sm"><a href={d.linkedin} rel="noopener" target="_blank">LinkedIn</a></p>}
+  </div>
+</article>

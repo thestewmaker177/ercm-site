@@ -143,6 +143,20 @@ export const eventSchema = z.object({
   ...flags,
 });
 
+// ── Partner ── /connect/partners ─────────────────────────────
+export const PARTNER_TYPES = ['Sponsor', 'Industry partner', 'Campus partner'] as const;
+export const partnerSchema = z.object({
+  name: z.string().min(1),
+  type: z.enum(PARTNER_TYPES),
+  url: optionalUrl,
+  logo: optionalText,
+  description: optionalText,
+  since: optionalDate,
+  active: z.boolean().default(true),
+  order: z.number().int().default(100),
+  ...flags,
+});
+
 // ── Market calendar ── fixed-date events (FOMC, BoC) ─────────
 // One YAML file (src/data/market-calendar.yml) edited in the CMS.
 export const CALENDAR_KINDS = ['fomc', 'boc', 'other'] as const;
@@ -163,6 +177,7 @@ export const collections = {
   indicators: defineCollection({ loader: folder('indicators'), schema: indicatorSchema }),
   notes: defineCollection({ loader: folder('notes'), schema: noteSchema }),
   events: defineCollection({ loader: folder('events'), schema: eventSchema }),
+  partners: defineCollection({ loader: folder('partners', 'yml'), schema: partnerSchema }),
   marketCalendar: defineCollection({
     loader: file('src/data/market-calendar.yml', {
       parser: (text) =>

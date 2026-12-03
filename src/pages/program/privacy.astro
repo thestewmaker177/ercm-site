@@ -1,0 +1,36 @@
+---
+// /program/privacy: what happens to an application. Numbers (retention,
+// reviewers) come from the same settings the code enforces.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { PROGRAM as p, SITE_SETTINGS as s } from '../../lib/settings';
+---
+<BaseLayout title="Application privacy notice" description="How ERCM handles Analyst Program applications.">
+  <PageHeader eyebrow="Analyst Program" title="How we handle your application" standfirst="What we collect, who sees it, where it is stored and when it is deleted." />
+  <div class="prose-ercm mt-10 space-y-8">
+    <section>
+      <h2 class="text-2xl">What we collect</h2>
+      <p class="mt-3">Your name, university email, faculty or program, year of study, your written answers, an optional LinkedIn link and your resume. We also keep a one-way hash of your IP address for one day to stop automated spam. We do not keep the address itself.</p>
+    </section>
+    <section>
+      <h2 class="text-2xl">Why</h2>
+      <p class="mt-3">Only to select analysts for the {p.cohort} cohort and to contact you about your application. We do not share it outside ERCM's directors or use it for anything else.</p>
+    </section>
+    <section>
+      <h2 class="text-2xl">Who can see it</h2>
+      <p class="mt-3">Only the ERCM directors reviewing applications. They sign in through a private page; applications are never public and are not stored in the website's code repository.</p>
+    </section>
+    <section>
+      <h2 class="text-2xl">Where it is stored</h2>
+      <p class="mt-3">In a database run by Cloudflare, the company that hosts this site. Cloudflare's servers may be outside Canada.</p>
+    </section>
+    <section>
+      <h2 class="text-2xl">How long we keep it</h2>
+      <p class="mt-3">Applications are deleted automatically {p.retentionDays} days after the decision date. If you apply again before the deadline, your new application replaces the old one.</p>
+    </section>
+    <section>
+      <h2 class="text-2xl">Your choices</h2>
+      <p class="mt-3">You can ask us to see or delete your application at any time{s.contactEmail ? <> by emailing <a href={`mailto:${s.contactEmail}`}>{s.contactEmail}</a></> : <> through our <a href="/connect/contact">contact page</a></>}. Please quote the reference number you received when you applied.</p>
+    </section>
+  </div>
+</BaseLayout>

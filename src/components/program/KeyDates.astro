@@ -1,0 +1,31 @@
+---
+// The cohort's key dates, always visible on the program and apply pages.
+import { PROGRAM, fmtWhen, fmtDateOnly, type ProgramPhase } from '../../lib/settings';
+interface Props { phase: ProgramPhase }
+const { phase } = Astro.props;
+const p = PROGRAM;
+const status: Record<ProgramPhase, string> = {
+  tba: 'Dates to be confirmed',
+  upcoming: 'Applications not open yet',
+  open: 'Applications open now',
+  review: 'Applications closed, under review',
+  decided: 'Decisions sent',
+};
+const rows = [
+  ['Applications open', p.placeholder ? 'To be confirmed' : fmtWhen(p.opens)],
+  ['Applications close', p.placeholder ? 'To be confirmed' : fmtWhen(p.closes)],
+  ['Decisions by', p.placeholder ? 'To be confirmed' : fmtDateOnly(p.decisionsBy)],
+  ['Program runs', p.placeholder ? 'To be confirmed' : `${fmtDateOnly(p.programStart)} to ${fmtDateOnly(p.programEnd)}`],
+];
+---
+<section aria-labelledby="dates-h" class="tile border-t-2 border-t-ink p-5">
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <h2 id="dates-h" class="label text-ink">{p.cohort} · key dates</h2>
+    <p class:list={['text-sm font-medium', phase === 'open' ? 'text-pos' : 'text-ink-2']}>{phase === 'open' && <span aria-hidden="true">● </span>}{status[phase]}</p>
+  </div>
+  <dl class="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+    {rows.map(([k, v]) => (
+      <div><dt class="text-sm text-ink-2">{k}</dt><dd class="mt-0.5 text-ink">{v}</dd></div>
+    ))}
+  </dl>
+</section>

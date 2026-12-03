@@ -12,7 +12,7 @@ import {
   CALLS, CURRENCIES, EVENT_TYPES, EXCHANGES,
   INDICATOR_STATUS, MEMBER_STATUS, SECTORS,
 } from '../taxonomy';
-import { rulesFor } from './schemas';
+import { rulesForField, shapeOf, unwrap, SCHEMAS, FILE_SCHEMAS } from './schemas';
 
 // Pinned Decap release + its Subresource Integrity hash. The browser
 // refuses to run the script if the CDN copy differs by a single byte.
@@ -210,6 +210,31 @@ export const DECAP_COLLECTIONS = [
     ],
   },
   {
+    name: 'partners',
+    label: 'Partners',
+    label_singular: 'Partner',
+    description: 'Organisations ERCM works with. Shown on Connect > Partners and, later, the home page.',
+    folder: 'src/content/partners',
+    create: true,
+    extension: 'yml',
+    format: 'yml',
+    slug: '{{slug}}',
+    identifier_field: 'name',
+    summary: '{{name}} · {{type}}',
+    sortable_fields: ['name', 'order'],
+    fields: [
+      str('name', 'Name'),
+      select('type', 'Type', ['Sponsor', 'Industry partner', 'Campus partner']),
+      str('url', 'Website', opt),
+      { name: 'logo', label: 'Logo', widget: 'image', ...opt, hint: 'SVG or PNG on a transparent or white background.' },
+      text('description', 'One line on the partnership', opt),
+      dateOnly('since', 'Partner since', opt),
+      bool('active', 'Active partner', { default: true, hint: 'Untick to keep the record but hide it from the site.' }),
+      int('order', 'Sort order', { default: 100, hint: 'Lower numbers appear first.' }),
+      placeholder,
+    ],
+  },
+  {
     name: 'team',
     label: 'Team',
     label_singular: 'Team member',
@@ -267,18 +292,75 @@ export const DECAP_FILE_COLLECTIONS = [
   },
 ];
 
+DECAP_FILE_COLLECTIONS.push({
+  name: 'settings',
+  label: 'Site settings',
+  description: 'Analyst Program details and dates, contact details and the About text.',
+  files: [
+    {
+      name: 'program',
+      label: 'Analyst Program',
+      file: 'src/data/program.yml',
+      format: 'yml',
+      fields: [
+        str('cohort', 'Cohort name', { hint: 'e.g. Winter 2027' }),
+        bool('placeholder', 'Details not final yet', { hint: 'While ticked, the page shows a "to be confirmed" banner and applications stay CLOSED regardless of the dates.' }),
+        dateTime('opens', 'Applications open', { hint: 'Edmonton time.' }),
+        dateTime('closes', 'Applications close', { hint: 'Edmonton time. Must be after the opening.' }),
+        dateOnly('decisionsBy', 'Decisions by'),
+        dateOnly('programStart', 'Program starts'),
+        dateOnly('programEnd', 'Program ends'),
+        str('hoursPerWeek', 'Time commitment', { hint: 'e.g. about 4 hours' }),
+        text('intro', 'One-paragraph introduction'),
+        str('podSize', 'Pod size', { hint: 'e.g. 3 to 5 analysts' }),
+        text('pods', 'How pods work'),
+        { name: 'curriculum', label: 'Curriculum', label_singular: 'Stage', widget: 'list', summary: '{{fields.when}} · {{fields.title}}',
+          fields: [str('when', 'When', { hint: 'e.g. Weeks 1-2' }), str('title', 'Title'), text('description', 'Description')] },
+        { name: 'criteria', label: 'Selection criteria', label_singular: 'Criterion', widget: 'list', field: str('criterion', 'Criterion') },
+        { name: 'faq', label: 'FAQ', label_singular: 'Question', widget: 'list', summary: '{{fields.question}}',
+          fields: [str('question', 'Question'), text('answer', 'Answer')] },
+        { name: 'allowedEmailDomains', label: 'Allowed email domains', widget: 'list', field: str('domain', 'Domain'), hint: 'Applicants must use an email at one of these, e.g. ualberta.ca.' },
+        int('retentionDays', 'Keep applications for (days after decisions)', { default: 180, hint: 'Applications are deleted automatically after this.' }),
+      ],
+    },
+    {
+      name: 'site',
+      label: 'Contact and About',
+      file: 'src/data/site.yml',
+      format: 'yml',
+      fields: [
+        str('contactEmail', 'Contact email', opt),
+        str('instagram', 'Instagram URL', opt),
+        str('linkedin', 'LinkedIn URL', opt),
+        str('aboutHeadline', 'About: headline'),
+        text('aboutBody', 'About: text', { hint: 'Leave a blank line between paragraphs.' }),
+        bool('aboutPlaceholder', 'About text is a draft', { hint: 'While ticked, the About page shows a "draft" banner.' }),
+      ],
+    },
+  ],
+});
+
 // ── Schema-derived validation ────────────────────────────────
 // Every length limit in src/content.config.ts becomes a rule on the
 // matching form field, so the CMS refuses to save anything the build
 // would reject. One invalid file otherwise blocks EVERY later publish.
-for (const c of DECAP_COLLECTIONS) {
-  for (const f of c.fields as Field[]) {
-    const r = rulesFor(c.name, f.name);
+function applyRules(fields: Field[], schema: unknown) {
+  const shape = shapeOf(schema as any);
+  if (!shape) return;
+  for (const f of fields) {
+    const raw = shape[f.name];
+    if (!raw) continue;
+    const r = rulesForField(raw as any);
     if (r.pattern && !f.pattern) f.pattern = r.pattern;
     if (r.min !== undefined && f.min === undefined) f.min = r.min;
     if (r.max !== undefined && f.max === undefined) f.max = r.max;
+    const inner = unwrap(raw as any);
+    if (Array.isArray(f.fields) && inner.def.type === 'array') applyRules(f.fields as Field[], inner.def.element);
+    else if (Array.isArray(f.fields) && inner.def.type === 'object') applyRules(f.fields as Field[], inner);
   }
 }
+for (const c of DECAP_COLLECTIONS) applyRules(c.fields as Field[], SCHEMAS[c.name]);
+for (const c of DECAP_FILE_COLLECTIONS) for (const f of c.files) applyRules(f.fields as Field[], FILE_SCHEMAS[`${c.name}/${f.name}`]);
 
 // ── Full config handed to Decap ──────────────────────────────
 export const CMS_CONFIG = {

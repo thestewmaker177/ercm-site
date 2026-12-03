@@ -1,14 +1,20 @@
-// Cloudflare Worker entry. Two jobs:
-//   fetch      every web request, handled by Astro as before.
-//   scheduled  the market data refresh, on the cron in wrangler.jsonc.
-// Plus a safety net: a visit to a live Markets page triggers a refresh
-// in the background if the schedule has fallen behind, so the data
-// heals itself even if a scheduled run is missed.
+// Cloudflare Worker entry.
+//   fetch      every web request, handled by Astro.
+//   scheduled  two crons (see wrangler.jsonc):
+//     every 4 hours  market data refresh + application retention purge
+//     every hour     rebuild the site if date-driven state changed
+//                    (e.g. applications just opened, so Join goes gold)
+// Plus a safety net: a visit to a live Markets page refreshes market
+// data in the background if the schedule has fallen behind.
 
 import { handle } from '@astrojs/cloudflare/handler';
 import { refreshSnapshot, refreshIfDue, type MarketEnv } from './lib/markets/store';
+import { rebuildIfStale, type RebuildEnv } from './lib/rebuild';
+import { purgeExpired } from './lib/applications/store';
+import { todayIso } from './lib/markets/time';
 
 const LIVE_PATHS = ['/markets/dashboard', '/markets/calendar', '/markets/status'];
+const MARKET_CRON = '17 */4 * * *';
 
 export default {
   async fetch(request, env, ctx) {
@@ -19,11 +25,29 @@ export default {
     return handle(request, env, ctx);
   },
 
-  async scheduled(_controller, env, ctx) {
+  async scheduled(controller, env, ctx) {
+    if (controller.cron === MARKET_CRON) {
+      ctx.waitUntil(
+        refreshSnapshot(env as MarketEnv).then(
+          (s) => console.log(s ? `market refresh done: ${s.runs[0].ok} fetched, ${s.runs[0].failed.length} failed` : 'market refresh skipped: already running'),
+          (e) => console.error('market refresh (scheduled) failed', e),
+        ),
+      );
+      if (env.APPLICATIONS) {
+        ctx.waitUntil(
+          purgeExpired(env.APPLICATIONS, todayIso()).then(
+            (n) => console.log(`application retention: ${n} deleted`),
+            (e) => console.error('application retention failed', e),
+          ),
+        );
+      }
+      return;
+    }
+    // Hourly
     ctx.waitUntil(
-      refreshSnapshot(env as MarketEnv).then(
-        (s) => console.log(s ? `market refresh done: ${s.runs[0].ok} fetched, ${s.runs[0].failed.length} failed` : 'market refresh skipped: already running'),
-        (e) => console.error('market refresh (scheduled) failed', e),
+      rebuildIfStale(env as unknown as RebuildEnv).then(
+        (msg) => console.log(`date-driven rebuild: ${msg}`),
+        (e) => console.error('date-driven rebuild check failed', e),
       ),
     );
   },

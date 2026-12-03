@@ -1,7 +1,8 @@
 // Cloudflare Workers config. The Astro adapter reads this at build time
 // and writes the final deploy config into dist/. API keys are NOT set
 // here: they are runtime Secrets in the Cloudflare dashboard
-// (FRED_API_KEY, FINNHUB_API_KEY, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET).
+// (FRED_API_KEY, FINNHUB_API_KEY, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET,
+// DEPLOY_HOOK_URL).
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "ercm-site",
@@ -22,15 +23,22 @@
 		"run_worker_first": [
 			"/oauth", "/oauth/*",
 			"/markets/dashboard", "/markets/calendar", "/markets/status",
-			"/research/track-record"
+			"/research/track-record",
+			"/program/apply", "/connect/events", "/connect/events/*",
+			"/admin/applications", "/admin/applications/*"
 		]
 	},
 	// Market data snapshot. No id: Wrangler creates the namespace on the
 	// first deploy and keeps it linked afterwards.
 	"kv_namespaces": [{ "binding": "MARKET_DATA" }],
-	// Market data refresh: every 4 hours at :17 past (UTC). Keep in step
-	// with REFRESH_EVERY_HOURS in src/lib/markets/series.ts.
-	"triggers": { "crons": ["17 */4 * * *"] },
+	// Analyst Program applications (and resumes). No id: created on the
+	// first deploy, like the KV namespace. Tables are created on first use.
+	"d1_databases": [{ "binding": "APPLICATIONS" }],
+	// 1) Market data refresh + application retention: every 4 hours at :17
+	//    (UTC). Keep in step with REFRESH_EVERY_HOURS in src/lib/markets/series.ts
+	//    and MARKET_CRON in src/worker.ts.
+	// 2) Date-driven rebuild check: every hour at :47.
+	"triggers": { "crons": ["17 */4 * * *", "47 * * * *"] },
 	"observability": {
 		"enabled": true
 	}

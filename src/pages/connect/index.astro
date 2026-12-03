@@ -1,0 +1,14 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { SECTIONS } from '../../lib/nav';
+const section = SECTIONS.find((x) => x.href === '/connect')!;
+---
+<BaseLayout title="Connect" description={section.intro}>
+  <PageHeader title="Connect" standfirst={section.intro} />
+  <ul class="mt-10 grid gap-4 sm:grid-cols-3">
+    {section.pages.map((p) => (
+      <li class="tile p-6"><a href={p.href} class="font-serif text-2xl">{p.label}</a><p class="mt-2 text-ink-2">{p.blurb}</p></li>
+    ))}
+  </ul>
+</BaseLayout>

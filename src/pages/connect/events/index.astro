@@ -1,0 +1,42 @@
+---
+// /connect/events: upcoming and past events. Rendered per request.
+export const prerender = false;
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PageHeader from '../../../components/PageHeader.astro';
+import { splitEvents, fmtEventDate, type ClubEvent } from '../../../lib/events';
+const { upcoming, past } = await splitEvents(new Date());
+Astro.response.headers.set('Cache-Control', 'public, max-age=600');
+---
+<BaseLayout title="Events" description="ERCM events: speakers, workshops and recruiting.">
+  <PageHeader eyebrow="Connect" title="Events" standfirst="Speakers, workshops and recruiting sessions. Open to all students unless noted." />
+
+  <section class="mt-10" aria-labelledby="up-h">
+    <h2 id="up-h" class="border-b border-rule pb-2 text-2xl">Upcoming</h2>
+    {upcoming.length === 0
+      ? <p class="mt-4 text-ink-2">No upcoming events announced. Check back soon.</p>
+      : <ul class="mt-4 divide-y divide-rule border-b border-rule">{upcoming.map((e: ClubEvent) => (
+          <li class="grid gap-x-6 gap-y-1 py-5 sm:grid-cols-[13rem_1fr]">
+            <p class="text-sm"><time datetime={e.data.date.toISOString()}>{fmtEventDate(e.data.date)}</time><span class="block text-ink-2">{e.data.location}</span></p>
+            <div>
+              {e.data.placeholder && <p class="label mb-1 text-gold-ink">Placeholder · example content</p>}
+              <p class="label">{e.data.type}</p>
+              <h3 class="text-xl"><a href={`/connect/events/${e.id}`} class="text-ink">{e.data.title}</a></h3>
+              <p class="mt-1 text-ink-2">{e.data.summary}</p>
+              {e.data.registrationUrl && <p class="mt-2"><a href={e.data.registrationUrl} rel="noopener" target="_blank">Register</a></p>}
+            </div>
+          </li>))}
+        </ul>}
+  </section>
+
+  {past.length > 0 && (
+    <section class="mt-14" aria-labelledby="past-h">
+      <h2 id="past-h" class="border-b border-rule pb-2 text-2xl">Past</h2>
+      <ul class="mt-4 divide-y divide-rule border-b border-rule">{past.slice(0, 20).map((e: ClubEvent) => (
+        <li class="grid gap-x-6 py-4 sm:grid-cols-[13rem_1fr]">
+          <p class="text-sm text-ink-2"><time datetime={e.data.date.toISOString()}>{fmtEventDate(e.data.date)}</time></p>
+          <p><a href={`/connect/events/${e.id}`} class="text-ink">{e.data.title}</a> <span class="text-sm text-ink-2">· {e.data.type}</span></p>
+        </li>))}
+      </ul>
+    </section>
+  )}
+</BaseLayout>

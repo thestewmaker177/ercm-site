@@ -3,16 +3,20 @@
 // About, Connect, then Join on the right. Mobile: a <details> menu,
 // which opens and closes with no JavaScript at all.
 import { SECTIONS, isActive } from '../lib/nav';
-import { SITE } from '../../site.config.mjs';
 import Wordmark from './Wordmark.astro';
+import { programPhase } from '../lib/settings';
 
 const path = Astro.url.pathname;
 const pub = SECTIONS.filter((s) => s.group === 'public');
 const club = SECTIONS.filter((s) => s.group === 'club');
 
-// Join: loud (gold fill) during recruiting, quiet (outline) otherwise.
-const joinHref = SITE.recruiting ? '/program/apply' : '/program';
-const joinClass = SITE.recruiting
+// Join: loud (gold fill) while applications are open, quiet otherwise.
+// Driven by the dates in the CMS (Site settings > Analyst Program). On
+// pre-built pages this is set at build time; the hourly job rebuilds the
+// site when applications open or close (see src/worker.ts).
+const recruiting = programPhase() === 'open';
+const joinHref = recruiting ? '/program/apply' : '/program';
+const joinClass = recruiting
   ? 'bg-gold text-ink border-gold hover:bg-ink hover:text-ground hover:border-ink'
   : 'bg-transparent text-ink border-ink/30 hover:border-ink';
 

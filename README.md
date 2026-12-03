@@ -93,6 +93,29 @@ curl "http://localhost:8787/cdn-cgi/handler/scheduled"   # fire the scheduled re
 
 For real data locally, add `FRED_API_KEY` and `FINNHUB_API_KEY` to `.dev.vars` (never committed).
 
+## Analyst Program and applications
+
+Everything about the program (cohort, dates, pods, curriculum, criteria, FAQ, allowed email domains, retention) is edited in the CMS under **Site settings > Analyst Program** (`src/data/program.yml`). While *Details not final yet* is ticked, applications stay closed regardless of the dates.
+
+The program's **phase** (`tba`, `upcoming`, `open`, `review`, `decided`) comes from those dates and drives the Join button, the program page and the form (`src/lib/settings.ts`).
+
+**Applications** are stored in Cloudflare D1 (binding `APPLICATIONS`, created automatically on deploy; tables created on first use). Resumes are PDFs up to 1.5 MB, stored in the same database.
+
+- The form at `/program/apply` works without JavaScript. The server checks the dates, the origin, a hidden spam field, a rate limit (5 per hour per connection) and every field (`src/lib/applications/validate.ts`).
+- Applying again with the same email before the deadline replaces the earlier application.
+- Applications are deleted automatically `retentionDays` after the decision date, by the 4-hourly job.
+
+**Reviewing**: go to `/admin/applications` and sign in with GitHub. Only usernames in `applicationReviewers` in `site.config.mjs` get in; reviewers need a free GitHub account but no access to this repo. You can list, read, download resumes, export CSV, and delete (for example on request). Sessions last 8 hours and are signed with a key derived from `GITHUB_CLIENT_SECRET`.
+
+**Date-driven rebuilds**: pre-built pages (like the Join button in the header) bake in the program phase. `/build-state.json` records the phase at build time; the hourly job compares it with the phase now and, if they differ, calls the Cloudflare Deploy Hook in `DEPLOY_HOOK_URL` (at most once every 2 hours). Setup: Workers & Pages > `ercm-site` > Settings > Builds > Deploy Hooks > create one for `main`, then add its URL as a runtime **Secret** named `DEPLOY_HOOK_URL`. To make something else date-driven, add it to `dateState()` in `src/lib/rebuild.ts`.
+
+## Club pages
+
+- **Team** and **Outcomes** come from the Team collection: *Current* members on `/about/team`, *Alumni* (with "Role held now") on `/about/outcomes`. Placeholder entries never appear.
+- **Events** (`/connect/events`) render per request, so an event becomes "Past" (and its Register link disappears) on the day it ends.
+- **Partners** come from the Partners collection; untick *Active* to hide one.
+- **Contact** details and the **About** text are in **Site settings > Contact and About**. Empty fields are hidden, never faked.
+
 ## Upgrading Decap
 
 Change `DECAP_VERSION` in `src/lib/cms/config.ts`, then recompute `DECAP_SRI`:
