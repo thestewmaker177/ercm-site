@@ -32,8 +32,15 @@ export const GET: APIRoute = async ({ url, request }) => {
       headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'User-Agent': 'ercm-site-review' },
       body: JSON.stringify({ client_id: clientId, client_secret: clientSecret, code, redirect_uri: new URL('/oauth/callback/admin', url.origin).href }),
     });
-    const { access_token } = (await tokenRes.json()) as { access_token?: string };
-    if (!access_token) return page(400, 'Sign-in failed', 'GitHub did not confirm the sign-in. Please <a href="/oauth/admin">try again</a>.');
+    const tok = (await tokenRes.json().catch(() => ({}))) as { access_token?: string; error?: string; error_description?: string };
+    const { access_token } = tok;
+    if (!access_token) {
+      // Show GitHub's own reason (never contains secrets) so the cause is visible.
+      const esc = (s: string) => s.replace(/[<>&"]/g, '');
+      const reason = tok.error ? `GitHub said: <code>${esc(tok.error)}</code>${tok.error_description ? `, "${esc(tok.error_description)}"` : ''}.` : `GitHub returned HTTP ${tokenRes.status} with no token.`;
+      console.error('reviewer sign-in: token exchange failed', tokenRes.status, tok.error, tok.error_description);
+      return page(400, 'Sign-in failed', `GitHub did not confirm the sign-in. ${reason} Please <a href="/oauth/admin">try again</a>.`);
+    }
     const userRes = await fetch('https://api.github.com/user', { headers: { Authorization: `Bearer ${access_token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'ercm-site-review' } });
     login = ((await userRes.json()) as { login?: string }).login;
   } catch {
