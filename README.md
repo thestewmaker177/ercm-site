@@ -34,7 +34,15 @@ npx wrangler dev   # serve the build in Cloudflare's runtime at http://localhost
 | `src/lib/cms/config.ts` | Decap CMS config, generated in code from `site.config.mjs` and `taxonomy.ts`. Pins the Decap version and its integrity hash. |
 | `src/lib/cms/drift.ts` | Build-time check that every CMS field matches the schema, and vice versa. |
 | `src/pages/admin.astro` | `/admin`, the editor. The only page that needs JavaScript. |
-| `src/pages/oauth/` + `src/lib/server/oauth.ts` | The GitHub login bridge for the CMS. Runs on the Worker; needs `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` set as Cloudflare secrets. |
+| `src/pages/oauth/` + `src/lib/server/oauth.ts` | The GitHub login bridge for the CMS. Runs on the Worker; needs `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` set as Cloudflare secrets (see below). |
+
+## CMS login setup (one time)
+
+1. GitHub: Settings > Developer settings > OAuth Apps > New OAuth App. Homepage URL is the site URL; callback URL is `<site URL>/oauth/callback`.
+2. Cloudflare: Workers & Pages > `ercm-site` > Settings > **Variables and Secrets** (the *runtime* variables). Add `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, both as type **Secret**.
+   - Not under *Build* variables: those exist only while the site is being built, and the login code runs later, on each request.
+   - Not as type *Text*: plain-text variables are wiped by the next deploy; secrets are kept.
+3. When the domain changes, update both URLs in the GitHub OAuth App.
 
 ## Publishing (no code)
 
