@@ -352,7 +352,7 @@ DECAP_FILE_COLLECTIONS.push({
     },
     {
       name: 'site',
-      label: 'Contact and About',
+      label: 'Contact, About and ticker tape',
       file: 'src/data/site.yml',
       format: 'yml',
       fields: [
@@ -362,6 +362,12 @@ DECAP_FILE_COLLECTIONS.push({
         str('aboutHeadline', 'About: headline'),
         text('aboutBody', 'About: text', { hint: 'Leave a blank line between paragraphs.' }),
         bool('aboutPlaceholder', 'About text is a draft', { hint: 'While ticked, the About page shows a "draft" banner.' }),
+        { name: 'tickerTape', label: 'Home page ticker tape', label_singular: 'Symbol', widget: 'list', summary: '{{fields.symbol}}',
+          hint: 'Scrolls in this order. Symbols use TradingView format: TSX:CNQ, NYSE:JPM, NASDAQ:NVDA. If a symbol shows a red "!" on the site, TradingView does not license it for embedding; remove it.',
+          fields: [
+            str('symbol', 'Symbol', { pattern: ['^[A-Z_]+:[A-Z0-9._!]+$', 'Use EXCHANGE:SYMBOL in capitals, e.g. TSX:CNQ'] }),
+            str('title', 'Display name (optional)', { ...opt, hint: 'Leave blank to show the ticker. Use for indices and FX, e.g. S&P/TSX.' }),
+          ] },
       ],
     },
   ],

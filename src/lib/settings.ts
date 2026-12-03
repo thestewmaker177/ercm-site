@@ -34,6 +34,9 @@ export const programSchema = z.object({
   retentionDays: z.number().int().min(30).max(730).default(180),
 }).refine((p) => p.opens < p.closes, { message: 'Applications must open before they close.', path: ['closes'] });
 
+// A TradingView symbol: EXCHANGE:SYMBOL, e.g. TSX:CNQ, NASDAQ:NVDA, NYSE:BRK.B
+export const TV_SYMBOL_RE = /^[A-Z_]+:[A-Z0-9._!]+$/;
+
 export const siteSettingsSchema = z.object({
   contactEmail: email,
   instagram: url,
@@ -41,6 +44,11 @@ export const siteSettingsSchema = z.object({
   aboutHeadline: z.string().min(1),
   aboutBody: z.string().min(1),
   aboutPlaceholder: z.boolean().default(false),
+  // Home page ticker tape, in display order. Edited in the CMS.
+  tickerTape: z.array(z.object({
+    symbol: z.string().regex(TV_SYMBOL_RE, 'Use EXCHANGE:SYMBOL, e.g. TSX:CNQ'),
+    title: z.string().max(24).optional(),
+  })).max(150).default([]),
 });
 
 export const PROGRAM = programSchema.parse(parse(programRaw));

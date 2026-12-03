@@ -50,7 +50,7 @@ const ld = {
 Astro.response.headers.set('Cache-Control', 'public, max-age=300');
 ---
 <BaseLayout>
-  <TickerTape slot="below-header" />
+  <TickerTape slot="below-header" snapshot={snapshot} now={now} />
   <script type="application/ld+json" set:html={JSON.stringify(ld)} />
 
   <!-- 1. Statement -->

@@ -1,17 +1,32 @@
 ---
-// Thin live ticker tape under the nav (home page only). TradingView's
-// widget scrolls itself and updates live. Without JavaScript it would be
-// an empty strip, so it is hidden entirely in that case.
+// Thin ticker band under the nav (home page only).
+//
+// Left: 10-year government yields, from our own data pipeline (Bank of
+// Canada and FRED daily closes), labelled with the close date. TradingView
+// does not license government bond yields for embedding, so live yields
+// are not possible in the widget; a dated close is honest instead.
+//
+// Right: TradingView's ticker tape, symbols from Site settings in the CMS.
+// It needs JavaScript, so without it only the yields show.
+import Change from '../Change.astro';
+import { SITE_SETTINGS } from '../../lib/settings';
+import { tileView } from '../../lib/markets/freshness';
+import { todayIso, fmtDay } from '../../lib/markets/time';
+import type { Snapshot } from '../../lib/markets/snapshot';
+
+interface Props { snapshot: Snapshot | null; now: Date }
+const { snapshot, now } = Astro.props;
+const today = todayIso(now);
+
+const yields = [
+  { key: 'ca_10y', name: 'Canada 10Y', short: 'CA 10Y' },
+  { key: 'us_10y', name: 'US 10Y', short: 'US 10Y' },
+]
+  .map((y) => ({ ...y, t: tileView(snapshot, y.key, now, today) }))
+  .filter((y) => y.t.state !== 'missing' && y.t.value !== undefined);
+
 const config = {
-  symbols: [
-    { proName: 'TSX:TSX', title: 'S&P/TSX' },
-    { proName: 'FOREXCOM:SPXUSD', title: 'S&P 500' },
-    { proName: 'FX_IDC:USDCAD', title: 'USD/CAD' },
-    { proName: 'TVC:USOIL', title: 'WTI' },
-    { proName: 'TVC:GOLD', title: 'Gold' },
-    { proName: 'TVC:CA10Y', title: 'Canada 10Y' },
-    { proName: 'TVC:US10Y', title: 'US 10Y' },
-  ],
+  symbols: SITE_SETTINGS.tickerTape.map((s) => (s.title ? { proName: s.symbol, title: s.title } : { proName: s.symbol })),
   showSymbolLogo: false,
   isTransparent: true,
   displayMode: 'compact',
@@ -19,10 +34,26 @@ const config = {
   locale: 'en',
 };
 ---
-<div class="tv-ticker border-b border-rule bg-surface print:hidden" aria-label="Live market prices from TradingView" role="region">
-  <div class="tradingview-widget-container h-[46px] overflow-hidden">
-    <div class="tradingview-widget-container__widget"></div>
-    <script is:inline type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async set:html={JSON.stringify(config)}></script>
+<div class="flex h-[46px] items-stretch overflow-hidden border-b border-rule bg-surface print:hidden">
+  {yields.length > 0 && (
+    <a href="/markets/dashboard" class="flex shrink-0 items-center gap-4 border-r border-rule px-3 text-ink no-underline hover:bg-ground sm:gap-6 sm:px-5"
+      title="Daily closing yields from the Bank of Canada and FRED. Open the macro dashboard.">
+      {yields.map(({ name, short, t }) => (
+        <span class="flex flex-col leading-tight">
+          <span class="text-[11px] font-medium"><span class="sm:hidden">{short}</span><span class="hidden sm:inline">{name}</span> <span class="font-normal text-ink-2">· {fmtDay(t.asOf!, { month: 'short', day: 'numeric' })}<span class="hidden sm:inline"> close</span></span></span>
+          <span class="text-[13px]">
+            <span class="num font-medium">{t.value!.toFixed(2)}%</span>
+            {t.change !== undefined && <span class="ml-1 text-[11px]"><Change value={t.change * 100} decimals={0} suffix="bp" tone="neutral" /></span>}
+          </span>
+        </span>
+      ))}
+    </a>
+  )}
+  <div class="tv-ticker min-w-0 flex-1" aria-label="Live market prices from TradingView" role="region">
+    <div class="tradingview-widget-container h-[46px] overflow-hidden">
+      <div class="tradingview-widget-container__widget"></div>
+      <script is:inline type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async set:html={JSON.stringify(config)}></script>
+    </div>
   </div>
 </div>
 <noscript><style>.tv-ticker{display:none}</style></noscript>
