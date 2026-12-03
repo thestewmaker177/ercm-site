@@ -3,7 +3,8 @@
 //   scheduled  two crons (see wrangler.jsonc):
 //     every 4 hours  market data refresh + application retention purge
 //     every hour     rebuild the site if date-driven state changed
-//                    (e.g. applications just opened, so Join goes gold)
+//                    (e.g. applications just opened, so Join goes gold),
+//                    and retry market data if the last run had failures
 // Plus a safety net: a visit to a live Markets page refreshes market
 // data in the background if the schedule has fallen behind.
 
@@ -44,6 +45,7 @@ export default {
       return;
     }
     // Hourly
+    ctx.waitUntil(refreshIfDue(env as MarketEnv).catch((e) => console.error('market refresh (hourly retry) failed', e)));
     ctx.waitUntil(
       rebuildIfStale(env as unknown as RebuildEnv).then(
         (msg) => console.log(`date-driven rebuild: ${msg}`),

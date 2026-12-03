@@ -4,6 +4,7 @@
 
 import { getCollection } from 'astro:content';
 import { buildSnapshot, type Snapshot } from './snapshot';
+import { resilientFetch } from './sources';
 import { pipelineFresh } from './freshness';
 import { todayIso } from './time';
 import { REFRESH_EVERY_HOURS } from './series';
@@ -49,7 +50,7 @@ export async function refreshSnapshot(env: MarketEnv, fetchFn: typeof fetch = fe
   try {
     const now = new Date();
     const snapshot = await buildSnapshot({
-      fetchFn,
+      fetchFn: resilientFetch(fetchFn),
       fredKey: env.FRED_API_KEY,
       finnhubKey: env.FINNHUB_API_KEY,
       earningsSymbols: await earningsSymbols(),
@@ -73,5 +74,8 @@ export async function refreshIfDue(env: MarketEnv, now = new Date()): Promise<vo
   const snap = await readSnapshot(env.MARKET_DATA);
   const dueAfterH = REFRESH_EVERY_HOURS * 1.5;
   const age = snap ? (now.valueOf() - new Date(snap.generatedAt).valueOf()) / 3_600_000 : Infinity;
-  if (!snap || age > dueAfterH || !pipelineFresh(snap, now)) await refreshSnapshot(env);
+  // A run where something failed is retried by the next visit after 30
+  // minutes, instead of waiting up to 4 hours for the schedule.
+  const lastRunFailed = (snap?.runs?.[0]?.failed.length ?? 0) > 0;
+  if (!snap || age > dueAfterH || !pipelineFresh(snap, now) || (lastRunFailed && age > 0.5)) await refreshSnapshot(env);
 }

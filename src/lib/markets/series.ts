@@ -31,7 +31,15 @@ export interface SeriesDef {
 }
 
 const fred = (id: string) => `https://fred.stlouisfed.org/series/${id}`;
-const valet = (id: string) => `https://www.bankofcanada.ca/valet/observations/${id}/json`;
+// Links shown to readers go to the Bank of Canada's human-readable pages,
+// not its Valet data API (which downloads raw JSON). Fetching uses its
+// own URLs in sources.ts and is unaffected.
+const BOC_PAGE = {
+  policy: 'https://www.bankofcanada.ca/core-functions/monetary-policy/key-interest-rate/',
+  cpi: 'https://www.bankofcanada.ca/rates/price-indexes/cpi/',
+  bonds: 'https://www.bankofcanada.ca/rates/interest-rates/canadian-bonds/',
+  fx: 'https://www.bankofcanada.ca/rates/exchange/daily-exchange-rates/',
+} as const;
 
 // Thresholds: daily series allow for weekends and holidays; monthly
 // series are published ~2-6 weeks after the month they describe.
@@ -39,13 +47,13 @@ const DAILY = 7, WEEKLY_EIA = 14, MONTHLY = 75;
 
 export const SERIES: SeriesDef[] = [
   // ── Canada (Bank of Canada Valet, no key) ──
-  { key: 'ca_policy', source: 'valet', id: 'V39079', label: 'BoC policy rate', group: 'canada', frequency: 'daily', transform: 'level', unit: '%', decimals: 2, change: 'pp', staleAfterDays: 10, sourceUrl: valet('V39079'), tile: true },
-  { key: 'ca_cpi', source: 'valet', id: 'STATIC_TOTALCPICHANGE', label: 'CPI, year over year', group: 'canada', frequency: 'monthly', transform: 'level', unit: '%', decimals: 1, change: 'pp', staleAfterDays: MONTHLY, sourceUrl: valet('STATIC_TOTALCPICHANGE'), tile: true },
-  { key: 'ca_cpi_trim', source: 'valet', id: 'CPI_TRIM', label: 'CPI-trim (core)', group: 'canada', frequency: 'monthly', transform: 'level', unit: '%', decimals: 1, change: 'pp', staleAfterDays: MONTHLY, sourceUrl: valet('CPI_TRIM'), tile: true },
-  { key: 'ca_cpi_median', source: 'valet', id: 'CPI_MEDIAN', label: 'CPI-median (core)', group: 'canada', frequency: 'monthly', transform: 'level', unit: '%', decimals: 1, change: 'pp', staleAfterDays: MONTHLY, sourceUrl: valet('CPI_MEDIAN'), tile: true },
-  { key: 'ca_2y', source: 'valet', id: 'BD.CDN.2YR.DQ.YLD', label: 'GoC 2-year yield', group: 'canada', frequency: 'daily', transform: 'level', unit: '%', decimals: 2, change: 'pp', staleAfterDays: DAILY, sourceUrl: valet('BD.CDN.2YR.DQ.YLD'), tile: true },
-  { key: 'ca_10y', source: 'valet', id: 'BD.CDN.10YR.DQ.YLD', label: 'GoC 10-year yield', group: 'canada', frequency: 'daily', transform: 'level', unit: '%', decimals: 2, change: 'pp', staleAfterDays: DAILY, sourceUrl: valet('BD.CDN.10YR.DQ.YLD'), tile: true },
-  { key: 'usdcad', source: 'valet', id: 'FXUSDCAD', label: 'USD/CAD', group: 'canada', frequency: 'daily', transform: 'level', unit: '', decimals: 4, change: 'abs', staleAfterDays: DAILY, sourceUrl: valet('FXUSDCAD'), tile: true, note: 'Canadian dollars per US dollar' },
+  { key: 'ca_policy', source: 'valet', id: 'V39079', label: 'BoC policy rate', group: 'canada', frequency: 'daily', transform: 'level', unit: '%', decimals: 2, change: 'pp', staleAfterDays: 10, sourceUrl: BOC_PAGE.policy, tile: true },
+  { key: 'ca_cpi', source: 'valet', id: 'STATIC_TOTALCPICHANGE', label: 'CPI, year over year', group: 'canada', frequency: 'monthly', transform: 'level', unit: '%', decimals: 1, change: 'pp', staleAfterDays: MONTHLY, sourceUrl: BOC_PAGE.cpi, tile: true },
+  { key: 'ca_cpi_trim', source: 'valet', id: 'CPI_TRIM', label: 'CPI-trim (core)', group: 'canada', frequency: 'monthly', transform: 'level', unit: '%', decimals: 1, change: 'pp', staleAfterDays: MONTHLY, sourceUrl: BOC_PAGE.cpi, tile: true },
+  { key: 'ca_cpi_median', source: 'valet', id: 'CPI_MEDIAN', label: 'CPI-median (core)', group: 'canada', frequency: 'monthly', transform: 'level', unit: '%', decimals: 1, change: 'pp', staleAfterDays: MONTHLY, sourceUrl: BOC_PAGE.cpi, tile: true },
+  { key: 'ca_2y', source: 'valet', id: 'BD.CDN.2YR.DQ.YLD', label: 'GoC 2-year yield', group: 'canada', frequency: 'daily', transform: 'level', unit: '%', decimals: 2, change: 'pp', staleAfterDays: DAILY, sourceUrl: BOC_PAGE.bonds, tile: true },
+  { key: 'ca_10y', source: 'valet', id: 'BD.CDN.10YR.DQ.YLD', label: 'GoC 10-year yield', group: 'canada', frequency: 'daily', transform: 'level', unit: '%', decimals: 2, change: 'pp', staleAfterDays: DAILY, sourceUrl: BOC_PAGE.bonds, tile: true },
+  { key: 'usdcad', source: 'valet', id: 'FXUSDCAD', label: 'USD/CAD', group: 'canada', frequency: 'daily', transform: 'level', unit: '', decimals: 4, change: 'abs', staleAfterDays: DAILY, sourceUrl: BOC_PAGE.fx, tile: true, note: 'Canadian dollars per US dollar' },
 
   // ── United States (FRED) ──
   { key: 'us_fedfunds', source: 'fred', id: 'DFEDTARU', label: 'Fed funds target (upper)', group: 'us', frequency: 'daily', transform: 'level', unit: '%', decimals: 2, change: 'pp', staleAfterDays: 10, sourceUrl: fred('DFEDTARU'), tile: true },

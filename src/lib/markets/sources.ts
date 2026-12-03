@@ -6,8 +6,54 @@ export interface Obs { date: string; value: number } // date = YYYY-MM-DD
 
 type FetchFn = typeof fetch;
 
+/**
+ * Wrap fetch for one refresh run:
+ *  - each request times out after `timeoutMs`
+ *  - a network error, timeout, HTTP 429 or 5xx is retried once after a
+ *    short pause, drawing on a shared budget. Workers' free plan allows
+ *    50 outbound requests per run and a normal run uses about 32, so
+ *    retries are capped rather than unlimited.
+ *  - at most `maxConcurrent` requests are in flight, so a provider never
+ *    sees a burst of 18 simultaneous calls from us.
+ */
+export function resilientFetch(base: FetchFn, opts: { retryBudget?: number; timeoutMs?: number; pauseMs?: number; maxConcurrent?: number } = {}): FetchFn {
+  let budget = opts.retryBudget ?? 12;
+  const timeoutMs = opts.timeoutMs ?? 8000;
+  const pauseMs = opts.pauseMs ?? 1500;
+  const max = opts.maxConcurrent ?? 4;
+  let active = 0;
+  const queue: (() => void)[] = [];
+  const slot = async () => { if (active >= max) await new Promise<void>((r) => queue.push(r)); active++; };
+  const release = () => { active--; queue.shift()?.(); };
+
+  const once = async (input: RequestInfo | URL, init?: RequestInit) => {
+    await slot();
+    try { return await base(input, { ...init, signal: AbortSignal.timeout(timeoutMs) }); }
+    finally { release(); }
+  };
+  const transient = (r: Response) => r.status === 429 || r.status >= 500;
+
+  return (async (input: RequestInfo | URL, init?: RequestInit) => {
+    try {
+      const res = await once(input, init);
+      if (!transient(res) || budget <= 0) return res;
+    } catch (e) {
+      if (budget <= 0) throw e;
+    }
+    budget--;
+    await new Promise((r) => setTimeout(r, pauseMs));
+    return once(input, init);
+  }) as FetchFn;
+}
+
 async function getJson(fetchFn: FetchFn, url: string, label: string): Promise<any> {
-  const res = await fetchFn(url, { headers: { Accept: 'application/json', 'User-Agent': 'ercm-site-markets' } });
+  let res: Response;
+  try {
+    res = await fetchFn(url, { headers: { Accept: 'application/json', 'User-Agent': 'ercm-site-markets' } });
+  } catch (e) {
+    const timedOut = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError');
+    throw new Error(`${label}: ${timedOut ? 'timed out' : 'could not connect'}`);
+  }
   if (!res.ok) throw new Error(`${label}: HTTP ${res.status}`);
   return res.json();
 }

@@ -12,7 +12,7 @@ import RegimeQuadrant from '../../components/markets/RegimeQuadrant.astro';
 import CatalystStrip from '../../components/markets/CatalystStrip.astro';
 import { SERIES, REFRESH_EVERY_HOURS } from '../../lib/markets/series';
 import { readSnapshot } from '../../lib/markets/store';
-import { tileView, pipelineFresh, latestSuccessAt } from '../../lib/markets/freshness';
+import { tileView, pipelineFresh, latestSuccessAt, failedProviders } from '../../lib/markets/freshness';
 import { regimeFromSnapshot, RULE, REGIME_SNAPSHOT_KEYS } from '../../lib/markets/regime';
 import { upcomingCatalysts } from '../../lib/markets/catalysts';
 import { todayIso, ago, fmtStamp } from '../../lib/markets/time';
@@ -24,6 +24,8 @@ const fresh = pipelineFresh(snapshot, now);
 const lastData = latestSuccessAt(snapshot);
 const lastRun = snapshot?.runs[0];
 const failedLast = lastRun ? lastRun.failed.length : 0;
+const failedNames = failedProviders(lastRun);
+const failedList = failedNames.length > 1 ? `${failedNames.slice(0, -1).join(', ')} and ${failedNames.at(-1)}` : failedNames[0];
 
 const groups = [
   { id: 'canada', title: 'Canada', source: 'Bank of Canada' },
@@ -46,7 +48,7 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=120');
     ) : fresh ? (
       <p>
         Data last updated {ago(lastData, now)} ({fmtStamp(lastData)}). Updates automatically every {REFRESH_EVERY_HOURS} hours.
-        {failedLast > 0 && <> On the last check, {failedLast} source{failedLast === 1 ? '' : 's'} could not be reached; those figures keep their last value and are marked delayed if it gets old.</>}
+        {failedLast > 0 && <> On the last check, {failedList} could not be reached ({failedLast} figure{failedLast === 1 ? '' : 's'}); those keep their last value, are marked delayed if it gets old, and are retried within the hour.</>}
         {' '}<a href="/markets/status">How this page updates</a>
       </p>
     ) : (

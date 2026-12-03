@@ -160,3 +160,53 @@ describe('overall freshness uses the last SUCCESS, not the last attempt', () => 
     expect(pipelineFresh(s, new Date('2026-12-02T20:05:00Z'))).toBe(false); // 18h since data arrived
   });
 });
+
+describe('source links', () => {
+  it('never send readers to a raw data API', async () => {
+    const { SERIES } = await import('../src/lib/markets/series');
+    for (const s of SERIES) {
+      expect(s.sourceUrl, s.key).toMatch(/^https:\/\//);
+      expect(s.sourceUrl, s.key).not.toMatch(/\/valet\/|\/json|api\./);
+    }
+  });
+});
+
+describe('resilientFetch', () => {
+  const ok = () => new Response('{}', { status: 200 });
+  it('retries a 503 once, then succeeds', async () => {
+    const { resilientFetch } = await import('../src/lib/markets/sources');
+    let calls = 0;
+    const f = resilientFetch(async () => (++calls === 1 ? new Response('', { status: 503 }) : ok()), { pauseMs: 1 });
+    expect((await f('https://x')).status).toBe(200);
+    expect(calls).toBe(2);
+  });
+  it('does not retry a 400', async () => {
+    const { resilientFetch } = await import('../src/lib/markets/sources');
+    let calls = 0;
+    const f = resilientFetch(async () => { calls++; return new Response('', { status: 400 }); }, { pauseMs: 1 });
+    expect((await f('https://x')).status).toBe(400);
+    expect(calls).toBe(1);
+  });
+  it('stops retrying when the budget is spent', async () => {
+    const { resilientFetch } = await import('../src/lib/markets/sources');
+    let calls = 0;
+    const f = resilientFetch(async () => { calls++; throw new TypeError('network'); }, { pauseMs: 1, retryBudget: 2 });
+    for (let i = 0; i < 5; i++) await f('https://x').catch(() => {});
+    expect(calls).toBe(5 + 2);
+  });
+  it('never has more than maxConcurrent requests in flight', async () => {
+    const { resilientFetch } = await import('../src/lib/markets/sources');
+    let active = 0, peak = 0;
+    const f = resilientFetch(async () => { peak = Math.max(peak, ++active); await new Promise((r) => setTimeout(r, 5)); active--; return ok(); }, { maxConcurrent: 4 });
+    await Promise.all(Array.from({ length: 18 }, () => f('https://x')));
+    expect(peak).toBe(4);
+  });
+});
+
+describe('failedProviders', () => {
+  it('names providers instead of counting items', async () => {
+    const { failedProviders } = await import('../src/lib/markets/freshness');
+    const run = { failed: [{ message: 'FRED DGS10: HTTP 503' }, { message: 'FRED release 10: timed out' }, { message: 'Finnhub RY: HTTP 429' }] };
+    expect(failedProviders(run)).toEqual(['FRED', 'Finnhub']);
+  });
+});

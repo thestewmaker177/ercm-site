@@ -108,3 +108,13 @@ export function pipelineFresh(snapshot: Snapshot | null, now: Date): boolean {
   if (!at) return false;
   return (now.valueOf() - new Date(at).valueOf()) / 3_600_000 <= PIPELINE_MAX_AGE_HOURS;
 }
+
+/** Providers that failed in a run, e.g. ["FRED"], for plain-language status lines. */
+export function failedProviders(run: { failed: { message: string }[] } | undefined): string[] {
+  const names = new Set<string>();
+  for (const f of run?.failed ?? []) {
+    const m = f.message;
+    names.add(m.startsWith('FRED') ? 'FRED' : m.startsWith('Bank of Canada') ? 'the Bank of Canada' : /finnhub/i.test(m) ? 'Finnhub' : 'a data source');
+  }
+  return [...names];
+}
