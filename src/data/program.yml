@@ -1,24 +1,19 @@
 cohort: Winter 2027
-# While true, the program page shows a "details to be confirmed" banner
-# and applications stay CLOSED whatever the dates say. Untick in the CMS
-# once the dates, criteria and curriculum below are final.
-placeholder: true
-opens: 2026-12-07T09:00:00-06:00
-closes: 2026-12-20T23:59:00-06:00
+placeholder: false
+opens: 2026-12-02T20:43:00-06:00
+closes: 2026-12-22T23:59:00-06:00
 decisionsBy: 2027-01-04
 programStart: 2027-01-11
 programEnd: 2027-04-09
 hoursPerWeek: about 4 hours
-intro: >-
-  The ERCM Analyst Program teaches you to research a public company the way
-  a professional equity analyst does, and ends with a report published on
-  this site under your name.
+intro: The ERCM Analyst Program teaches you to research a public company the way
+  a professional equity analyst does, and ends with a report published on this
+  site under your name.
 podSize: 3 to 5 analysts
-pods: >-
-  Analysts work in small pods, each led by one of ERCM's Directors of Equity
-  Research. Each pod takes one company from first look to published report
-  over the semester, meeting weekly. Every analyst writes a section and owns
-  it through review.
+pods: Analysts work in small pods, each led by one of ERCM's Directors of Equity
+  Research. Each pod takes one company from first look to published report over
+  the semester, meeting weekly. Every analyst writes a section and owns it
+  through review.
 curriculum:
   - when: Weeks 1-2
     title: Reading a business
@@ -28,7 +23,8 @@ curriculum:
     description: Market structure, competitors and what the company can and cannot control.
   - when: Weeks 5-7
     title: Financial model
-    description: Building a three-statement model from public filings, and stress-testing it.
+    description: Building a three-statement model from public filings, and
+      stress-testing it.
   - when: Weeks 8-9
     title: Valuation
     description: Discounted cash flow and trading comparables, and how to reconcile them.
@@ -47,9 +43,11 @@ faq:
   - question: Do I need to be in the business school?
     answer: No. The program is open to University of Alberta students in every faculty.
   - question: Do I need finance experience?
-    answer: No. The curriculum starts from the basics. What matters is curiosity and clear writing.
+    answer: No. The curriculum starts from the basics. What matters is curiosity and
+      clear writing.
   - question: What happens after I apply?
-    answer: The directors review every application after the closing date and reply by the decision date shown above.
+    answer: The directors review every application after the closing date and reply
+      by the decision date shown above.
 allowedEmailDomains:
   - ualberta.ca
 retentionDays: 180
