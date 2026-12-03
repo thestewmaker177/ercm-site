@@ -1,0 +1,88 @@
+---
+// /markets/dashboard: macro tiles + regime quadrant.
+// Rendered on each request from the market snapshot in KV (refreshed
+// every 4 hours by the scheduled job). Works with JavaScript off.
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import MacroTile from '../../components/markets/MacroTile.astro';
+import RegimeQuadrant from '../../components/markets/RegimeQuadrant.astro';
+import CatalystStrip from '../../components/markets/CatalystStrip.astro';
+import { SERIES, REFRESH_EVERY_HOURS } from '../../lib/markets/series';
+import { readSnapshot } from '../../lib/markets/store';
+import { tileView, pipelineFresh, latestSuccessAt } from '../../lib/markets/freshness';
+import { regimeFromSnapshot, RULE, REGIME_SNAPSHOT_KEYS } from '../../lib/markets/regime';
+import { upcomingCatalysts } from '../../lib/markets/catalysts';
+import { todayIso, ago, fmtStamp } from '../../lib/markets/time';
+
+const snapshot = await readSnapshot((env as unknown as Env).MARKET_DATA);
+const now = new Date();
+const today = todayIso(now);
+const fresh = pipelineFresh(snapshot, now);
+const lastData = latestSuccessAt(snapshot);
+const lastRun = snapshot?.runs[0];
+const failedLast = lastRun ? lastRun.failed.length : 0;
+
+const groups = [
+  { id: 'canada', title: 'Canada', source: 'Bank of Canada' },
+  { id: 'us', title: 'United States', source: 'FRED, Federal Reserve Bank of St. Louis' },
+  { id: 'markets', title: 'Commodities, credit and the dollar', source: 'FRED' },
+] as const;
+const views = SERIES.filter((s) => s.tile).map((s) => tileView(snapshot, s.key, now, today));
+const regime = regimeFromSnapshot(snapshot);
+const regimeDelayed = REGIME_SNAPSHOT_KEYS.some((k) => tileView(snapshot, k, now, today).state !== 'fresh');
+const catalysts = await upcomingCatalysts(snapshot, { now });
+
+Astro.response.headers.set('Cache-Control', 'public, max-age=120');
+---
+<BaseLayout title="Macro dashboard" description="Canadian and US macro data that updates itself, with ERCM's growth and inflation regime reading.">
+  <PageHeader eyebrow="Markets" title="Macro dashboard" standfirst="Canadian and US macro data, updated automatically from the Bank of Canada and the Federal Reserve Bank of St. Louis, with our growth and inflation regime reading." />
+
+  <div class:list={['mt-6 text-sm', fresh ? 'text-ink-2' : 'border-l-2 border-gold bg-surface px-4 py-3 text-ink']} role={fresh ? undefined : 'status'}>
+    {!snapshot || !lastData ? (
+      <p><strong class="font-medium">Market data is loading for the first time.</strong> Check back in a minute. <a href="/markets/status">Status</a></p>
+    ) : fresh ? (
+      <p>
+        Data last updated {ago(lastData, now)} ({fmtStamp(lastData)}). Updates automatically every {REFRESH_EVERY_HOURS} hours.
+        {failedLast > 0 && <> On the last check, {failedLast} source{failedLast === 1 ? '' : 's'} could not be reached; those figures keep their last value and are marked delayed if it gets old.</>}
+        {' '}<a href="/markets/status">How this page updates</a>
+      </p>
+    ) : (
+      <p><strong class="font-medium">Market data is delayed.</strong> The last successful update was {ago(lastData, now)}. Affected figures are marked below. <a href="/markets/status">Status</a></p>
+    )}
+  </div>
+
+  <div class="mt-8"><CatalystStrip catalysts={catalysts} now={now} /></div>
+
+  {groups.map((g) => (
+    <section class="mt-12" aria-labelledby={`g-${g.id}`}>
+      <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-2">
+        <h2 id={`g-${g.id}`} class="text-2xl">{g.title}</h2>
+        <p class="text-xs text-ink-2">Source: {g.source}</p>
+      </div>
+      <div class="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+        {views.filter((v) => v.def.group === g.id).map((v) => <MacroTile view={v} now={now} />)}
+      </div>
+    </section>
+  ))}
+
+  <section class="mt-16" aria-labelledby="regime-h">
+    <div class="border-b border-rule pb-2">
+      <h2 id="regime-h" class="text-2xl">Growth and inflation regime</h2>
+    </div>
+    <p class="mt-4 max-w-[70ch] text-ink-2">Markets tend to care less about whether growth and inflation are high or low than about which way they are moving. This chart places the US economy in one of four regimes based on that direction, using the rule below.</p>
+    <div class="mt-6"><RegimeQuadrant points={regime} delayed={regimeDelayed} /></div>
+    <details class="mt-6 max-w-[70ch]" open>
+      <summary class="cursor-pointer font-serif text-lg text-ink">Our classification rule</summary>
+      <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm marker:font-mono marker:text-ink-2">
+        {RULE.map((r) => <li class="pl-1">{r}</li>)}
+      </ol>
+    </details>
+  </section>
+
+  <p class="mt-12 max-w-[70ch] text-xs text-ink-2">
+    Data: Bank of Canada Valet API; Federal Reserve Economic Data (FRED), Federal Reserve Bank of St. Louis. Figures are shown as published by the source and may be revised. For education only, not investment advice.
+  </p>
+</BaseLayout>

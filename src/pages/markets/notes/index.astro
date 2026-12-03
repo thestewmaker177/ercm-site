@@ -1,0 +1,35 @@
+---
+// /markets/notes: weekly notes, newest first. Each note is dated
+// content: it is meant to age, so it can never "go stale".
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PageHeader from '../../../components/PageHeader.astro';
+import { getCollection, getEntries } from 'astro:content';
+import { fmtDate, isoDate } from '../../../lib/reports';
+
+const notes = (await getCollection('notes', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const withAuthors = await Promise.all(notes.map(async (n) => ({ n, authors: (await getEntries(n.data.authors)).map((a) => a.data.name) })));
+---
+<BaseLayout title="Weekly notes" description="A dated weekly read on markets from ERCM.">
+  <PageHeader eyebrow="Markets" title="Weekly notes" standfirst="A short, dated read on the week in markets: what moved, what we're watching, and where the regime sits." />
+  {notes.length === 0 ? (
+    <div class="my-10 border-y border-rule py-10">
+      <p class="font-serif text-2xl">The first weekly note is on its way.</p>
+      <p class="mt-2 max-w-[56ch] text-ink-2">Notes are published here every week once the series starts.</p>
+    </div>
+  ) : (
+    <ol class="mt-6 divide-y divide-rule border-y border-rule">
+      {withAuthors.map(({ n, authors }) => (
+        <li class="grid gap-x-6 gap-y-1 py-6 sm:grid-cols-[9rem_1fr]">
+          <p class="label"><time datetime={isoDate(n.data.date)}>{fmtDate(n.data.date)}</time></p>
+          <div>
+            {n.data.placeholder && <p class="label mb-1 text-gold-ink">Placeholder · example content</p>}
+            <h2 class="text-2xl"><a href={`/markets/notes/${n.id}`} class="text-ink no-underline hover:underline hover:decoration-gold">{n.data.title}</a></h2>
+            <p class="mt-1 max-w-[68ch] text-ink-2">{n.data.summary}</p>
+            <p class="mt-2 text-sm text-ink-2">{authors.join(', ')}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  )}
+</BaseLayout>

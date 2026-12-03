@@ -1,0 +1,56 @@
+---
+// One macro tile. Fresh: big number, change, "as of" date and source.
+// Delayed or missing: the number is NOT shown as current. The tile says
+// it is delayed and shows the last value small, with its date.
+import Change from '../Change.astro';
+import type { TileView } from '../../lib/markets/freshness';
+import { fmtDay, fmtMonth, ago } from '../../lib/markets/time';
+
+interface Props { view: TileView; now: Date }
+const { view, now } = Astro.props;
+const { def, state } = view;
+
+const fmt = (v: number) =>
+  v.toLocaleString('en-CA', { minimumFractionDigits: def.decimals, maximumFractionDigits: def.decimals });
+// "%" and "k" sit tight against the number; longer units get a thin space.
+const unit = ['%', 'k'].includes(def.unit) ? def.unit : def.unit ? `\u2009${def.unit}` : '';
+const signed = def.transform === 'diff';
+const valueText = view.value === undefined ? '' : `${signed && view.value > 0 ? '+' : ''}${fmt(view.value).replace('-', '−')}${unit}`;
+const asOf = view.asOf ? (def.frequency === 'monthly' ? fmtMonth(view.asOf) : fmtDay(view.asOf)) : '';
+const changeSuffix = def.change === 'pp' ? ' pp' : unit;
+const prevLabel = def.frequency === 'monthly' ? 'vs prior month' : 'vs prior day';
+
+const delayedText = {
+  'source-delayed': `No new data from the source since ${asOf}.`,
+  'pipeline-delayed': view.fetchedAt ? `Our last successful update was ${ago(view.fetchedAt, now)}.` : 'Update overdue.',
+  missing: 'Not available yet.',
+  fresh: '',
+}[state];
+---
+<article class:list={['tile flex min-h-[9rem] flex-col p-3 sm:p-4', state !== 'fresh' && 'bg-ground']} aria-label={def.label}>
+  <header class="flex items-start justify-between gap-2">
+    <h3 class="label text-[0.68rem] sm:text-xs">{def.label}</h3>
+    {state !== 'fresh' && <span class="shrink-0 border border-ink-2/50 px-1.5 py-px text-[0.65rem] font-medium uppercase tracking-wider text-ink-2">Delayed</span>}
+  </header>
+
+  {state === 'fresh' ? (
+    <>
+      <p class="num mt-2 text-2xl text-ink sm:text-3xl">{valueText}</p>
+      <p class="mt-1 text-xs">
+        {view.change !== undefined
+          ? <><Change value={view.change} decimals={def.decimals} suffix={changeSuffix} tone="neutral" /> <span class="text-ink-2">{prevLabel}</span></>
+          : def.note && <span class="text-ink-2">{def.note}</span>}
+      </p>
+    </>
+  ) : (
+    <div class="mt-2 text-sm text-ink-2">
+      <p>{delayedText}</p>
+      {view.value !== undefined && <p class="mt-1 text-xs">Last value: <span class="num">{valueText}</span> ({asOf})</p>}
+    </div>
+  )}
+
+  <footer class="mt-auto pt-3 text-xs text-ink-2">
+    {asOf && state === 'fresh' && <span class="block sm:inline">As of {asOf}<span class="hidden sm:inline"> · </span></span>}
+    <a href={def.sourceUrl} class="text-ink-2" rel="noopener">{def.source === 'fred' ? 'FRED' : 'Bank of Canada'}</a>
+  </footer>
+</article>

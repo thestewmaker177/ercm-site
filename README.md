@@ -57,6 +57,42 @@ The CMS form enforces the same length limits as the site's schemas (it copies th
 - **Closing a call**: when a call reaches its target or its horizon ends, open the report in the CMS and fill in *Call closed on* and *Price at close* (and optionally a closing note). Do this once and don't change it afterwards. The track record grades it automatically using the rules in `src/lib/track-record.ts`.
 - **Tables in reports**: in a markdown table, use `---:` under a column header to right-align numbers.
 
+## Markets: live data
+
+Nothing in Markets is maintained by hand. `/markets/status` shows every live item, its source, when it last updated and whether it is current.
+
+| What | Source | How it updates |
+|---|---|---|
+| Macro tiles (Canada) | Bank of Canada Valet API (no key) | Scheduled job every 4 hours |
+| Macro tiles (US, commodities, credit) | FRED (`FRED_API_KEY`) | Scheduled job every 4 hours |
+| Regime quadrant | Computed from FRED monthly data | Recomputed on every page view from the stored data |
+| US release dates (CPI, jobs, GDP, PCE) | FRED release calendar | Scheduled job every 4 hours |
+| Earnings dates, US and cross-listed names | Finnhub (`FINNHUB_API_KEY`) | Scheduled job every 4 hours |
+| Earnings dates, Canadian-only names (TOU, ATD) | CMS: Coverage universe > *Next earnings date* | Dated entry; ignored once it passes |
+| Fed and Bank of Canada decision dates | CMS: Market calendar (`src/data/market-calendar.yml`) | Dated entries; top up once a year |
+| Heatmaps, economic calendar | TradingView widgets | Live in the visitor's browser |
+
+How the pipeline works:
+
+- `src/worker.ts` exports a `scheduled` handler (cron in `wrangler.jsonc`) that builds one snapshot and saves it to the `MARKET_DATA` KV namespace. KV is created automatically on deploy.
+- If a source fails, its previous values are kept **with their original timestamp**, so the tile's real age shows. Tiles are marked *delayed* if our last successful fetch is over 12 hours old, or if the source itself has stopped publishing (thresholds in `src/lib/markets/series.ts`).
+- If scheduled runs ever stop, visiting a Markets page triggers a background refresh.
+- The dashboard, calendar, status page and track record render on each request, so dates and countdowns are always computed against today.
+
+Files: `src/lib/markets/series.ts` (every tile: source, cadence, staleness rule), `sources.ts` (one adapter per API), `snapshot.ts` (build and merge), `freshness.ts` (tile states), `regime.ts` (the published classification rule), `catalysts.ts`, `explainers.ts`, `widgets.ts` (TradingView settings).
+
+### Local development with market data
+
+```bash
+npm test                    # unit tests
+npm run fixture             # write a SYNTHETIC snapshot to .wrangler/
+npx wrangler kv key put markets:snapshot:v1 --path .wrangler/fixture-snapshot.json --binding MARKET_DATA --local
+npx wrangler dev --test-scheduled
+curl "http://localhost:8787/cdn-cgi/handler/scheduled"   # fire the scheduled refresh
+```
+
+For real data locally, add `FRED_API_KEY` and `FINNHUB_API_KEY` to `.dev.vars` (never committed).
+
 ## Upgrading Decap
 
 Change `DECAP_VERSION` in `src/lib/cms/config.ts`, then recompute `DECAP_SRI`:

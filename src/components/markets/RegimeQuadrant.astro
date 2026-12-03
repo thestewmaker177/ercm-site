@@ -1,0 +1,87 @@
+---
+// Growth (x) vs inflation (y) momentum, with the last few months as a
+// trail. Drawn on the server as SVG, so it needs no JavaScript.
+import { QUADRANTS, type RegimePoint, type Quadrant } from '../../lib/markets/regime';
+import { fmtMonth } from '../../lib/markets/time';
+
+interface Props { points: RegimePoint[]; delayed: boolean }
+const { points, delayed } = Astro.props;
+
+const W = 440, H = 440, PAD = 34;
+const latest = points.at(-1);
+const extent = Math.max(0.5, ...points.flatMap((p) => [Math.abs(p.growth), Math.abs(p.inflation)])) * 1.25;
+const x = (g: number) => PAD + ((g + extent) / (2 * extent)) * (W - 2 * PAD);
+const y = (i: number) => H - PAD - ((i + extent) / (2 * extent)) * (H - 2 * PAD);
+const cx = x(0), cy = y(0);
+
+// Quadrant boxes: [name, x, y, w, h, label anchor]
+const boxes: [Quadrant, number, number, number, number][] = [
+  ['Stagflation', PAD, PAD, cx - PAD, cy - PAD],
+  ['Reflation', cx, PAD, W - PAD - cx, cy - PAD],
+  ['Deflation', PAD, cy, cx - PAD, H - PAD - cy],
+  ['Goldilocks', cx, cy, W - PAD - cx, H - PAD - cy],
+];
+const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.growth).toFixed(1)},${y(p.inflation).toFixed(1)}`).join(' ');
+const pp = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}`;
+---
+<figure class="tile p-4 sm:p-6">
+  {latest ? (
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,26rem)_1fr] lg:items-start">
+      <svg viewBox={`0 0 ${W} ${H}`} class="w-full max-w-[26rem]" role="img"
+        aria-label={`Regime chart. Latest month ${fmtMonth(latest.date)}: ${latest.quadrant}, growth momentum ${pp(latest.growth)} points, inflation momentum ${pp(latest.inflation)} points.`}>
+        {boxes.map(([name, bx, by, bw, bh]) => (
+          <g>
+            <rect x={bx} y={by} width={bw} height={bh} fill={name === latest.quadrant ? 'var(--ground)' : 'var(--surface)'} stroke="var(--rule)" />
+            <text x={bx + 8} y={name === 'Stagflation' || name === 'Reflation' ? by + 18 : by + bh - 10}
+              font-family="var(--font-sans)" font-size="11" letter-spacing="0.08em"
+              fill={name === latest.quadrant ? 'var(--ink)' : 'var(--ink-2)'} font-weight={name === latest.quadrant ? 600 : 400}>
+              {name.toUpperCase()}
+            </text>
+          </g>
+        ))}
+        <line x1={cx} y1={PAD} x2={cx} y2={H - PAD} stroke="var(--ink)" stroke-width="1" />
+        <line x1={PAD} y1={cy} x2={W - PAD} y2={cy} stroke="var(--ink)" stroke-width="1" />
+        <text x={W - PAD} y={cy - 6} text-anchor="end" font-family="var(--font-sans)" font-size="11" fill="var(--ink-2)">Growth accelerating →</text>
+        <text x={cx + 6} y={PAD - 10} font-family="var(--font-sans)" font-size="11" fill="var(--ink-2)">↑ Inflation accelerating</text>
+
+        <path d={path} fill="none" stroke="var(--ink-2)" stroke-width="1.25" stroke-dasharray="3 3" />
+        {points.map((p, i) => i < points.length - 1 && (
+          <circle cx={x(p.growth)} cy={y(p.inflation)} r="3.5" fill="var(--surface)" stroke="var(--ink-2)" stroke-width="1.25" opacity={0.45 + (0.5 * i) / points.length} />
+        ))}
+        <circle cx={x(latest.growth)} cy={y(latest.inflation)} r="9" fill="none" stroke="var(--gold)" stroke-width="2" />
+        <circle cx={x(latest.growth)} cy={y(latest.inflation)} r="5" fill="var(--ink)" />
+      </svg>
+
+      <div>
+        <p class="label">Latest reading · {fmtMonth(latest.date)}</p>
+        <p class="mt-2 font-serif text-4xl text-ink">{latest.quadrant}</p>
+        <p class="mt-1 text-ink-2">{QUADRANTS[latest.quadrant].blurb}</p>
+        {delayed && <p class="mt-3 border-l-2 border-gold pl-3 text-sm text-ink-2">One or more inputs are delayed, so this reading may be out of date.</p>}
+        <table class="mt-6 w-full max-w-sm text-sm">
+          <caption class="sr-only">Regime readings by month</caption>
+          <thead>
+            <tr class="border-b border-ink text-left">
+              <th scope="col" class="label py-1.5 font-medium">Month</th>
+              <th scope="col" class="label py-1.5 text-right font-medium">Growth</th>
+              <th scope="col" class="label py-1.5 text-right font-medium">Inflation</th>
+              <th scope="col" class="label py-1.5 pl-3 font-medium">Quadrant</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...points].reverse().map((p, i) => (
+              <tr class:list={['border-b border-rule', i === 0 && 'font-medium']}>
+                <td class="py-1.5">{fmtMonth(p.date)}</td>
+                <td class="num py-1.5 text-right">{pp(p.growth)}</td>
+                <td class="num py-1.5 text-right">{pp(p.inflation)}</td>
+                <td class="py-1.5 pl-3">{p.quadrant}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="mt-2 text-xs text-ink-2">Momentum in percentage points: change in the year-over-year rate over 3 months.</p>
+      </div>
+    </div>
+  ) : (
+    <p class="text-ink-2">The regime reading appears once enough monthly data has been collected. It needs about 16 months of history from each input.</p>
+  )}
+</figure>

@@ -1,7 +1,7 @@
 // Maps each CMS collection to its content schema, and reads validation
 // rules out of a schema so the CMS can enforce them in the form.
 import {
-  reportSchema, teamSchema, coverageSchema, indicatorSchema, noteSchema, eventSchema,
+  reportSchema, teamSchema, coverageSchema, indicatorSchema, noteSchema, eventSchema, calendarEventSchema,
 } from '../../content.config';
 
 type AnyZod = { def: Record<string, any>; minLength?: number | null; maxLength?: number | null; minValue?: number | null; maxValue?: number | null };
@@ -13,6 +13,11 @@ export const SCHEMAS: Record<string, { shape: Record<string, AnyZod> }> = {
   indicators: indicatorSchema as any,
   notes: noteSchema as any,
   events: eventSchema as any,
+};
+
+/** Schemas for list items inside single-file CMS collections. */
+export const FILE_LIST_SCHEMAS: Record<string, { shape: Record<string, AnyZod> }> = {
+  'calendar/events': calendarEventSchema as any,
 };
 
 /** Strip optional/default/preprocess wrappers to reach the real type. */

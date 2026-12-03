@@ -2,3 +2,6 @@
 # Use a separate GitHub OAuth App whose callback is http://localhost:8787/oauth/callback
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
+# Market data (Phase 3). Free keys from fred.stlouisfed.org and finnhub.io
+FRED_API_KEY=
+FINNHUB_API_KEY=

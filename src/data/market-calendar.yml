@@ -1,0 +1,84 @@
+# Scheduled central bank decisions and other fixed-date market events.
+# Edited in the CMS under "Market calendar". Past dates drop off the site
+# automatically, so this only needs topping up once a year when the
+# Fed and the Bank of Canada publish the next year's schedule.
+#
+# Sources (checked Dec 2026):
+#   Fed, revised 2027 schedule, Nov 12 2026:
+#     https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm
+#     (Oct 26-27, 2027 is a strategy-only meeting with no policy decision, so it is not listed.)
+#   Bank of Canada, 2027 schedule, Jul 27 2026:
+#     https://www.bankofcanada.ca/2026/07/bank-canada-publishes-2027-schedule-policy-interest-rate-announcements-other-major-publications/
+events:
+  - date: 2026-12-09
+    kind: fomc
+    label: FOMC rate decision
+    time: 14:00 ET
+  - date: 2026-12-09
+    kind: boc
+    label: Bank of Canada rate decision
+    time: 09:45 ET
+  - date: 2027-01-27
+    kind: boc
+    label: Bank of Canada rate decision and MPR
+    time: 09:45 ET
+  - date: 2027-01-27
+    kind: fomc
+    label: FOMC rate decision
+    time: 14:00 ET
+  - date: 2027-03-03
+    kind: boc
+    label: Bank of Canada rate decision
+    time: 09:45 ET
+  - date: 2027-03-17
+    kind: fomc
+    label: FOMC rate decision
+    time: 14:00 ET
+  - date: 2027-04-28
+    kind: boc
+    label: Bank of Canada rate decision and MPR
+    time: 09:45 ET
+  - date: 2027-04-28
+    kind: fomc
+    label: FOMC rate decision
+    time: 14:00 ET
+  - date: 2027-06-02
+    kind: boc
+    label: Bank of Canada rate decision
+    time: 09:45 ET
+  - date: 2027-06-09
+    kind: fomc
+    label: FOMC rate decision
+    time: 14:00 ET
+  - date: 2027-07-21
+    kind: boc
+    label: Bank of Canada rate decision and MPR
+    time: 09:45 ET
+  - date: 2027-07-28
+    kind: fomc
+    label: FOMC rate decision
+    time: 14:00 ET
+  - date: 2027-09-08
+    kind: boc
+    label: Bank of Canada rate decision
+    time: 09:45 ET
+  - date: 2027-09-15
+    kind: fomc
+    label: FOMC rate decision
+    time: 14:00 ET
+  - date: 2027-10-27
+    kind: boc
+    label: Bank of Canada rate decision and MPR
+    time: 09:45 ET
+  - date: 2027-11-17
+    kind: fomc
+    label: FOMC rate decision
+    time: 14:00 ET
+  - date: 2027-12-08
+    kind: boc
+    label: Bank of Canada rate decision
+    time: 09:45 ET
+  - date: 2028-01-26
+    kind: fomc
+    label: FOMC rate decision
+    time: 14:00 ET

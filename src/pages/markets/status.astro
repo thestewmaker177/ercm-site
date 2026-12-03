@@ -1,0 +1,141 @@
+---
+// /markets/status: how every live item on the site updates, and whether
+// it did. One row per item: source, cadence, newest data, last fetch,
+// state and any error. Plus the log of recent refresh runs.
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { SERIES, RELEASES, REFRESH_EVERY_HOURS, PIPELINE_MAX_AGE_HOURS } from '../../lib/markets/series';
+import { readSnapshot, earningsSymbols } from '../../lib/markets/store';
+import { tileView, pipelineFresh, latestSuccessAt, type TileState } from '../../lib/markets/freshness';
+import { HEATMAPS, ECONOMIC_CALENDAR } from '../../lib/markets/widgets';
+import { todayIso, ago, fmtStamp, fmtDay } from '../../lib/markets/time';
+import { getCollection } from 'astro:content';
+
+const snapshot = await readSnapshot((env as unknown as Env).MARKET_DATA);
+const now = new Date();
+const today = todayIso(now);
+const fresh = pipelineFresh(snapshot, now);
+const lastData = latestSuccessAt(snapshot);
+const symbols = await earningsSymbols();
+const coverage = await getCollection('coverage', ({ data }) => !data.dropped);
+
+// Next scheduled run: every 4 hours at :17 UTC (see wrangler.jsonc).
+const next = new Date(now);
+next.setUTCMinutes(17, 0, 0);
+while (next <= now || next.getUTCHours() % REFRESH_EVERY_HOURS !== 0) next.setUTCHours(next.getUTCHours() + 1);
+
+const stateText: Record<TileState, string> = { fresh: 'Fresh', 'source-delayed': 'Source delayed', 'pipeline-delayed': 'Update overdue', missing: 'No data yet' };
+const stateCls: Record<TileState, string> = { fresh: 'text-pos', 'source-delayed': 'text-gold-ink', 'pipeline-delayed': 'text-neg', missing: 'text-neg' };
+const th = 'label px-3 py-2 text-left font-medium';
+const td = 'px-3 py-2 align-top';
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+<BaseLayout title="Market data status" noindex>
+  <PageHeader eyebrow="Markets" title="How the live data updates" standfirst="Every live figure on the site, where it comes from, when it last updated, and whether it is current. Nothing here is maintained by hand." />
+
+  <dl class="mt-8 grid gap-x-10 gap-y-4 sm:grid-cols-4">
+    <div><dt class="label">Overall</dt><dd class:list={['mt-1 text-lg font-medium', fresh ? 'text-pos' : 'text-neg']}>{fresh ? '● Current' : snapshot ? '● Delayed' : '● Not started'}</dd></div>
+    <div><dt class="label">Data last updated</dt><dd class="mt-1">{lastData ? <>{ago(lastData, now)}<span class="block text-xs text-ink-2">{fmtStamp(lastData)}</span></> : 'Never'}{snapshot && lastData !== snapshot.generatedAt && <span class="block text-xs text-ink-2">Last attempt {ago(snapshot.generatedAt, now)}</span>}</dd></div>
+    <div><dt class="label">Next scheduled</dt><dd class="mt-1">{fmtStamp(next.toISOString())}<span class="block text-xs text-ink-2">every {REFRESH_EVERY_HOURS} hours</span></dd></div>
+    <div><dt class="label">Delayed after</dt><dd class="mt-1">{PIPELINE_MAX_AGE_HOURS} hours without a successful update</dd></div>
+  </dl>
+
+  <section class="mt-12">
+    <h2 class="text-2xl">How it works</h2>
+    <ol class="mt-3 max-w-[72ch] list-decimal space-y-2 pl-5 text-sm text-ink-2 marker:font-mono">
+      <li class="pl-1">A scheduled job on Cloudflare runs every {REFRESH_EVERY_HOURS} hours. It fetches every series below from FRED and the Bank of Canada, upcoming US release dates from FRED, and next earnings dates from Finnhub.</li>
+      <li class="pl-1">Results are saved as one snapshot. If a source fails, its previous values are kept with their original timestamp, so their real age shows.</li>
+      <li class="pl-1">The dashboard and calendar read that snapshot on every visit. A figure is marked <em>delayed</em> if our last fetch is over {PIPELINE_MAX_AGE_HOURS} hours old, or if the source itself hasn't published new data within the expected window.</li>
+      <li class="pl-1">If the schedule ever stops, the next visit to a Markets page starts a refresh in the background.</li>
+      <li class="pl-1">TradingView widgets (heatmaps, economic calendar) load directly from TradingView in the visitor's browser and update themselves.</li>
+    </ol>
+  </section>
+
+  <section class="mt-12">
+    <h2 class="text-2xl">Macro series</h2>
+    <div class="mt-4 overflow-x-auto border-t-2 border-ink">
+      <table class="w-full min-w-[56rem] text-sm">
+        <thead><tr class="border-b border-ink"><th class={th}>Item</th><th class={th}>Source / code</th><th class={th}>Source updates</th><th class={th}>Newest data</th><th class={th}>Last fetched</th><th class={th}>State</th></tr></thead>
+        <tbody>
+          {SERIES.map((s) => {
+            const v = tileView(snapshot, s.key, now, today);
+            return (
+              <tr class="border-b border-rule bg-surface">
+                <td class={td}>{s.label}{!s.tile && <span class="block text-xs text-ink-2">Regime input</span>}</td>
+                <td class={td}><a href={s.sourceUrl} rel="noopener" class="text-ink-2">{s.source === 'fred' ? 'FRED' : 'Bank of Canada'}</a> <span class="num text-xs">{s.id}</span></td>
+                <td class={td}>{s.frequency}</td>
+                <td class={`${td} num`}>{v.asOf ?? 'n/a'}</td>
+                <td class={td}>{v.fetchedAt ? ago(v.fetchedAt, now) : 'never'}</td>
+                <td class={td}><span class:list={['font-medium', stateCls[v.state]]}>{stateText[v.state]}</span>{v.error && <span class="block max-w-[22rem] text-xs text-ink-2">Last error: {v.error}</span>}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mt-12 grid gap-10 lg:grid-cols-2">
+    <div>
+      <h2 class="text-2xl">US release dates (FRED)</h2>
+      <ul class="mt-4 divide-y divide-rule border-y border-rule bg-surface text-sm">
+        {RELEASES.map((r) => {
+          const item = snapshot?.releases[r.key];
+          return (
+            <li class="px-3 py-2">
+              <span class="font-medium">{r.label}</span> <span class="num text-xs text-ink-2">release {r.releaseId}</span>
+              <span class="block text-xs text-ink-2">{item ? <>Next: {item.data[0] ? fmtDay(item.data[0]) : 'none listed'} · fetched {ago(item.fetchedAt, now)}</> : 'No data yet'}{item?.error && ` · Last error: ${item.error}`}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+    <div>
+      <h2 class="text-2xl">Earnings dates</h2>
+      <ul class="mt-4 divide-y divide-rule border-y border-rule bg-surface text-sm">
+        {coverage.map(({ data: c }) => {
+          const sym = symbols[c.ticker];
+          const item = snapshot?.earnings[c.ticker];
+          const manual = c.nextEarnings ? c.nextEarnings.toISOString().slice(0, 10) : undefined;
+          return (
+            <li class="px-3 py-2">
+              <span class="num font-medium">{c.ticker}</span>
+              <span class="text-xs text-ink-2"> · {sym ? `Finnhub as ${sym}` : 'CMS date only (no US listing)'}</span>
+              <span class="block text-xs text-ink-2">
+                {manual && manual >= today ? <>CMS date: {fmtDay(manual)} · </> : !sym && <>No date entered in the CMS · </>}
+                {sym && (item ? <>Finnhub: {item.data ? fmtDay(item.data.date) : 'none in next 120 days'} · fetched {ago(item.fetchedAt, now)}{item.error && ` · Last error: ${item.error}`}</> : 'Finnhub: no data yet')}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </section>
+
+  <section class="mt-12">
+    <h2 class="text-2xl">TradingView widgets</h2>
+    <ul class="mt-4 divide-y divide-rule border-y border-rule bg-surface text-sm">
+      {[...HEATMAPS, ECONOMIC_CALENDAR].map((w) => (
+        <li class="px-3 py-2"><span class="font-medium">{w.title}</span> <span class="text-xs text-ink-2">· loads live from TradingView in the browser{!w.verified && ' · settings to confirm on first deploy'}</span></li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="mt-12">
+    <h2 class="text-2xl">Recent refresh runs</h2>
+    {snapshot?.runs.length ? (
+      <ul class="mt-4 divide-y divide-rule border-y border-rule bg-surface text-sm">
+        {snapshot.runs.map((r) => (
+          <li class="px-3 py-2">
+            <span class="num">{fmtStamp(r.at)}</span> · {r.ok} fetched · <span class:list={[r.failed.length ? 'text-neg' : 'text-ink-2']}>{r.failed.length} failed</span>
+            {r.failed.length > 0 && <span class="block text-xs text-ink-2">{r.failed.slice(0, 6).map((f) => `${f.what}: ${f.message}`).join(' | ')}{r.failed.length > 6 && ` | and ${r.failed.length - 6} more`}</span>}
+          </li>
+        ))}
+      </ul>
+    ) : <p class="mt-4 text-ink-2">No runs recorded yet. The first runs within a few minutes of deploy, or on the first visit to this page.</p>}
+  </section>
+</BaseLayout>

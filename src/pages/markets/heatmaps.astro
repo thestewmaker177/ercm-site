@@ -1,0 +1,16 @@
+---
+// /markets/heatmaps: TradingView embeds. Static page; the widgets load
+// live data in the visitor's browser. Without JavaScript each box shows
+// a link to the same view on TradingView.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import TradingViewWidget from '../../components/markets/TradingViewWidget.astro';
+import { HEATMAPS } from '../../lib/markets/widgets';
+---
+<BaseLayout title="Heatmaps" description="The TSX, the S&P 500, TSX energy and currencies at a glance.">
+  <PageHeader eyebrow="Markets" title="Heatmaps" standfirst="Where the market is moving today. Box size is company size; colour is today's move." />
+  <div class="mt-10 grid gap-8">
+    {HEATMAPS.map((w) => <TradingViewWidget widget={w} />)}
+  </div>
+  <p class="mt-6 text-xs text-ink-2">Live data from TradingView. Quotes may be delayed, depending on the exchange.</p>
+</BaseLayout>

@@ -43,12 +43,13 @@ export const SECTIONS: Section[] = [
     href: '/markets',
     group: 'public',
     phase: 3,
+    built: true, // src/pages/markets/index.astro
     intro: 'Live macro and market tools that update themselves.',
     pages: [
-      { label: 'Macro dashboard', href: '/markets/dashboard', phase: 3, blurb: 'Macro series and our published growth/inflation regime classification.' },
-      { label: 'Calendar', href: '/markets/calendar', phase: 3, blurb: 'Economic releases, earnings for covered names and the next three catalysts.' },
-      { label: 'Heatmaps', href: '/markets/heatmaps', phase: 3, blurb: 'TSX, S&P 500, TSX energy and FX at a glance.' },
-      { label: 'Weekly notes', href: '/markets/notes', phase: 3, blurb: 'A dated weekly read on markets.' },
+      { label: 'Macro dashboard', href: '/markets/dashboard', phase: 3, built: true, blurb: 'Macro series and our published growth/inflation regime classification.' },
+      { label: 'Calendar', href: '/markets/calendar', phase: 3, built: true, blurb: 'Economic releases, earnings for covered names and the next three catalysts.' },
+      { label: 'Heatmaps', href: '/markets/heatmaps', phase: 3, built: true, blurb: 'TSX, S&P 500, TSX energy and FX at a glance.' },
+      { label: 'Weekly notes', href: '/markets/notes', phase: 3, built: true, blurb: 'A dated weekly read on markets.' },
     ],
   },
   {

@@ -77,21 +77,19 @@ const sections = [
         </dl>
       </div>
 
-      <!-- Call status: dated facts only, never a live price. -->
+      <!-- Call status. This page is built once, so it states only facts that
+           stay true: the horizon date, or the recorded close. The live
+           open / ended status is on the track record, rendered per request. -->
       <p class="border-t border-rule px-5 py-3 text-sm">
-        {status.kind === 'open' && <>
-          <span class="label mr-2 text-ink">Open call</span>Horizon ends {fmtDate(status.horizonEnd)}.
-        </>}
-        {status.kind === 'pending' && <>
-          <span class="label mr-2 text-ink">Horizon ended</span>{fmtDate(status.horizonEnd)}. Outcome to be recorded.
-        </>}
-        {status.kind === 'closed' && <>
+        {status.kind === 'closed' ? <>
           <span class="label mr-2 text-ink">Closed</span>
           {fmtDate(status.closedOn)} at <span class="num">{fmtPrice(status.closePrice, d.currency)}</span>,{' '}
           <Change value={status.returnPct} decimals={1} suffix="%" /> from publication.
           {d.closeNote && <span class="text-ink-2"> {d.closeNote}</span>}
+        </> : <>
+          <span class="label mr-2 text-ink">Horizon</span>Runs to {fmtDate(status.horizonEnd)}.
         </>}
-        {!d.placeholder && <a href="/research/track-record" class="ml-2 whitespace-nowrap">Track record</a>}
+        {!d.placeholder && <a href="/research/track-record" class="ml-2 whitespace-nowrap">Current status on the track record</a>}
       </p>
     </section>
 

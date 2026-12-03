@@ -1,12 +1,14 @@
 // Cloudflare Workers config. The Astro adapter reads this at build time
 // and writes the final deploy config into dist/. API keys are NOT set
-// here: they go in the Cloudflare dashboard as secrets (Phase 3).
+// here: they are runtime Secrets in the Cloudflare dashboard
+// (FRED_API_KEY, FINNHUB_API_KEY, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET).
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "ercm-site",
 	"compatibility_date": "2026-11-23",
 	"compatibility_flags": ["global_fetch_strictly_public"],
-	"main": "@astrojs/cloudflare/entrypoints/server",
+	// Our entry: Astro's handler plus the scheduled market refresh.
+	"main": "./src/worker.ts",
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS",
@@ -16,9 +18,19 @@
 		"not_found_handling": "404-page",
 		// Routes that must ALWAYS run server code. Without this, Cloudflare
 		// answers browser page loads of unknown paths with the 404 page and
-		// the server never runs. Phase 3 adds the live Markets routes here.
-		"run_worker_first": ["/oauth", "/oauth/*"]
+		// the server never runs.
+		"run_worker_first": [
+			"/oauth", "/oauth/*",
+			"/markets/dashboard", "/markets/calendar", "/markets/status",
+			"/research/track-record"
+		]
 	},
+	// Market data snapshot. No id: Wrangler creates the namespace on the
+	// first deploy and keeps it linked afterwards.
+	"kv_namespaces": [{ "binding": "MARKET_DATA" }],
+	// Market data refresh: every 4 hours at :17 past (UTC). Keep in step
+	// with REFRESH_EVERY_HOURS in src/lib/markets/series.ts.
+	"triggers": { "crons": ["17 */4 * * *"] },
 	"observability": {
 		"enabled": true
 	}

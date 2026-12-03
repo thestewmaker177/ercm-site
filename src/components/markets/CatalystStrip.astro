@@ -1,0 +1,35 @@
+---
+// "Next three catalysts": a countdown strip. Rendered on each request,
+// so "in 3 days" is always computed against today.
+import type { Catalyst } from '../../lib/markets/catalysts';
+import { EXPLAINER_BY_KIND } from '../../lib/markets/explainers';
+import { todayIso, relativeDays, fmtDay } from '../../lib/markets/time';
+
+interface Props { catalysts: Catalyst[]; now: Date; count?: number }
+const { catalysts, now, count = 3 } = Astro.props;
+const today = todayIso(now);
+const next = catalysts.slice(0, count);
+---
+<section aria-labelledby="catalysts-h" class="border-y-2 border-ink">
+  <h2 id="catalysts-h" class="label px-1 pt-3 text-ink">Next {count} catalysts</h2>
+  {next.length === 0 ? (
+    <p class="px-1 py-4 text-sm text-ink-2">No scheduled catalysts in the coming weeks.</p>
+  ) : (
+    <ol class="grid divide-y divide-rule sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      {next.map((c) => {
+        const ex = EXPLAINER_BY_KIND[c.kind];
+        return (
+          <li class="px-1 py-4 sm:px-4 sm:first:pl-1">
+            <p class="num text-2xl text-gold-ink">{relativeDays(today, c.date)}</p>
+            <p class="mt-1 font-serif text-lg leading-snug text-ink">
+              {ex ? <a href={`/markets/calendar/${ex.slug}`} class="text-ink no-underline hover:underline hover:decoration-gold">{c.label}</a> : c.label}
+            </p>
+            <p class="mt-0.5 text-sm text-ink-2">
+              <time datetime={c.date}>{fmtDay(c.date, { weekday: 'short', month: 'short', day: 'numeric' })}</time>{c.detail && ` · ${c.detail}`}
+            </p>
+          </li>
+        );
+      })}
+    </ol>
+  )}
+</section>

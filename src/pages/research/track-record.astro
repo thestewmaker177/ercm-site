@@ -1,7 +1,10 @@
 ---
 // /research/track-record: every real call and how it played out.
 // Placeholder content is excluded. Open calls show dated facts only
-// (no live price), so nothing on this page can go stale.
+// (no live price). Rendered on each request, so "Open" turns into
+// "Horizon ended" on the right day without waiting for a rebuild.
+export const prerender = false;
+
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import CallBadge from '../../components/CallBadge.astro';
@@ -9,7 +12,8 @@ import Change from '../../components/Change.astro';
 import { realReports, callStatus, fmtNumber, fmtShortDate } from '../../lib/reports';
 import { METHOD, MIN_CLOSED_FOR_HIT_RATE, directional, targetReached } from '../../lib/track-record';
 
-const calls = (await realReports()).map((r) => ({ r, s: callStatus(r) }));
+const calls = (await realReports()).map((r) => ({ r, s: callStatus(r, new Date()) }));
+Astro.response.headers.set('Cache-Control', 'public, max-age=600');
 const closed = calls.filter((c) => c.s.kind === 'closed');
 const open = calls.filter((c) => c.s.kind !== 'closed');
 const rights = closed.filter((c) => c.s.kind === 'closed' && directional(c.r.data.call, c.s.returnPct) === 'right').length;

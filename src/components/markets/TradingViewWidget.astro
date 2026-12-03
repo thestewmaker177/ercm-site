@@ -1,0 +1,29 @@
+---
+// A TradingView embed with an honest fallback. While the widget loads,
+// or if it never does (blocked script, JavaScript off), the reserved
+// box shows a plain link to the same view on TradingView instead of
+// an empty rectangle.
+import type { WidgetDef } from '../../lib/markets/widgets';
+interface Props { widget: WidgetDef }
+const { widget } = Astro.props;
+const src = `https://s3.tradingview.com/external-embedding/${widget.script}`;
+---
+<figure class="tile overflow-hidden">
+  <figcaption class="flex items-baseline justify-between gap-3 border-b border-rule px-4 py-3">
+    <span class="font-serif text-lg text-ink">{widget.title}</span>
+    <a href={widget.fallbackUrl} rel="noopener nofollow" target="_blank" class="text-xs text-ink-2">Open on TradingView</a>
+  </figcaption>
+  <div class="relative" style={`height:${widget.height}px`}>
+    <!-- Fallback layer: sits behind the widget and shows if it doesn't load. -->
+    <div class="absolute inset-0 grid place-items-center p-6 text-center text-sm text-ink-2">
+      <p>Live {widget.title.toLowerCase()} from TradingView.<br />If it doesn't appear, <a href={widget.fallbackUrl} rel="noopener nofollow" target="_blank">view it on TradingView</a>.</p>
+    </div>
+    <div class="tradingview-widget-container absolute inset-0">
+      <div class="tradingview-widget-container__widget h-full"></div>
+      <script is:inline type="text/javascript" src={src} async set:html={JSON.stringify(widget.config)}></script>
+    </div>
+  </div>
+  <p class="tradingview-widget-copyright border-t border-rule px-4 py-2 text-xs text-ink-2">
+    <a href={widget.fallbackUrl} rel="noopener nofollow" target="_blank" class="text-ink-2">{widget.attribution}</a> by TradingView
+  </p>
+</figure>

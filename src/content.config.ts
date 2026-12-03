@@ -11,7 +11,8 @@
 // ─────────────────────────────────────────────────────────────
 
 import { defineCollection, reference } from 'astro:content';
-import { glob } from 'astro/loaders';
+import { glob, file } from 'astro/loaders';
+import { parse as parseYaml } from 'yaml';
 import { z } from 'astro/zod';
 import {
   CALLS, CURRENCIES, EVENT_TYPES, EXCHANGES,
@@ -91,6 +92,10 @@ export const coverageSchema = z.object({
   usSymbol: z.union([z.literal(''), ticker]).optional().transform((v) => v || undefined),
   analysts: z.array(reference('team')).default([]),
   added: z.coerce.date(),
+  // Manual next-earnings date. Needed for names with no US listing
+  // (Finnhub can't see them); overrides Finnhub if both exist. A past
+  // date is simply ignored, so nothing goes stale.
+  nextEarnings: optionalDate,
   dropped: z.boolean().default(false),
   ...flags,
 });
@@ -138,6 +143,16 @@ export const eventSchema = z.object({
   ...flags,
 });
 
+// ── Market calendar ── fixed-date events (FOMC, BoC) ─────────
+// One YAML file (src/data/market-calendar.yml) edited in the CMS.
+export const CALENDAR_KINDS = ['fomc', 'boc', 'other'] as const;
+export const calendarEventSchema = z.object({
+  date: z.coerce.date(),
+  kind: z.enum(CALENDAR_KINDS),
+  label: z.string().min(1),
+  time: optionalText,
+});
+
 const folder = (name: string, ext = 'md') =>
   glob({ pattern: `**/*.${ext}`, base: `./src/content/${name}` });
 
@@ -148,4 +163,14 @@ export const collections = {
   indicators: defineCollection({ loader: folder('indicators'), schema: indicatorSchema }),
   notes: defineCollection({ loader: folder('notes'), schema: noteSchema }),
   events: defineCollection({ loader: folder('events'), schema: eventSchema }),
+  marketCalendar: defineCollection({
+    loader: file('src/data/market-calendar.yml', {
+      parser: (text) =>
+        ((parseYaml(text)?.events ?? []) as Record<string, unknown>[]).map((e, i) => ({
+          id: `${String(e.date)}-${String(e.kind)}-${i}`,
+          ...e,
+        })),
+    }),
+    schema: calendarEventSchema,
+  }),
 };

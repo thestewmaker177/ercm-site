@@ -2,14 +2,22 @@
 // A signed change figure. Enforces the house rule: positive/negative
 // colour is ALWAYS paired with a sign and an arrow, never colour alone.
 // Usage: <Change value={1.24} suffix="%" />  ->  ▲ +1.24%
-interface Props { value: number; decimals?: number; suffix?: string }
-const { value, decimals = 2, suffix = '' } = Astro.props;
+//
+// tone="market"  (default) green up / red down: gains and losses.
+// tone="neutral" ink colour both ways: macro data, where "up" is not
+//                good or bad in itself (higher unemployment, higher CPI).
+interface Props { value: number; decimals?: number; suffix?: string; tone?: 'market' | 'neutral' }
+const { value, decimals = 2, suffix = '', tone = 'market' } = Astro.props;
 
-const dir = value > 0 ? 'up' : value < 0 ? 'down' : 'flat';
-const abs = Math.abs(value).toFixed(decimals);
+// Round first, so a value that displays as 0.00 is treated as flat.
+const rounded = Number(value.toFixed(decimals));
+const dir = rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat';
+const abs = Math.abs(rounded).toFixed(decimals);
 const sign = dir === 'up' ? '+' : dir === 'down' ? '−' : '';
 const arrow = dir === 'up' ? '▲' : dir === 'down' ? '▼' : '■';
-const colour = dir === 'up' ? 'text-pos' : dir === 'down' ? 'text-neg' : 'text-ink-2';
+const colour =
+  tone === 'neutral' ? 'text-ink-2'
+  : dir === 'up' ? 'text-pos' : dir === 'down' ? 'text-neg' : 'text-ink-2';
 const spoken = dir === 'up' ? 'up' : dir === 'down' ? 'down' : 'unchanged';
 ---
 <span class:list={['num whitespace-nowrap', colour]}>

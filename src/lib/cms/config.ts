@@ -123,6 +123,7 @@ export const DECAP_COLLECTIONS = [
       str('usSymbol', 'US listing symbol', { ...opt, pattern: ['^[A-Z0-9.-]{1,10}$', 'Uppercase, e.g. CNI'], hint: 'Only for Canadian names also listed in the US (CNR is CNI in New York). Used for earnings dates.' }),
       team('analysts', 'Analyst(s)', opt),
       dateOnly('added', 'Added to coverage'),
+      dateOnly('nextEarnings', 'Next earnings date (manual)', { ...opt, hint: 'Only needed for names with no US listing (e.g. TOU, ATD). Overrides the automatic date. A past date is ignored.' }),
       bool('dropped', 'Coverage dropped', { hint: 'Tick to keep the name in the table, marked Dropped.' }),
       placeholder,
     ],
@@ -144,7 +145,10 @@ export const DECAP_COLLECTIONS = [
       dateOnly('date', 'Date', { hint: 'Sets the web address (yyyy-mm-dd) when first saved.' }),
       text('summary', 'Summary', { hint: 'Two sentences at most. Shown in the notes index.' }),
       team('authors', 'Author(s)', { min: 1 }),
-      md('body', 'Note'),
+      md('body', 'Note', {
+        hint: 'Keep the four headings. Aim for 300 to 600 words.',
+        default: '## What moved\n\n\n## What we are watching\n\n\n## Regime check\n\nWhere the dashboard regime reading sits this week, and whether we agree with it.\n\n## Coverage notes\n\nAnything that changed for a name we cover. Leave out if nothing did.\n',
+      }),
       draft,
       placeholder,
     ],
@@ -234,6 +238,35 @@ export const DECAP_COLLECTIONS = [
   },
 ];
 
+// ── Single-file collections ──────────────────────────────────
+export const DECAP_FILE_COLLECTIONS = [
+  {
+    name: 'calendar',
+    label: 'Market calendar',
+    description: 'Fixed-date events for the catalysts strip: Fed (FOMC) and Bank of Canada decisions. Past dates drop off automatically. Top up once a year.',
+    files: [
+      {
+        name: 'events',
+        label: 'Central bank and fixed-date events',
+        file: 'src/data/market-calendar.yml',
+        format: 'yml',
+        fields: [
+          {
+            name: 'events', label: 'Events', label_singular: 'Event', widget: 'list',
+            summary: '{{fields.date}} · {{fields.label}}',
+            fields: [
+              dateOnly('date', 'Date'),
+              select('kind', 'Type', ['fomc', 'boc', 'other']),
+              str('label', 'Label', { hint: 'e.g. FOMC rate decision' }),
+              str('time', 'Time', { ...opt, hint: 'e.g. 14:00 ET' }),
+            ],
+          },
+        ],
+      },
+    ],
+  },
+];
+
 // ── Schema-derived validation ────────────────────────────────
 // Every length limit in src/content.config.ts becomes a rule on the
 // matching form field, so the CMS refuses to save anything the build
@@ -272,5 +305,5 @@ export const CMS_CONFIG = {
   media_folder: 'public/uploads',
   public_folder: '/uploads',
   slug: { encoding: 'ascii', clean_accents: true, sanitize_replacement: '-' },
-  collections: DECAP_COLLECTIONS,
+  collections: [...DECAP_COLLECTIONS, ...DECAP_FILE_COLLECTIONS],
 };
