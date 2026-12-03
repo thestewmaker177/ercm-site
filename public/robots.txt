@@ -1,5 +1,0 @@
-# Pre-launch: keep the preview URL out of search engines.
-# Phase 6 (launch) replaces this with "Allow: /" and a sitemap line,
-# and flips SITE.indexable to true in site.config.mjs.
-User-agent: *
-Disallow: /

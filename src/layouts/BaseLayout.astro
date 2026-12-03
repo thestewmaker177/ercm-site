@@ -2,7 +2,11 @@
 // The base layout every page uses: <head>, skip link, header, main, footer.
 // Fonts are self-hosted npm packages bundled at build time; the site
 // makes no calls to Google Fonts or any font CDN.
-import '@fontsource-variable/newsreader/opsz.css';
+// Weight-only variable files: 60 KB regular + 64 KB true italic, vs
+// 132 KB for the optical-size regular alone (which had no italic, so
+// browsers faked one).
+import '@fontsource-variable/newsreader/wght.css';
+import '@fontsource-variable/newsreader/wght-italic.css';
 import '@fontsource-variable/inter/index.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
@@ -17,12 +21,16 @@ interface Props {
   title?: string;
   description?: string;
   noindex?: boolean;
+  /** og:type; "article" for reports and notes. */
+  ogType?: 'website' | 'article';
 }
 const {
   title,
   description = `${SITE.name}: student equity research and live market tools. ${SITE.affiliation}.`,
   noindex = false,
+  ogType = 'website',
 } = Astro.props;
+const ogImage = new URL('/og-default.png', SITE.url).href;
 
 const fullTitle = title ? `${title} · ${SITE.shortName}` : `${SITE.shortName} · ${SITE.name}`;
 const canonical = new URL(normalise(Astro.url.pathname), SITE.url).href;
@@ -41,7 +49,13 @@ const robots = !SITE.indexable || noindex ? 'noindex, nofollow' : 'index, follow
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${SITE.shortName}: ${SITE.name}`} />
+    <meta property="og:locale" content="en_CA" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content={SITE.shortName} />
   </head>
@@ -51,6 +65,7 @@ const robots = !SITE.indexable || noindex ? 'noindex, nofollow' : 'index, follow
       class="sr-only rounded-sm bg-ink px-3 py-2 text-ground no-underline focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50"
     >Skip to content</a>
     <SiteHeader />
+    <slot name="below-header" />
     <main id="main" class="mx-auto max-w-6xl px-4 sm:px-6">
       <slot />
     </main>

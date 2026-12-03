@@ -13,7 +13,7 @@ const ended = (d.endDate ?? new Date(d.date.valueOf() + 2 * 3_600_000)) < new Da
 const { Content } = await render(entry);
 Astro.response.headers.set('Cache-Control', 'public, max-age=600');
 ---
-<BaseLayout title={d.title} description={d.summary}>
+<BaseLayout title={d.title} description={d.summary} noindex={d.placeholder}>
   <article class="pt-10 sm:pt-16">
     {d.placeholder && <p class="label mb-6 border border-dashed border-ink-2/50 bg-surface px-4 py-3 text-gold-ink">Placeholder · Example event for layout only.</p>}
     <p class="label"><a href="/connect/events" class="text-ink-2 no-underline hover:text-ink">Events</a> / {d.type}{ended && ' · Past event'}</p>

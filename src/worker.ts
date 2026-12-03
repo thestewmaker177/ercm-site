@@ -13,7 +13,7 @@ import { rebuildIfStale, type RebuildEnv } from './lib/rebuild';
 import { purgeExpired } from './lib/applications/store';
 import { todayIso } from './lib/markets/time';
 
-const LIVE_PATHS = ['/markets/dashboard', '/markets/calendar', '/markets/status'];
+const LIVE_PATHS = ['/', '/markets/dashboard', '/markets/calendar', '/markets/status'];
 const MARKET_CRON = '17 */4 * * *';
 
 export default {

@@ -22,9 +22,13 @@ const paras = [
   ...(variant === 'quant' ? [DISCLAIMER_BACKTEST] : []),
 ];
 const boxed = variant !== 'footer';
+// The footer copy sits inside the <footer> landmark already, so it is a
+// plain block; the boxed copy is its own complementary landmark. One
+// landmark per label keeps screen-reader landmark lists unambiguous.
+const Tag = boxed ? 'aside' : 'div';
 ---
-<aside
-  aria-label={DISCLAIMER_TITLE}
+<Tag
+  aria-label={boxed ? DISCLAIMER_TITLE : undefined}
   class:list={[
     boxed
       ? 'mt-12 border-t-2 border-ink bg-surface px-5 py-5 text-sm text-ink-2'
@@ -33,4 +37,4 @@ const boxed = variant !== 'footer';
 >
   <p class:list={['label', boxed ? 'mb-3 text-ink' : 'mb-2']}>{DISCLAIMER_TITLE}</p>
   {paras.map((p) => <p class="mb-2 max-w-[80ch] last:mb-0">{p}</p>)}
-</aside>
+</Tag>

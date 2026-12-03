@@ -1,0 +1,50 @@
+---
+// Track record chart: each closed Buy or Sell call's return in the
+// direction of the call (Buy = price return, Sell = price return
+// inverted), by closing date, with the running average as a line that
+// draws itself once (CSS; skipped with "reduce motion"). Holds are not
+// positions, so they are left out. Drawn on the server; the table on
+// the page remains the full record.
+interface Point { date: Date; ret: number; ticker: string }
+interface Props { points: Point[] }
+const pts = [...Astro.props.points].sort((a, b) => a.date.valueOf() - b.date.valueOf());
+
+const W = 720, H = 260, L = 48, R = 16, T = 16, B = 34;
+const t0 = pts[0].date.valueOf(), t1 = pts.at(-1)!.date.valueOf();
+const span = Math.max(t1 - t0, 86_400_000);
+const ext = Math.max(10, ...pts.map((p) => Math.abs(p.ret))) * 1.15;
+const x = (d: Date) => L + ((d.valueOf() - t0) / span) * (W - L - R);
+const y = (v: number) => T + ((ext - v) / (2 * ext)) * (H - T - B);
+
+let sum = 0;
+const running = pts.map((p, i) => { sum += p.ret; return { date: p.date, v: sum / (i + 1) }; });
+const path = running.map((r, i) => `${i ? 'L' : 'M'}${x(r.date).toFixed(1)},${y(r.v).toFixed(1)}`).join(' ');
+const last = running.at(-1)!.v;
+const ticks = [-ext / 1.15, 0, ext / 1.15].map((v) => Math.round(v));
+const fmtPct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(0)}%`;
+const month = (d: Date) => d.toLocaleDateString('en-CA', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+---
+<figure class="tile p-4 sm:p-6">
+  <figcaption class="flex flex-wrap items-baseline justify-between gap-2">
+    <span class="font-serif text-xl">Closed calls, return in the direction of the call</span>
+    <span class="text-sm text-ink-2">Running average: <span class="num text-ink">{fmtPct(last)}</span> over {pts.length} calls</span>
+  </figcaption>
+  <svg viewBox={`0 0 ${W} ${H}`} class="mt-4 w-full" role="img"
+    aria-label={`Chart of ${pts.length} closed calls. Running average return in the direction of the call: ${fmtPct(last)}. Details in the table below.`}>
+    {ticks.map((v) => (
+      <g>
+        <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke={v === 0 ? 'var(--ink)' : 'var(--rule)'} stroke-width="1" />
+        <text x={L - 8} y={y(v) + 4} text-anchor="end" font-family="var(--font-mono)" font-size="11" fill="var(--ink-2)">{fmtPct(v)}</text>
+      </g>
+    ))}
+    <text x={L} y={H - 10} font-family="var(--font-sans)" font-size="11" fill="var(--ink-2)">{month(pts[0].date)}</text>
+    <text x={W - R} y={H - 10} text-anchor="end" font-family="var(--font-sans)" font-size="11" fill="var(--ink-2)">{month(pts.at(-1)!.date)}</text>
+    {pts.map((p) => (
+      <circle cx={x(p.date)} cy={y(p.ret)} r="4" fill={p.ret >= 0 ? 'var(--surface)' : 'var(--ink)'} stroke="var(--ink)" stroke-width="1.25">
+        <title>{p.ticker}: {fmtPct(p.ret)}</title>
+      </circle>
+    ))}
+    <path d={path} pathLength="1" class="line-draw" fill="none" stroke="var(--gold-ink)" stroke-width="2" stroke-linejoin="round" />
+  </svg>
+  <p class="mt-2 text-xs text-ink-2">Open dots: gains. Filled dots: losses. Gold line: running average. Holds are excluded. Price return only, as defined below.</p>
+</figure>

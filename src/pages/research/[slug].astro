@@ -28,6 +28,17 @@ const kind = isInitiation(report, all) ? 'Initiation of coverage' : 'Update';
 const toTarget = pctChange(d.priceAtPublication, d.target);
 const sameName = all.filter((r) => r.data.ticker === d.ticker && r.id !== report.id && r.data.placeholder === d.placeholder);
 
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: `${d.ticker}: ${d.title}`,
+  description: d.thesisLine,
+  datePublished: isoDate(d.date),
+  author: authorNames.map((name) => ({ '@type': 'Person', name })),
+  publisher: { '@type': 'Organization', name: 'ERCM (Equity Research & Capital Markets)' },
+  about: { '@type': 'Corporation', name: d.company, tickerSymbol: `${d.exchange}:${d.ticker}` },
+};
+
 const sections = [
   ['thesis', 'Thesis', d.thesis],
   ['business', 'Business', d.business],
@@ -37,7 +48,8 @@ const sections = [
   ['wrong-if', 'What would prove this wrong', d.wrongIf],
 ] as const;
 ---
-<BaseLayout title={`${d.ticker}: ${d.title}`} description={d.thesisLine}>
+<BaseLayout title={`${d.ticker}: ${d.title}`} description={d.thesisLine} noindex={d.placeholder} ogType="article">
+  <script type="application/ld+json" set:html={JSON.stringify(ld)} />
   <article class="pt-8 sm:pt-12">
     {d.placeholder && (
       <p class="label mb-6 border border-dashed border-ink-2/50 bg-surface px-4 py-3 text-gold-ink">

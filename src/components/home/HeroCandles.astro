@@ -1,0 +1,42 @@
+---
+// Decorative candlesticks for the home hero. NOT market data: generated
+// from a fixed seed, drawn in ink tones with no axes, labels or green/red,
+// and hidden from screen readers. Builds left to right once on load with
+// CSS only; with "reduce motion" on, it simply appears (global rule).
+const N = 30, W = 480, H = 260, PAD = 10;
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+type C = { o: number; c: number; h: number; l: number };
+const candles: C[] = [];
+let price = 100;
+for (let i = 0; i < N; i++) {
+  const drift = 0.35 + Math.sin(i / 4) * 0.6;        // gentle rise with a wave
+  const o = price;
+  const c = o + drift + (rnd() - 0.5) * 3.2;
+  const h = Math.max(o, c) + rnd() * 1.6;
+  const l = Math.min(o, c) - rnd() * 1.6;
+  candles.push({ o, c, h, l });
+  price = c;
+}
+const lo = Math.min(...candles.map((k) => k.l)), hi = Math.max(...candles.map((k) => k.h));
+const y = (v: number) => PAD + (1 - (v - lo) / (hi - lo)) * (H - 2 * PAD);
+const step = (W - 2 * PAD) / N, body = step * 0.56;
+---
+<svg viewBox={`0 0 ${W} ${H}`} class="hero-candles w-full" aria-hidden="true" focusable="false">
+  <line x1="0" x2={W} y1={H - 1} y2={H - 1} stroke="var(--rule)" />
+  {candles.map((k, i) => {
+    const x = PAD + i * step + step / 2;
+    const up = k.c >= k.o;
+    const top = y(Math.max(k.o, k.c)), bot = y(Math.min(k.o, k.c));
+    const last = i === N - 1;
+    return (
+      <g class="candle" style={`animation-delay:${i * 38}ms`}>
+        <line x1={x} x2={x} y1={y(k.h)} y2={y(k.l)} stroke={last ? 'var(--gold)' : 'var(--ink-2)'} stroke-width="1" />
+        <rect x={x - body / 2} y={top} width={body} height={Math.max(1.5, bot - top)}
+          fill={last ? 'var(--gold)' : up ? 'var(--surface)' : 'var(--ink)'}
+          stroke={last ? 'var(--gold)' : 'var(--ink)'} stroke-width="1" />
+      </g>
+    );
+  })}
+</svg>

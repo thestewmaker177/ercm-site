@@ -15,7 +15,7 @@ const d = note.data;
 const authors = (await getEntries(d.authors)).map((a) => a.data.name);
 const { Content } = await render(note);
 ---
-<BaseLayout title={d.title} description={d.summary}>
+<BaseLayout title={d.title} description={d.summary} noindex={d.placeholder}>
   <article class="pt-8 sm:pt-12">
     {d.placeholder && <p class="label mb-6 border border-dashed border-ink-2/50 bg-surface px-4 py-3 text-gold-ink">Placeholder · Example note for layout only.</p>}
     <p class="label"><a href="/markets/notes" class="text-ink-2 no-underline hover:text-ink">Weekly notes</a> / <time datetime={isoDate(d.date)}>{fmtDate(d.date)}</time></p>

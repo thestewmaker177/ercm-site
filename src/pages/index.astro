@@ -1,42 +1,161 @@
 ---
-// Home: the shop window. Phase 0 shows the final layout as labelled
-// placeholders; Phase 6 wires each block to live data from its section.
+// Home: the shop window. Everything below the statement is pulled live
+// from the other sections, and the page renders on each request so the
+// catalyst countdowns and the recruiting banner are always current.
+//   1. One-line statement + decorative candlestick hero
+//   2. Analyst Program banner (only while applications are open or about to open)
+//   3. Next three catalysts (live)
+//   4. Three most recent reports
+//   5. Newest indicator
+//   6. Partner logos (only if there are partners)
+export const prerender = false;
+
+import { env } from 'cloudflare:workers';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Placeholder from '../components/Placeholder.astro';
+import HeroCandles from '../components/home/HeroCandles.astro';
+import TickerTape from '../components/home/TickerTape.astro';
+import CatalystStrip from '../components/markets/CatalystStrip.astro';
+import CallBadge from '../components/CallBadge.astro';
+import Change from '../components/Change.astro';
+import { getCollection } from 'astro:content';
 import { SITE } from '../../site.config.mjs';
+import { publishedReports, fmtShortDate, pctChange } from '../lib/reports';
+import { gridIndicators, STATUS_STYLE, VERDICT_STYLE } from '../lib/indicators';
+import { readSnapshot } from '../lib/markets/store';
+import { upcomingCatalysts } from '../lib/markets/catalysts';
+import { PROGRAM, programPhase, fmtWhen } from '../lib/settings';
+
+const now = new Date();
+const snapshot = await readSnapshot((env as unknown as Env).MARKET_DATA);
+const [catalysts, reports, indicators, partners] = await Promise.all([
+  upcomingCatalysts(snapshot, { now }),
+  publishedReports(),
+  gridIndicators(),
+  getCollection('partners', ({ data }) => data.active && !data.placeholder),
+]);
+const latest = reports.slice(0, 3);
+const newestIndicator = indicators.find((i) => i.data.status === 'Published') ?? indicators[0];
+const phase = programPhase(PROGRAM, now);
+const opensSoon = phase === 'upcoming' && PROGRAM.opens.valueOf() - now.valueOf() < 14 * 86_400_000;
+partners.sort((a, b) => a.data.order - b.data.order);
+
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: `${SITE.shortName} (${SITE.name})`,
+  url: SITE.url,
+  description: 'A student group at the University of Alberta publishing equity research and market tools.',
+};
+
+Astro.response.headers.set('Cache-Control', 'public, max-age=300');
 ---
 <BaseLayout>
-  <section class="border-b border-rule pb-12 pt-14 sm:pt-24">
-    <p class="label mb-4">{SITE.name}</p>
-    <h1 class="max-w-[22ch] text-4xl sm:text-6xl">
-      Student equity research and market tools, published in the open.
-    </h1>
-    <p class="mt-6 max-w-[56ch] text-lg text-ink-2">
-      Read a report, use a tool, take what is useful. No application required.
-    </p>
-    <p class="mt-8 flex flex-wrap gap-x-6 gap-y-2">
-      <a href="/research">Read the research</a>
-      <a href="/markets">Open the market tools</a>
-    </p>
+  <TickerTape slot="below-header" />
+  <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+
+  <!-- 1. Statement -->
+  <section class="grid items-center gap-10 border-b border-rule pb-12 pt-12 sm:pt-20 lg:grid-cols-[1.1fr_1fr]">
+    <div>
+      <p class="label mb-4">{SITE.name}</p>
+      <h1 class="max-w-[20ch] text-4xl sm:text-6xl">Student equity research and market tools, published in the open.</h1>
+      <p class="mt-6 max-w-[52ch] text-lg text-ink-2">Read a report, use a tool, take what is useful. No application required.</p>
+      <p class="mt-8 flex flex-wrap gap-x-6 gap-y-2">
+        <a href="/research">Read the research</a>
+        <a href="/markets/dashboard">Open the macro dashboard</a>
+      </p>
+    </div>
+    <div class="hidden sm:block"><HeroCandles /></div>
   </section>
 
-  <Placeholder phase={3} title="Next three catalysts">
-    A live strip counting down to the next three market events: earnings for covered names and major economic releases.
-  </Placeholder>
+  <!-- 2. Analyst Program banner -->
+  {phase === 'open' && (
+    <section class="mt-10 flex flex-wrap items-center justify-between gap-4 border-l-4 border-gold bg-surface px-6 py-5" aria-label="Analyst Program applications">
+      <div>
+        <p class="label text-ink">Analyst Program · {PROGRAM.cohort}</p>
+        <p class="mt-1 font-serif text-2xl">Applications are open until {fmtWhen(PROGRAM.closes, false)}.</p>
+        <p class="mt-1 text-ink-2">Open to students in every faculty. It ends with a report published under your name.</p>
+      </div>
+      <a href="/program/apply" class="rounded-sm bg-gold px-5 py-2.5 font-medium text-ink no-underline hover:bg-ink hover:text-ground">Apply now</a>
+    </section>
+  )}
+  {opensSoon && (
+    <p class="mt-10 border-l-2 border-gold bg-surface px-5 py-3">
+      <span class="label mr-2 text-ink">Analyst Program</span>Applications for {PROGRAM.cohort} open {fmtWhen(PROGRAM.opens, false)}. <a href="/program">Read about it</a>
+    </p>
+  )}
 
-  <Placeholder phase={2} title="Latest research">
-    The three most recent reports, each with ticker, call and one-line thesis.
-  </Placeholder>
+  <!-- 3. Next three catalysts -->
+  <div class="mt-10"><CatalystStrip catalysts={catalysts} now={now} /></div>
+  <p class="mt-2 text-right text-sm"><a href="/markets/calendar">Full calendar</a></p>
 
-  <Placeholder phase={5} title="Newest indicator">
-    The most recent Quant Lab indicator, or an honest note that the first is in progress.
-  </Placeholder>
+  <!-- 4. Latest research -->
+  <section class="mt-12" aria-labelledby="latest-h">
+    <div class="flex items-baseline justify-between gap-4 border-b border-rule pb-2">
+      <h2 id="latest-h" class="text-3xl">Latest research</h2>
+      <a href="/research" class="text-sm">All reports</a>
+    </div>
+    {latest.length === 0 ? (
+      <p class="mt-6 text-ink-2">The first ERCM reports are in progress.</p>
+    ) : (
+      <ul class="mt-6 grid gap-4 md:grid-cols-3">
+        {latest.map(({ id, data: d }) => (
+          <li>
+            <a href={`/research/${id}`} class="tile flex h-full flex-col p-5 no-underline hover:border-ink">
+              {d.placeholder && <p class="label mb-2 text-gold-ink">Placeholder · example</p>}
+              <div class="flex items-center justify-between gap-2">
+                <span class="num font-medium text-ink">{d.ticker} <span class="text-xs text-ink-2">{d.exchange}</span></span>
+                <CallBadge call={d.call} />
+              </div>
+              <h3 class="mt-3 font-serif text-xl leading-snug text-ink">{d.title}</h3>
+              <p class="mt-2 text-sm text-ink-2">{d.thesisLine}</p>
+              <p class="mt-auto flex items-center justify-between pt-4 text-xs text-ink-2">
+                <span>{fmtShortDate(d.date)}</span>
+                <span><span class="label mr-1">to target</span><Change value={pctChange(d.priceAtPublication, d.target)} decimals={1} suffix="%" /></span>
+              </p>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
 
-  <Placeholder phase={4} title="Analyst program banner">
-    Shown only while applications are open; switches on and off from the application dates.
-  </Placeholder>
+  <!-- 5. Newest indicator -->
+  <section class="mt-12 grid gap-6 lg:grid-cols-[1fr_2fr]" aria-labelledby="quant-h">
+    <div>
+      <h2 id="quant-h" class="text-3xl">From the Quant Lab</h2>
+      <p class="mt-2 text-ink-2">Indicators tested on 240 instruments before we publish them.</p>
+      <p class="mt-3 text-sm"><a href="/quant">All indicators</a></p>
+    </div>
+    {newestIndicator ? (
+      <a href={`/quant/${newestIndicator.id}`} class="tile block p-6 no-underline hover:border-ink">
+        <div class="flex items-center gap-3">
+          <span class:list={['border px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider', STATUS_STYLE[newestIndicator.data.status]]}>{newestIndicator.data.status}</span>
+          <span class:list={['text-xs font-medium', VERDICT_STYLE[newestIndicator.data.verdict]]}>{newestIndicator.data.verdict}</span>
+        </div>
+        <h3 class="mt-3 font-serif text-2xl text-ink">{newestIndicator.data.name}</h3>
+        <p class="mt-1 text-ink-2">{newestIndicator.data.summary}</p>
+      </a>
+    ) : (
+      <div class="tile p-6">
+        <p class="font-serif text-2xl">The first indicator is in the works.</p>
+        <p class="mt-1 text-ink-2">It will appear here once it has passed our <a href="/quant/methodology">robustness test</a>.</p>
+      </div>
+    )}
+  </section>
 
-  <Placeholder phase={4} title="Partners">
-    Partner logos, once there are partners to show.
-  </Placeholder>
+  <!-- 6. Partners -->
+  {partners.length > 0 && (
+    <section class="mt-14 border-t border-rule pt-8" aria-labelledby="partners-h">
+      <h2 id="partners-h" class="label mb-5">Partners</h2>
+      <ul class="flex flex-wrap items-center gap-x-10 gap-y-6">
+        {partners.map(({ data: p }) => (
+          <li>
+            {p.logo
+              ? <a href={p.url ?? '/connect/partners'} rel="noopener"><img src={p.logo} alt={p.name} class="h-10 w-auto max-w-[10rem] object-contain opacity-80 grayscale hover:opacity-100 hover:grayscale-0" loading="lazy" /></a>
+              : <a href={p.url ?? '/connect/partners'} class="font-serif text-lg text-ink-2" rel="noopener">{p.name}</a>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
 </BaseLayout>

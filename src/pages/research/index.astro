@@ -65,6 +65,7 @@ const selectClass = 'w-full rounded-sm border border-rule bg-surface px-3 py-2 t
         {realCount < reports.length && <span> · {reports.length - realCount} placeholder</span>}
       </p>
 
+      <h2 class="sr-only">Reports</h2>
       <ol id="report-list" class="divide-y divide-rule border-y border-rule">
         {withAuthors.map(({ r, authors }) => <ReportRow report={r} authors={authors} />)}
       </ol>

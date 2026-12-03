@@ -26,7 +26,7 @@ const toc = [
   ['robustness', 'Robustness'],
 ] as const;
 ---
-<BaseLayout title={d.name} description={d.summary}>
+<BaseLayout title={d.name} description={d.summary} noindex={d.placeholder}>
   <article class="pt-8 sm:pt-12">
     {d.placeholder && (
       <p class="label mb-6 border border-dashed border-ink-2/50 bg-surface px-4 py-3 text-gold-ink">

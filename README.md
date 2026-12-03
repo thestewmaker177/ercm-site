@@ -128,6 +128,17 @@ The program's **phase** (`tba`, `upcoming`, `open`, `review`, `decided`) comes f
 - `/quant/methodology` is edited in the CMS under **Quant Lab methodology** (`src/content/pages/methodology.md`). Every indicator page links to it.
 - The example indicator (`example-moving-average-slope`) is a placeholder template. Delete it in the CMS when the first real indicator is published.
 
+## Launch checklist (custom domain + search indexing)
+
+1. **Buy the domain** in the same Cloudflare account: Domain Registration > Register Domains (`.ca` is supported, at registry price). A domain bought elsewhere works too: add it to Cloudflare as a site and switch its nameservers.
+2. **Attach it to the site:** Workers & Pages > `ercm-site` > Settings > Domains & Routes > Add > Custom domain.
+3. **In `site.config.mjs`:** set `url` to the new domain and `indexable` to `true`. Commit. This turns on `robots.txt` allow + sitemap, canonical URLs on the new domain, and removes the site-wide `noindex`.
+4. **GitHub OAuth app:** change the Homepage URL and both callback URLs to the new domain.
+5. **Check:** `/robots.txt`, `/sitemap.xml`, CMS login at `/admin`, reviewer login at `/admin/applications`.
+6. Optional: submit `/sitemap.xml` in Google Search Console.
+
+Placeholder pages (example reports, the example indicator, placeholder notes and events) always carry `noindex` and are left out of the sitemap, even after launch.
+
 ## Upgrading Decap
 
 Change `DECAP_VERSION` in `src/lib/cms/config.ts`, then recompute `DECAP_SRI`:

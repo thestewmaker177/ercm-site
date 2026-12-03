@@ -12,5 +12,5 @@ const members = (await getCollection('team', ({ data }) => data.status === 'Curr
   <PageHeader eyebrow="About" title="Team" standfirst="The directors and analysts behind ERCM's research and tools." />
   {members.length === 0
     ? <p class="mt-10 text-ink-2">Team profiles are coming soon.</p>
-    : <div class="mt-10 grid gap-4 md:grid-cols-2">{members.map((m) => <Person member={m} />)}</div>}
+    : <><h2 class="sr-only">Members</h2><div class="mt-10 grid gap-4 md:grid-cols-2">{members.map((m) => <Person member={m} />)}</div></>}
 </BaseLayout>

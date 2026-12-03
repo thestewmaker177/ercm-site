@@ -21,6 +21,7 @@
 		// answers browser page loads of unknown paths with the 404 page and
 		// the server never runs.
 		"run_worker_first": [
+			"/",
 			"/oauth", "/oauth/*",
 			"/markets/dashboard", "/markets/calendar", "/markets/status",
 			"/research/track-record",

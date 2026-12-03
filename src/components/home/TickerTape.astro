@@ -1,0 +1,28 @@
+---
+// Thin live ticker tape under the nav (home page only). TradingView's
+// widget scrolls itself and updates live. Without JavaScript it would be
+// an empty strip, so it is hidden entirely in that case.
+const config = {
+  symbols: [
+    { proName: 'TSX:TSX', title: 'S&P/TSX' },
+    { proName: 'FOREXCOM:SPXUSD', title: 'S&P 500' },
+    { proName: 'FX_IDC:USDCAD', title: 'USD/CAD' },
+    { proName: 'TVC:USOIL', title: 'WTI' },
+    { proName: 'TVC:GOLD', title: 'Gold' },
+    { proName: 'TVC:CA10Y', title: 'Canada 10Y' },
+    { proName: 'TVC:US10Y', title: 'US 10Y' },
+  ],
+  showSymbolLogo: false,
+  isTransparent: true,
+  displayMode: 'compact',
+  colorTheme: 'light',
+  locale: 'en',
+};
+---
+<div class="tv-ticker border-b border-rule bg-surface print:hidden" aria-label="Live market prices from TradingView" role="region">
+  <div class="tradingview-widget-container h-[46px] overflow-hidden">
+    <div class="tradingview-widget-container__widget"></div>
+    <script is:inline type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async set:html={JSON.stringify(config)}></script>
+  </div>
+</div>
+<noscript><style>.tv-ticker{display:none}</style></noscript>
