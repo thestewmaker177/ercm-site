@@ -1,0 +1,21 @@
+---
+// The call, shown as word + symbol + colour (never colour alone).
+//   Buy  ▲ green   Hold ■ navy   Sell ▼ red
+interface Props { call: 'Buy' | 'Hold' | 'Sell'; size?: 'sm' | 'lg' }
+const { call, size = 'sm' } = Astro.props;
+const look = {
+  Buy: { mark: '▲', cls: 'text-pos border-pos' },
+  Hold: { mark: '■', cls: 'text-ink border-ink/40' },
+  Sell: { mark: '▼', cls: 'text-neg border-neg' },
+}[call];
+---
+<span
+  class:list={[
+    'inline-flex items-center gap-1.5 whitespace-nowrap border font-medium',
+    look.cls,
+    size === 'lg' ? 'px-3 py-1 font-serif text-3xl' : 'rounded-sm px-2 py-0.5 text-xs uppercase tracking-wider',
+  ]}
+>
+  <span aria-hidden="true" class:list={[size === 'lg' ? 'text-base' : 'text-[0.65rem]']}>{look.mark}</span>
+  {call}
+</span>

@@ -21,13 +21,13 @@ export const SECTORS = [
   'Real Estate',
 ] as const;
 
-// DECISION PENDING (Chase): absolute calls vs benchmark-relative calls.
-// Changing this list later only means editing it here.
+// Absolute calls (decided Dec 2026). Graded per src/lib/track-record.ts.
 export const CALLS = ['Buy', 'Hold', 'Sell'] as const;
 
 export const CURRENCIES = ['CAD', 'USD'] as const;
 
-export const COVERAGE_STATUS = ['Active', 'Initiating', 'Dropped'] as const;
+// Coverage status is derived, not entered: see src/lib/coverage.ts.
+export const COVERAGE_STATUS = ['Initiating', 'Active', 'Dropped'] as const;
 
 export const INDICATOR_STATUS = ['In development', 'In testing', 'Published', 'Retired'] as const;
 

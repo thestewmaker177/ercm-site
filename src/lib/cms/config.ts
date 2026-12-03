@@ -9,9 +9,10 @@
 
 import { SITE } from '../../../site.config.mjs';
 import {
-  CALLS, COVERAGE_STATUS, CURRENCIES, EVENT_TYPES, EXCHANGES,
+  CALLS, CURRENCIES, EVENT_TYPES, EXCHANGES,
   INDICATOR_STATUS, MEMBER_STATUS, SECTORS,
 } from '../taxonomy';
+import { rulesFor } from './schemas';
 
 // Pinned Decap release + its Subresource Integrity hash. The browser
 // refuses to run the script if the CDN copy differs by a single byte.
@@ -36,7 +37,10 @@ const select = (name: string, label: string, options: readonly string[], x: obje
 });
 const dateOnly = (name: string, label: string, x: object = {}): Field => ({
   name, label, widget: 'datetime',
-  format: 'YYYY-MM-DD', date_format: 'YYYY-MM-DD', time_format: false, picker_utc: true, ...x,
+  format: 'YYYY-MM-DD', date_format: 'YYYY-MM-DD', time_format: false, picker_utc: true,
+  // No pre-filled date: the picker's "today" is UTC, which is already
+  // tomorrow on an Edmonton evening and would put a Jan 31 report in Feb.
+  default: '', ...x,
 });
 const dateTime = (name: string, label: string, x: object = {}): Field => ({
   name, label, widget: 'datetime', format: 'YYYY-MM-DDTHH:mm:ssZ', picker_utc: false, ...x,
@@ -91,6 +95,9 @@ export const DECAP_COLLECTIONS = [
       bool('authorHoldsPosition', 'An author holds a position in this company'),
       bool('clubHoldsPosition', 'ERCM holds a position in this company'),
       { name: 'pdf', label: 'PDF version (optional)', widget: 'file', ...opt },
+      dateOnly('closedOn', 'Call closed on', { ...opt, hint: 'TRACK RECORD. Leave blank while the call is open. Fill in once, at the horizon end or when the target is reached.' }),
+      num('closePrice', 'Price at close', { ...opt, step: 0.01, hint: 'Closing price on the "closed on" date.' }),
+      text('closeNote', 'Closing note', { ...opt, hint: 'One or two sentences on how the call played out.' }),
       draft,
       placeholder,
     ],
@@ -99,23 +106,24 @@ export const DECAP_COLLECTIONS = [
     name: 'coverage',
     label: 'Coverage universe',
     label_singular: 'Covered name',
-    description: 'Every company ERCM covers. Call and target come from the newest report automatically.',
+    description: 'Every company ERCM covers. Status (Initiating / Active), call and target come from published reports automatically.',
     folder: 'src/content/coverage',
     create: true,
     extension: 'yml',
     format: 'yml',
     slug: '{{ticker}}',
     identifier_field: 'ticker',
-    summary: '{{ticker}} · {{company}} · {{status}}',
+    summary: '{{ticker}} · {{company}}',
     sortable_fields: ['ticker', 'company', 'added'],
     fields: [
       str('ticker', 'Ticker', { pattern: ['^[A-Z0-9.-]{1,10}$', 'Uppercase, no exchange suffix, e.g. CNQ'] }),
       str('company', 'Company name'),
       select('exchange', 'Exchange', EXCHANGES),
       select('sector', 'Sector (GICS)', SECTORS),
-      select('status', 'Coverage status', COVERAGE_STATUS, { default: 'Initiating' }),
+      str('usSymbol', 'US listing symbol', { ...opt, pattern: ['^[A-Z0-9.-]{1,10}$', 'Uppercase, e.g. CNI'], hint: 'Only for Canadian names also listed in the US (CNR is CNI in New York). Used for earnings dates.' }),
       team('analysts', 'Analyst(s)', opt),
       dateOnly('added', 'Added to coverage'),
+      bool('dropped', 'Coverage dropped', { hint: 'Tick to keep the name in the table, marked Dropped.' }),
       placeholder,
     ],
   },
@@ -225,6 +233,19 @@ export const DECAP_COLLECTIONS = [
     ],
   },
 ];
+
+// ── Schema-derived validation ────────────────────────────────
+// Every length limit in src/content.config.ts becomes a rule on the
+// matching form field, so the CMS refuses to save anything the build
+// would reject. One invalid file otherwise blocks EVERY later publish.
+for (const c of DECAP_COLLECTIONS) {
+  for (const f of c.fields as Field[]) {
+    const r = rulesFor(c.name, f.name);
+    if (r.pattern && !f.pattern) f.pattern = r.pattern;
+    if (r.min !== undefined && f.min === undefined) f.min = r.min;
+    if (r.max !== undefined && f.max === undefined) f.max = r.max;
+  }
+}
 
 // ── Full config handed to Decap ──────────────────────────────
 export const CMS_CONFIG = {

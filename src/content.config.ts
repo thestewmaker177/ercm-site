@@ -14,13 +14,15 @@ import { defineCollection, reference } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import {
-  CALLS, COVERAGE_STATUS, CURRENCIES, EVENT_TYPES, EXCHANGES,
+  CALLS, CURRENCIES, EVENT_TYPES, EXCHANGES,
   INDICATOR_STATUS, MEMBER_STATUS, SECTORS,
 } from './lib/taxonomy';
 
 // The CMS saves a cleared optional field as "", so treat "" as absent.
 const optionalText = z.string().optional().transform((v) => v?.trim() || undefined);
 const optionalUrl = z.union([z.literal(''), z.url()]).optional().transform((v) => v || undefined);
+const optionalDate = z.preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.date().optional());
+const optionalNumber = z.preprocess((v) => (v === '' || v === null ? undefined : v), z.number().positive().optional());
 const ticker = z.string().regex(/^[A-Z0-9.-]{1,10}$/, 'Uppercase ticker, e.g. CNQ or ATH');
 const flags = {
   placeholder: z.boolean().default(false),
@@ -51,6 +53,11 @@ export const reportSchema = z.object({
   authorHoldsPosition: z.boolean().default(false),
   clubHoldsPosition: z.boolean().default(false),
   pdf: optionalText,
+  // Closing the call (track record). Filled in once, when the call is
+  // closed: at the horizon end or when the target is reached.
+  closedOn: optionalDate,
+  closePrice: optionalNumber,
+  closeNote: optionalText,
   draft: z.boolean().default(false),
   ...flags,
 });
@@ -70,16 +77,21 @@ export const teamSchema = z.object({
 });
 
 // ── Coverage entry ── /research/coverage ─────────────────────
-// Call, target and latest report are NOT stored here: they are read
-// from the newest report on the same ticker, so they can't drift.
+// Call, target, latest report AND status (Initiating / Active) are NOT
+// stored here: they are derived from published reports on the same
+// ticker, so nobody has to remember to update them. The only manual
+// status is `dropped`.
 export const coverageSchema = z.object({
   ticker,
   company: z.string().min(1),
   exchange: z.enum(EXCHANGES),
   sector: z.enum(SECTORS),
-  status: z.enum(COVERAGE_STATUS),
+  // US exchange symbol when a Canadian name is cross-listed (CNR -> CNI).
+  // Phase 3 uses it to pull earnings dates from the US data feed.
+  usSymbol: z.union([z.literal(''), ticker]).optional().transform((v) => v || undefined),
   analysts: z.array(reference('team')).default([]),
   added: z.coerce.date(),
+  dropped: z.boolean().default(false),
   ...flags,
 });
 

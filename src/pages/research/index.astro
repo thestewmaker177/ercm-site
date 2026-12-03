@@ -1,42 +1,122 @@
 ---
-// /research: report archive. PHASE 1 VERSION: a plain newest-first list
-// so CMS publishing can be tested end to end. Phase 2 adds search,
-// filters and the full design.
+// /research: the report archive, newest first.
+// Without JavaScript: the complete list. With JavaScript: a search box
+// and sector / call / exchange filters, mirrored in the URL
+// (?q=cnq&sector=Energy) so a filtered view can be shared.
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHeader from '../../components/PageHeader.astro';
-import { publishedReports, fmtDate } from '../../lib/reports';
+import ReportRow from '../../components/ReportRow.astro';
+import { getEntries } from 'astro:content';
+import { publishedReports } from '../../lib/reports';
 import { SECTIONS } from '../../lib/nav';
+import { CALLS } from '../../lib/taxonomy';
 
 const reports = await publishedReports();
+const withAuthors = await Promise.all(
+  reports.map(async (r) => ({ r, authors: (await getEntries(r.data.authors)).map((a) => a.data.name) })),
+);
 const section = SECTIONS.find((s) => s.href === '/research')!;
+
+// Only offer filter values that actually occur.
+const uniq = <T,>(xs: T[]) => [...new Set(xs)].sort();
+const sectors = uniq(reports.map((r) => r.data.sector));
+const exchanges = uniq(reports.map((r) => r.data.exchange));
+const calls = CALLS.filter((c) => reports.some((r) => r.data.call === c));
+const realCount = reports.filter((r) => !r.data.placeholder).length;
+
+const selectClass = 'w-full rounded-sm border border-rule bg-surface px-3 py-2 text-sm text-ink';
 ---
 <BaseLayout title="Research" description={section.intro}>
   <PageHeader title="Research" standfirst={section.intro} />
 
+  <p class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+    {section.pages.map((p) => <a href={p.href}>{p.label}</a>)}
+  </p>
+
   {reports.length === 0 ? (
     <div class="my-10 border-y border-rule py-10">
       <p class="font-serif text-2xl">No reports published yet.</p>
-      <p class="mt-2 max-w-[56ch] text-ink-2">
-        The first ERCM reports are in progress. Each one will appear here the moment it is published.
-      </p>
+      <p class="mt-2 max-w-[56ch] text-ink-2">The first ERCM reports are in progress. Each one will appear here the moment it is published.</p>
     </div>
   ) : (
-    <ol class="mt-6 divide-y divide-rule border-b border-rule">
-      {reports.map((r) => (
-        <li class="py-6">
-          <p class="label">
-            <span class="num">{r.data.ticker}</span> · {r.data.exchange} · {r.data.sector} · <time datetime={r.data.date.toISOString().slice(0, 10)}>{fmtDate(r.data.date)}</time>
-            {r.data.placeholder && <span class="ml-2 text-gold-ink">· Placeholder</span>}
-          </p>
-          <h2 class="mt-2 text-2xl"><a href={`/research/${r.id}`}>{r.data.title}</a></h2>
-          <p class="mt-1 max-w-[70ch] text-ink-2">{r.data.thesisLine}</p>
-          <p class="mt-2 text-sm"><span class="label text-ink">Call:</span> {r.data.call}</p>
-        </li>
-      ))}
-    </ol>
-  )}
+    <>
+      <form id="filters" hidden class="mt-10 grid gap-3 border-y border-rule py-5 sm:grid-cols-[2fr_1fr_1fr_1fr_auto] sm:items-end" role="search" aria-label="Filter reports">
+        <label class="block">
+          <span class="label mb-1.5 block">Search</span>
+          <input name="q" type="search" placeholder="Ticker, company or keyword" autocomplete="off" class={selectClass} />
+        </label>
+        <label class="block">
+          <span class="label mb-1.5 block">Sector</span>
+          <select name="sector" class={selectClass}><option value="">All</option>{sectors.map((s) => <option>{s}</option>)}</select>
+        </label>
+        <label class="block">
+          <span class="label mb-1.5 block">Call</span>
+          <select name="call" class={selectClass}><option value="">All</option>{calls.map((c) => <option>{c}</option>)}</select>
+        </label>
+        <label class="block">
+          <span class="label mb-1.5 block">Exchange</span>
+          <select name="exchange" class={selectClass}><option value="">All</option>{exchanges.map((e) => <option>{e}</option>)}</select>
+        </label>
+        <button type="reset" class="rounded-sm border border-ink/30 px-3 py-2 text-sm text-ink hover:border-ink">Clear</button>
+      </form>
 
-  <ul class="mt-10 flex flex-wrap gap-6">
-    {section.pages.map((p) => <li><a href={p.href}>{p.label}</a></li>)}
-  </ul>
+      <p class="mt-6 text-sm text-ink-2" aria-live="polite" id="count">
+        {reports.length} report{reports.length === 1 ? '' : 's'}
+        {realCount < reports.length && <span> · {reports.length - realCount} placeholder</span>}
+      </p>
+
+      <ol id="report-list" class="divide-y divide-rule border-y border-rule">
+        {withAuthors.map(({ r, authors }) => <ReportRow report={r} authors={authors} />)}
+      </ol>
+
+      <p id="no-match" hidden class="py-10 text-ink-2">No reports match those filters. <button type="button" id="clear-inline" class="text-gold-ink underline decoration-gold underline-offset-4">Clear filters</button></p>
+    </>
+  )}
 </BaseLayout>
+
+<script>
+  // Progressive enhancement: the list above is complete without this.
+  const form = document.getElementById('filters') as HTMLFormElement | null;
+  const rows = [...document.querySelectorAll<HTMLElement>('.report-row')];
+  const count = document.getElementById('count');
+  const noMatch = document.getElementById('no-match');
+
+  if (form && rows.length) {
+    form.hidden = false;
+    const total = rows.length;
+    const fields = ['q', 'sector', 'call', 'exchange'] as const;
+    const el = (n: string) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement;
+
+    // Restore state from the URL.
+    const params = new URLSearchParams(location.search);
+    for (const f of fields) if (params.has(f)) el(f).value = params.get(f)!;
+
+    const apply = () => {
+      const q = el('q').value.trim().toLowerCase();
+      const want = { sector: el('sector').value, call: el('call').value, exchange: el('exchange').value };
+      let shown = 0;
+      for (const row of rows) {
+        const ok =
+          (!q || q.split(/\s+/).every((t) => row.dataset.search!.includes(t))) &&
+          (!want.sector || row.dataset.sector === want.sector) &&
+          (!want.call || row.dataset.call === want.call) &&
+          (!want.exchange || row.dataset.exchange === want.exchange);
+        row.hidden = !ok;
+        if (ok) shown++;
+      }
+      if (count) count.textContent = shown === total ? `${total} report${total === 1 ? '' : 's'}` : `Showing ${shown} of ${total} reports`;
+      if (noMatch) noMatch.hidden = shown !== 0;
+
+      const next = new URLSearchParams();
+      for (const f of fields) if (el(f).value.trim()) next.set(f, el(f).value.trim());
+      const qs = next.toString();
+      history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+    };
+
+    form.addEventListener('input', apply);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    form.addEventListener('reset', () => setTimeout(apply, 0));
+    document.getElementById('clear-inline')?.addEventListener('click', () => { form.reset(); });
+    apply();
+  }
+</script>

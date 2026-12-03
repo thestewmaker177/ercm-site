@@ -1,0 +1,38 @@
+---
+// One report in a list (archive, "more on this name"). The data-*
+// attributes feed the archive's search and filters.
+import CallBadge from './CallBadge.astro';
+import Change from './Change.astro';
+import { fmtShortDate, isoDate, pctChange, type Report } from '../lib/reports';
+
+interface Props { report: Report; authors: string[]; compact?: boolean }
+const { report, authors, compact = false } = Astro.props;
+const d = report.data;
+const search = [d.ticker, d.company, d.title, d.thesisLine, d.sector, d.exchange, ...authors].join(' ').toLowerCase();
+---
+<li
+  class="report-row grid gap-x-6 gap-y-2 py-6 sm:grid-cols-[7.5rem_1fr_auto]"
+  data-sector={d.sector}
+  data-call={d.call}
+  data-exchange={d.exchange}
+  data-search={search}
+>
+  <div class="flex items-baseline gap-3 sm:block">
+    <p class="num text-lg font-medium text-ink">{d.ticker}</p>
+    <p class="label sm:mt-1"><time datetime={isoDate(d.date)}>{fmtShortDate(d.date)}</time></p>
+  </div>
+
+  <div class="min-w-0">
+    {d.placeholder && <p class="label mb-1 text-gold-ink">Placeholder · example content</p>}
+    <h3 class:list={['font-serif leading-snug', compact ? 'text-lg' : 'text-xl sm:text-2xl']}>
+      <a href={`/research/${report.id}`} class="text-ink no-underline hover:underline hover:decoration-gold">{d.title}</a>
+    </h3>
+    {!compact && <p class="mt-1.5 max-w-[68ch] text-ink-2">{d.thesisLine}</p>}
+    <p class="mt-2 text-sm text-ink-2">{d.company} · {d.exchange} · {d.sector} · {authors.join(', ')}</p>
+  </div>
+
+  <div class="flex items-center gap-4 sm:flex-col sm:items-end sm:gap-2">
+    <CallBadge call={d.call} />
+    <p class="text-sm"><span class="label mr-1">to target</span><Change value={pctChange(d.priceAtPublication, d.target)} decimals={1} suffix="%" /></p>
+  </div>
+</li>

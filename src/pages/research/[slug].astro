@@ -1,67 +1,144 @@
 ---
-// /research/[yyyy-mm-ticker]: a single report. PHASE 1 VERSION: all the
-// data and sections in reading order with the disclaimer, so a CMS
-// publish shows up complete. Phase 2 builds the designed tear sheet.
+// /research/[yyyy-mm-ticker]: a single report.
+// Order (fixed): tear sheet, then Thesis, Business, Drivers, Valuation,
+// Risks, What would prove this wrong, then the disclaimer.
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Disclaimer from '../../components/Disclaimer.astro';
 import Change from '../../components/Change.astro';
+import CallBadge from '../../components/CallBadge.astro';
 import { getEntries } from 'astro:content';
-import { publishedReports, fmtDate, fmtPrice, impliedReturn, type Report } from '../../lib/reports';
+import {
+  publishedReports, callStatus, isInitiation, fmtDate, fmtPrice, fmtShortDate,
+  isoDate, pctChange, type Report,
+} from '../../lib/reports';
 import { positionDisclosure } from '../../lib/disclaimer';
 import { md } from '../../lib/markdown';
 
 export async function getStaticPaths() {
-  const reports = await publishedReports();
-  return reports.map((report) => ({ params: { slug: report.id }, props: { report } }));
+  const all = await publishedReports();
+  return all.map((report) => ({ params: { slug: report.id }, props: { report, all } }));
 }
 
-const { report } = Astro.props as { report: Report };
+const { report, all } = Astro.props as { report: Report; all: Report[] };
 const d = report.data;
 const authors = await getEntries(d.authors);
+const authorNames = authors.map((a) => a.data.name);
+const status = callStatus(report);
+const kind = isInitiation(report, all) ? 'Initiation of coverage' : 'Update';
+const toTarget = pctChange(d.priceAtPublication, d.target);
+const sameName = all.filter((r) => r.data.ticker === d.ticker && r.id !== report.id && r.data.placeholder === d.placeholder);
 
 const sections = [
-  ['Thesis', d.thesis],
-  ['Business', d.business],
-  ['Drivers', d.drivers],
-  ['Valuation', d.valuation],
-  ['Risks', d.risks],
-  ['What would prove this wrong', d.wrongIf],
+  ['thesis', 'Thesis', d.thesis],
+  ['business', 'Business', d.business],
+  ['drivers', 'Drivers', d.drivers],
+  ['valuation', 'Valuation', d.valuation],
+  ['risks', 'Risks', d.risks],
+  ['wrong-if', 'What would prove this wrong', d.wrongIf],
 ] as const;
 ---
 <BaseLayout title={`${d.ticker}: ${d.title}`} description={d.thesisLine}>
-  <article class="pt-10 sm:pt-16">
+  <article class="pt-8 sm:pt-12">
     {d.placeholder && (
       <p class="label mb-6 border border-dashed border-ink-2/50 bg-surface px-4 py-3 text-gold-ink">
-        Placeholder · Example report for layout only. Not real research.
+        Placeholder · Example report on a fictional company, for layout only. Not real research.
       </p>
     )}
 
-    <p class="label"><a href="/research" class="text-ink-2 no-underline hover:text-ink">Research</a> / {d.sector}</p>
-    <h1 class="mt-3 text-4xl sm:text-5xl">{d.title}</h1>
-    <p class="mt-4 max-w-[60ch] font-serif text-xl italic text-ink">{d.thesisLine}</p>
+    <!-- ── Masthead ── -->
+    <header>
+      <p class="label">
+        <a href="/research" class="text-ink-2 no-underline hover:text-ink">Research</a>
+        <span aria-hidden="true"> / </span>{d.sector}
+        <span aria-hidden="true"> · </span>{kind}
+      </p>
+      <h1 class="mt-3 max-w-[30ch] text-4xl sm:text-5xl">{d.title}</h1>
+      <p class="mt-4 max-w-[58ch] font-serif text-xl italic leading-snug text-ink sm:text-2xl">{d.thesisLine}</p>
+    </header>
 
-    <dl class="tile mt-8 grid grid-cols-2 gap-x-6 gap-y-4 p-5 text-sm sm:grid-cols-4">
-      <div><dt class="label">Ticker</dt><dd class="num mt-1 text-base">{d.ticker} <span class="text-ink-2">{d.exchange}</span></dd></div>
-      <div><dt class="label">Call</dt><dd class="mt-1 text-base font-medium">{d.call}</dd></div>
-      <div><dt class="label">Price at publication</dt><dd class="num mt-1 text-base">{fmtPrice(d.priceAtPublication, d.currency)}</dd></div>
-      <div><dt class="label">Target</dt><dd class="num mt-1 text-base">{fmtPrice(d.target, d.currency)}</dd></div>
-      <div><dt class="label">Implied move</dt><dd class="mt-1 text-base"><Change value={impliedReturn(d.priceAtPublication, d.target)} decimals={1} suffix="%" /></dd></div>
-      <div><dt class="label">Horizon</dt><dd class="num mt-1 text-base">{d.horizonMonths} mo</dd></div>
-      <div><dt class="label">Published</dt><dd class="mt-1 text-base"><time datetime={d.date.toISOString().slice(0, 10)}>{fmtDate(d.date)}</time></dd></div>
-      <div><dt class="label">Author{authors.length > 1 ? 's' : ''}</dt><dd class="mt-1 text-base">{authors.map((a) => a.data.name).join(', ')}</dd></div>
-    </dl>
+    <!-- ── Tear sheet ── -->
+    <section aria-label="Tear sheet" class="mt-8 border-t-2 border-ink bg-surface">
+      <div class="grid gap-px bg-rule sm:grid-cols-[minmax(0,15rem)_1fr]">
+        <div class="bg-surface p-5">
+          <p class="label">Call</p>
+          <div class="mt-3"><CallBadge call={d.call} size="lg" /></div>
+          <p class="mt-4 text-sm text-ink-2">Implied move to target</p>
+          <p class="mt-0.5 text-2xl"><Change value={toTarget} decimals={1} suffix="%" /></p>
+        </div>
+        <dl class="grid grid-cols-2 gap-px bg-rule md:grid-cols-3">
+          <div class="bg-surface p-4"><dt class="label">Ticker</dt><dd class="num mt-1 text-lg">{d.ticker} <span class="text-sm text-ink-2">{d.exchange}</span></dd></div>
+          <div class="bg-surface p-4"><dt class="label">Company</dt><dd class="mt-1">{d.company}</dd></div>
+          <div class="bg-surface p-4"><dt class="label">Sector</dt><dd class="mt-1">{d.sector}</dd></div>
+          <div class="bg-surface p-4"><dt class="label">Price at publication</dt><dd class="num mt-1 text-lg">{fmtPrice(d.priceAtPublication, d.currency)}</dd></div>
+          <div class="bg-surface p-4"><dt class="label">Target</dt><dd class="num mt-1 text-lg text-gold-ink">{fmtPrice(d.target, d.currency)}</dd></div>
+          <div class="bg-surface p-4"><dt class="label">Horizon</dt><dd class="mt-1"><span class="num">{d.horizonMonths}</span> months <span class="block text-sm text-ink-2">to {fmtShortDate(status.horizonEnd)}</span></dd></div>
+          <div class="bg-surface p-4"><dt class="label">Published</dt><dd class="mt-1"><time datetime={isoDate(d.date)}>{fmtDate(d.date)}</time></dd></div>
+          <div class="col-span-1 bg-surface p-4 md:col-span-2"><dt class="label">{authorNames.length > 1 ? 'Authors' : 'Author'}</dt><dd class="mt-1">{authorNames.join(', ')}</dd></div>
+        </dl>
+      </div>
 
-    <div class="prose-ercm mt-10">
-      {sections.map(([heading, body]) => (
-        <section class="mt-10">
-          <h2 class="text-2xl">{heading}</h2>
-          <div class="report-body mt-3" set:html={md(body)} />
-        </section>
-      ))}
+      <!-- Call status: dated facts only, never a live price. -->
+      <p class="border-t border-rule px-5 py-3 text-sm">
+        {status.kind === 'open' && <>
+          <span class="label mr-2 text-ink">Open call</span>Horizon ends {fmtDate(status.horizonEnd)}.
+        </>}
+        {status.kind === 'pending' && <>
+          <span class="label mr-2 text-ink">Horizon ended</span>{fmtDate(status.horizonEnd)}. Outcome to be recorded.
+        </>}
+        {status.kind === 'closed' && <>
+          <span class="label mr-2 text-ink">Closed</span>
+          {fmtDate(status.closedOn)} at <span class="num">{fmtPrice(status.closePrice, d.currency)}</span>,{' '}
+          <Change value={status.returnPct} decimals={1} suffix="%" /> from publication.
+          {d.closeNote && <span class="text-ink-2"> {d.closeNote}</span>}
+        </>}
+        {!d.placeholder && <a href="/research/track-record" class="ml-2 whitespace-nowrap">Track record</a>}
+      </p>
+    </section>
+
+    <!-- ── Body + contents rail ── -->
+    <div class="mt-12 gap-12 lg:grid lg:grid-cols-[minmax(0,1fr)_14rem]">
+      <div class="prose-ercm">
+        {sections.map(([id, heading, body]) => (
+          <section id={id} class="mt-12 scroll-mt-6 first:mt-0" aria-labelledby={`${id}-h`}>
+            <h2 id={`${id}-h`} class="text-2xl sm:text-3xl">{heading}</h2>
+            <div class="report-body mt-4 leading-relaxed" set:html={md(body)} />
+          </section>
+        ))}
+
+        {d.pdf && (
+          <p class="mt-12 border-t border-rule pt-6"><a href={d.pdf}>Download this report as a PDF</a></p>
+        )}
+      </div>
+
+      <aside class="mt-12 lg:mt-0 print:hidden" aria-label="On this page">
+        <div class="lg:sticky lg:top-8">
+          <p class="label mb-3">On this page</p>
+          <ol class="space-y-2 border-l border-rule text-sm">
+            {sections.map(([id, heading]) => (
+              <li><a href={`#${id}`} class="-ml-px block border-l border-transparent pl-3 text-ink-2 no-underline hover:border-gold hover:text-ink">{heading}</a></li>
+            ))}
+            <li><a href="#disclosures" class="-ml-px block border-l border-transparent pl-3 text-ink-2 no-underline hover:border-gold hover:text-ink">Disclosures</a></li>
+          </ol>
+
+          {sameName.length > 0 && (
+            <div class="mt-8">
+              <p class="label mb-3">More on {d.ticker}</p>
+              <ul class="space-y-3 text-sm">
+                {sameName.map((r) => (
+                  <li>
+                    <a href={`/research/${r.id}`} class="text-ink">{r.data.title}</a>
+                    <span class="block text-xs text-ink-2">{fmtShortDate(r.data.date)} · {r.data.call}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </aside>
     </div>
 
-    {d.pdf && <p class="mt-10"><a href={d.pdf}>Download the PDF version</a></p>}
-
-    <Disclaimer variant="report" position={positionDisclosure(d.authorHoldsPosition, d.clubHoldsPosition)} />
+    <div id="disclosures" class="scroll-mt-6">
+      <Disclaimer variant="report" position={positionDisclosure(d.authorHoldsPosition, d.clubHoldsPosition)} />
+    </div>
   </article>
 </BaseLayout>

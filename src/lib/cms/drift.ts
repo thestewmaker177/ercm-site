@@ -3,20 +3,12 @@
 // developer changes one side and forgets the other, the build fails
 // with a message naming the field, instead of the CMS silently writing
 // data the site ignores (or the site requiring data the CMS can't enter).
+//
+// Length limits need no check here: config.ts copies them from the
+// schema into the CMS form automatically (see schemas.ts).
 
-import {
-  reportSchema, teamSchema, coverageSchema, indicatorSchema, noteSchema, eventSchema,
-} from '../../content.config';
+import { SCHEMAS } from './schemas';
 import { DECAP_COLLECTIONS } from './config';
-
-const SCHEMAS: Record<string, { shape: Record<string, unknown> }> = {
-  reports: reportSchema,
-  team: teamSchema,
-  coverage: coverageSchema,
-  indicators: indicatorSchema,
-  notes: noteSchema,
-  events: eventSchema,
-};
 
 // `body` is the markdown body of the file, not a frontmatter field.
 const IGNORE = new Set(['body']);

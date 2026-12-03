@@ -40,6 +40,15 @@ npx wrangler dev   # serve the build in Cloudflare's runtime at http://localhost
 
 Go to `/admin`, log in with GitHub (your account needs write access to this repo), fill in the form, and click Publish. The CMS commits a file to `main`; Cloudflare rebuilds and the page is live in about a minute or two. A report's web address is set from its publication month and ticker on first save (`/research/2027-01-cnq`) and never changes afterwards.
 
+The CMS form enforces the same length limits as the site's schemas (it copies them automatically), so an entry that saves will build.
+
+## Research section rules
+
+- **Coverage** (`/research/coverage`): add a name in the CMS under Coverage universe. Its status is automatic: *Initiating* until its first report is published, then *Active*. Tick *Coverage dropped* to mark it Dropped. Call, target and latest report always come from the newest real report on that ticker.
+- **Placeholder content** (the *Example content* box) never counts: it is excluded from coverage and the track record.
+- **Closing a call**: when a call reaches its target or its horizon ends, open the report in the CMS and fill in *Call closed on* and *Price at close* (and optionally a closing note). Do this once and don't change it afterwards. The track record grades it automatically using the rules in `src/lib/track-record.ts`.
+- **Tables in reports**: in a markdown table, use `---:` under a column header to right-align numbers.
+
 ## Upgrading Decap
 
 Change `DECAP_VERSION` in `src/lib/cms/config.ts`, then recompute `DECAP_SRI`:

@@ -1,0 +1,102 @@
+---
+// /research/track-record: every real call and how it played out.
+// Placeholder content is excluded. Open calls show dated facts only
+// (no live price), so nothing on this page can go stale.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import CallBadge from '../../components/CallBadge.astro';
+import Change from '../../components/Change.astro';
+import { realReports, callStatus, fmtNumber, fmtShortDate } from '../../lib/reports';
+import { METHOD, MIN_CLOSED_FOR_HIT_RATE, directional, targetReached } from '../../lib/track-record';
+
+const calls = (await realReports()).map((r) => ({ r, s: callStatus(r) }));
+const closed = calls.filter((c) => c.s.kind === 'closed');
+const open = calls.filter((c) => c.s.kind !== 'closed');
+const rights = closed.filter((c) => c.s.kind === 'closed' && directional(c.r.data.call, c.s.returnPct) === 'right').length;
+const showRate = closed.length >= MIN_CLOSED_FOR_HIT_RATE;
+const th = 'label px-3 py-2.5 text-left font-medium';
+---
+<BaseLayout title="Track record" description="Every ERCM call and how it played out, graded by a published method.">
+  <PageHeader eyebrow="Research" title="Track record" standfirst="Every call we have published and how it played out, graded by the method below." />
+
+  <aside class="mt-8 border-l-2 border-gold bg-surface px-5 py-4 text-sm">
+    <p class="label mb-1 text-ink">Small sample</p>
+    <p class="max-w-[70ch] text-ink-2">
+      {calls.length === 0
+        ? 'No calls have been published yet. '
+        : `This record holds ${calls.length} call${calls.length === 1 ? '' : 's'}, ${closed.length} closed. `}
+      A few outcomes say very little about skill. Read this as a record of what we said and when, not as evidence that it works.
+    </p>
+  </aside>
+
+  <dl class="mt-8 flex flex-wrap gap-x-10 gap-y-3">
+    <div><dt class="label">Calls</dt><dd class="num mt-1 text-2xl">{calls.length}</dd></div>
+    <div><dt class="label">Open</dt><dd class="num mt-1 text-2xl">{open.length}</dd></div>
+    <div><dt class="label">Closed</dt><dd class="num mt-1 text-2xl">{closed.length}</dd></div>
+    <div>
+      <dt class="label">Directionally right</dt>
+      <dd class="mt-1 text-2xl">
+        {showRate
+          ? <span class="num">{rights} / {closed.length}</span>
+          : <span class="text-base text-ink-2">Published after {MIN_CLOSED_FOR_HIT_RATE} closed calls</span>}
+      </dd>
+    </div>
+  </dl>
+
+  {calls.length === 0 ? (
+    <div class="mt-10 border-y border-rule py-10">
+      <p class="font-serif text-2xl">The record starts with our first report.</p>
+      <p class="mt-2 max-w-[60ch] text-ink-2">Every report we publish is added here automatically, with its price and target on the day it was published.</p>
+    </div>
+  ) : (
+    <div class="mt-10 overflow-x-auto border-t-2 border-ink" tabindex="0" role="region" aria-label="Track record table, scrolls sideways on small screens">
+      <table class="w-full min-w-[60rem] text-sm">
+        <thead>
+          <tr class="border-b border-ink">
+            <th scope="col" class={th}>Published</th>
+            <th scope="col" class={th}>Ticker</th>
+            <th scope="col" class={th}>Call</th>
+            <th scope="col" class={`${th} text-right`}>Price then</th>
+            <th scope="col" class={`${th} text-right`}>Target</th>
+            <th scope="col" class={th}>Horizon ends</th>
+            <th scope="col" class={th}>Status</th>
+            <th scope="col" class={`${th} text-right`}>Return</th>
+            <th scope="col" class={th}>Target reached</th>
+            <th scope="col" class={th}>Direction</th>
+          </tr>
+        </thead>
+        <tbody>
+          {calls.map(({ r, s }) => {
+            const d = r.data;
+            const reached = s.kind === 'closed' ? targetReached(d, s.closePrice) : null;
+            return (
+              <tr class="border-b border-rule bg-surface">
+                <td class="px-3 py-3"><a href={`/research/${r.id}`}>{fmtShortDate(d.date)}</a></td>
+                <th scope="row" class="num px-3 py-3 text-left font-medium">{d.ticker}</th>
+                <td class="px-3 py-3"><CallBadge call={d.call} /></td>
+                <td class="num px-3 py-3 text-right">{fmtNumber(d.priceAtPublication)} <span class="text-xs text-ink-2">{d.currency}</span></td>
+                <td class="num px-3 py-3 text-right">{fmtNumber(d.target)}</td>
+                <td class="px-3 py-3">{fmtShortDate(s.horizonEnd)}</td>
+                <td class="px-3 py-3">
+                  {s.kind === 'open' && 'Open'}
+                  {s.kind === 'pending' && <span class="text-ink-2">Horizon ended, outcome pending</span>}
+                  {s.kind === 'closed' && <>Closed {fmtShortDate(s.closedOn)}</>}
+                </td>
+                <td class="px-3 py-3 text-right">{s.kind === 'closed' ? <Change value={s.returnPct} decimals={1} suffix="%" /> : <span class="text-ink-2">n/a</span>}</td>
+                <td class="px-3 py-3">{reached === null ? <span class="text-ink-2">n/a</span> : reached ? 'Yes' : 'No'}</td>
+                <td class="px-3 py-3">{s.kind === 'closed' ? (directional(d.call, s.returnPct) === 'right' ? 'Right' : 'Wrong') : <span class="text-ink-2">n/a</span>}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  )}
+
+  <section class="mt-16 max-w-[70ch]" aria-labelledby="method">
+    <h2 id="method" class="text-2xl sm:text-3xl">How calls are graded</h2>
+    <ol class="mt-6 list-decimal space-y-3 pl-5 marker:font-mono marker:text-ink-2">
+      {METHOD.map((m) => <li class="pl-1">{m}</li>)}
+    </ol>
+  </section>
+</BaseLayout>

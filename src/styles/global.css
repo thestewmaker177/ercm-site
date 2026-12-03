@@ -119,7 +119,8 @@
   .report-body li + li { margin-top: 0.35em; }
   .report-body blockquote { border-left: 2px solid var(--gold); padding-left: 1em; font-family: var(--font-serif); font-style: italic; }
   .report-body table { width: 100%; font-size: 0.875rem; }
-  .report-body th { text-align: left; border-bottom: 1px solid var(--ink); padding: 0.4em 0.5em; }
+  .report-body th { border-bottom: 1px solid var(--ink); padding: 0.4em 0.5em; }
+  .report-body th:not([align]) { text-align: left; }
   .report-body td { border-bottom: 1px solid var(--rule); padding: 0.4em 0.5em; font-family: var(--font-mono); }
   .report-body td:first-child { font-family: var(--font-sans); }
   .report-body img { max-width: 100%; height: auto; border: 1px solid var(--rule); }
@@ -133,4 +134,12 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ── Print: reports read cleanly on paper or as a saved PDF ── */
+@media print {
+  html, body { background: #fff; }
+  .tile, [aria-label="Tear sheet"] { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  a { color: inherit; text-decoration: none; }
 }

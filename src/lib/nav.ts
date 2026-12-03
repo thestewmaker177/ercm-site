@@ -34,8 +34,8 @@ export const SECTIONS: Section[] = [
     built: true, // src/pages/research/index.astro
     intro: 'Equity research written by ERCM analysts, free to read. Search and filter every report we have published.',
     pages: [
-      { label: 'Coverage universe', href: '/research/coverage', phase: 2, blurb: 'Every name we cover, in one table.' },
-      { label: 'Track record', href: '/research/track-record', phase: 2, blurb: 'How each published call has played out, with a small-sample caveat.' },
+      { label: 'Coverage universe', href: '/research/coverage', phase: 2, built: true, blurb: 'Every name we cover, in one table.' },
+      { label: 'Track record', href: '/research/track-record', phase: 2, built: true, blurb: 'How each published call has played out, with a small-sample caveat.' },
     ],
   },
   {
