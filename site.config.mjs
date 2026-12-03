@@ -9,9 +9,8 @@ export const SITE = {
   name: 'Equity Research & Capital Markets',
   affiliation: 'A student group at the University of Alberta',
 
-  // Live URL. Replace with the custom domain in Phase 6. Used for
-  // canonical URLs and as the CMS "view live site" link.
-  url: 'https://ercm-site.ngoosen.workers.dev',
+  // Live URL. Used for canonical URLs and as the CMS "view live site" link.
+  url: 'https://ercm.ca',
 
   // Repo location. On transfer to a club GitHub account, change `owner`
   // here (and reconnect the Cloudflare build). Decap CMS reads this in Phase 1.
