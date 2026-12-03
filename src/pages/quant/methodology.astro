@@ -1,0 +1,40 @@
+---
+// /quant/methodology: the page every indicator links to. Content from
+// src/content/pages/methodology.md, edited in the CMS under
+// "Quant Lab methodology".
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Disclaimer from '../../components/Disclaimer.astro';
+import { getEntry, render } from 'astro:content';
+import { fmtDate } from '../../lib/reports';
+
+const page = await getEntry('pages', 'methodology');
+if (!page) throw new Error('src/content/pages/methodology.md is missing.');
+const { Content, headings } = await render(page);
+const toc = headings.filter((h) => h.depth === 2);
+---
+<BaseLayout title={page.data.title} description={page.data.summary}>
+  <PageHeader eyebrow="Quant Lab" title={page.data.title} standfirst={page.data.summary} />
+  {page.data.placeholder && (
+    <p class="label mt-8 border border-dashed border-ink-2/50 bg-surface px-4 py-3 text-gold-ink">
+      Placeholder · Draft. Sections marked "To be confirmed" are still being written.
+    </p>
+  )}
+  <p class="mt-6 text-sm text-ink-2">Last updated {fmtDate(page.data.updated)}</p>
+
+  <div class="mt-10 gap-12 lg:grid lg:grid-cols-[minmax(0,1fr)_14rem]">
+    <div class="prose-ercm report-body leading-relaxed [&_h2]:mt-12 [&_h2]:scroll-mt-6 [&_h2]:text-2xl [&_h2]:first:mt-0 sm:[&_h2]:text-3xl">
+      <Content />
+    </div>
+    <aside class="mt-12 lg:mt-0 print:hidden" aria-label="On this page">
+      <div class="lg:sticky lg:top-8">
+        <p class="label mb-3">On this page</p>
+        <ol class="space-y-2 border-l border-rule text-sm">
+          {toc.map((h) => <li><a href={`#${h.slug}`} class="-ml-px block border-l border-transparent pl-3 text-ink-2 no-underline hover:border-gold hover:text-ink">{h.text}</a></li>)}
+        </ol>
+      </div>
+    </aside>
+  </div>
+
+  <Disclaimer variant="quant" />
+</BaseLayout>

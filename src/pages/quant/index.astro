@@ -1,0 +1,64 @@
+---
+// /quant: the Quant Lab. A grid of real indicators by status. Until the
+// first one lands, an honest empty state, plus a link to a clearly
+// labelled example so visitors can see what a page will contain.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import Disclaimer from '../../components/Disclaimer.astro';
+import { allIndicators, gridIndicators, STATUS_STYLE, VERDICT_STYLE } from '../../lib/indicators';
+import { fmtShortDate } from '../../lib/reports';
+import { SECTIONS } from '../../lib/nav';
+
+const section = SECTIONS.find((s) => s.href === '/quant')!;
+const grid = await gridIndicators();
+const example = (await allIndicators()).find((i) => i.data.placeholder);
+---
+<BaseLayout title="Quant Lab" description={section.intro}>
+  <PageHeader title="Quant Lab" standfirst={section.intro} />
+
+  <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+    <a href="/quant/methodology">How we build and test indicators</a>
+  </div>
+
+  {grid.length === 0 ? (
+    <section class="mt-10 grid gap-8 border-y border-rule py-10 lg:grid-cols-[3fr_2fr]">
+      <div>
+        <p class="font-serif text-3xl">The first indicator is in the works.</p>
+        <p class="mt-3 max-w-[56ch] text-ink-2">
+          Nothing is published here until it has been tested on 240 instruments it wasn't designed on, with its settings fixed.
+          When the first indicator passes that test, it appears here with its logic, parameters and full results.
+        </p>
+        <p class="mt-6"><a href="/quant/methodology">Read the testing method</a></p>
+      </div>
+      {example && (
+        <a href={`/quant/${example.id}`} class="tile block border-dashed p-5 no-underline hover:border-ink">
+          <p class="label text-gold-ink">Placeholder · preview</p>
+          <p class="mt-2 font-serif text-xl text-ink">See what an indicator page will look like</p>
+          <p class="mt-1 text-sm text-ink-2">A textbook example laid out in our format. Not an ERCM indicator, not tested.</p>
+        </a>
+      )}
+    </section>
+  ) : (
+    <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {grid.map(({ id, data: d }) => (
+        <li>
+          <a href={`/quant/${id}`} class="tile flex h-full flex-col p-5 no-underline hover:border-ink">
+            <div class="flex items-center justify-between gap-2">
+              <span class:list={['border px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider', STATUS_STYLE[d.status]]}>{d.status}</span>
+              {d.version && <span class="num text-xs text-ink-2">{d.version}</span>}
+            </div>
+            <h2 class="mt-4 font-serif text-2xl text-ink">{d.name}</h2>
+            <p class="mt-2 text-sm text-ink-2">{d.summary}</p>
+            <p class="mt-auto pt-5 text-xs">
+              <span class="label mr-1">Robustness</span>
+              <span class:list={['font-medium', VERDICT_STYLE[d.verdict]]}>{d.verdict}</span>
+              {d.date && <span class="text-ink-2"> · published {fmtShortDate(d.date)}</span>}
+            </p>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )}
+
+  <Disclaimer variant="quant" />
+</BaseLayout>

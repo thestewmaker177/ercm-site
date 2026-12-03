@@ -31,6 +31,12 @@ export const COVERAGE_STATUS = ['Initiating', 'Active', 'Dropped'] as const;
 
 export const INDICATOR_STATUS = ['In development', 'In testing', 'Published', 'Retired'] as const;
 
+// How the TradingView script is published.
+export const INDICATOR_ACCESS = ['Open source', 'Protected', 'Invite-only'] as const;
+
+// Overall robustness verdict, per the Quant Lab methodology page.
+export const ROBUSTNESS_VERDICTS = ['Not yet tested', 'Robust', 'Mixed', 'Not robust'] as const;
+
 export const MEMBER_STATUS = ['Current', 'Alumni'] as const;
 
 export const EVENT_TYPES = ['Speaker', 'Workshop', 'Recruiting', 'Competition', 'Social', 'Other'] as const;

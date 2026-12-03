@@ -10,7 +10,7 @@
 import { SITE } from '../../../site.config.mjs';
 import {
   CALLS, CURRENCIES, EVENT_TYPES, EXCHANGES,
-  INDICATOR_STATUS, MEMBER_STATUS, SECTORS,
+  INDICATOR_STATUS, INDICATOR_ACCESS, MEMBER_STATUS, ROBUSTNESS_VERDICTS, SECTORS,
 } from '../taxonomy';
 import { rulesForField, shapeOf, unwrap, SCHEMAS, FILE_SCHEMAS } from './schemas';
 
@@ -175,9 +175,15 @@ export const DECAP_COLLECTIONS = [
         name: 'parameters', label: 'Parameters', label_singular: 'Parameter', widget: 'list', ...opt,
         fields: [str('name', 'Name'), str('default', 'Default value'), str('description', 'What it does')],
       },
+      str('version', 'Version', { ...opt, hint: 'e.g. v1.2. Robustness results below refer to this version.' }),
+      select('access', 'Script access on TradingView', INDICATOR_ACCESS, { default: 'Open source' }),
       str('tradingviewUrl', 'TradingView script page URL', opt),
-      str('scriptUrl', 'Source code URL', opt),
-      md('robustness', 'Robustness results', opt),
+      str('scriptUrl', 'Source code URL', { ...opt, hint: 'e.g. a GitHub link. Leave blank for protected or invite-only scripts.' }),
+      { name: 'chartImage', label: 'Chart screenshot', widget: 'image', ...opt, hint: 'TradingView can\u2019t embed community scripts, so upload a screenshot of the indicator on a chart.' },
+      str('chartCaption', 'Chart caption', { ...opt, hint: 'Symbol, timeframe and date of the screenshot, e.g. "CNQ daily, Dec 2026".' }),
+      select('verdict', 'Robustness verdict', ROBUSTNESS_VERDICTS, { default: 'Not yet tested', hint: 'Per the rules on the methodology page.' }),
+      dateOnly('testedOn', 'Robustness test date', opt),
+      md('robustness', 'Robustness results', { ...opt, hint: 'Paste the results table from the tester spreadsheet. Use ---: under number columns to right-align them.' }),
       dateOnly('date', 'Publication date', opt),
       team('authors', 'Author(s)', { min: 1 }),
       draft,
@@ -291,6 +297,27 @@ export const DECAP_FILE_COLLECTIONS = [
     ],
   },
 ];
+
+DECAP_FILE_COLLECTIONS.push({
+  name: 'quant',
+  label: 'Quant Lab methodology',
+  description: 'The methodology page every indicator links to.',
+  files: [
+    {
+      name: 'methodology',
+      label: 'Methodology page',
+      file: 'src/content/pages/methodology.md',
+      format: 'frontmatter',
+      fields: [
+        str('title', 'Title'),
+        text('summary', 'Summary', { hint: 'One or two sentences under the title.' }),
+        dateOnly('updated', 'Last updated', { hint: 'Change this whenever the method changes.' }),
+        bool('placeholder', 'Draft', { hint: 'While ticked, the page shows a "draft" banner.' }),
+        md('body', 'Page'),
+      ],
+    },
+  ],
+});
 
 DECAP_FILE_COLLECTIONS.push({
   name: 'settings',

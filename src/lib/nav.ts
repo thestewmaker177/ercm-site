@@ -1,10 +1,10 @@
 // ─────────────────────────────────────────────────────────────
-// SITE MAP: single source for the header, footer and stub pages.
+// SITE MAP: single source for the header and footer navigation.
 // URLs here are permanent. Changing one later means adding a redirect.
 //
-// `built: false` means the page is generated as a clearly-labelled
-// placeholder by src/pages/[...stub].astro. When a phase builds the
-// real page as its own file, set `built: true` here.
+// `built` recorded which pages were still placeholders during the build
+// phases. Every page is now real; a new section added later should get
+// its own page file in src/pages/.
 // ─────────────────────────────────────────────────────────────
 
 export interface Page {
@@ -57,9 +57,10 @@ export const SECTIONS: Section[] = [
     href: '/quant',
     group: 'public',
     phase: 5,
+    built: true,
     intro: 'Technical-analysis indicators built and tested by ERCM, published with their logic and robustness results.',
     pages: [
-      { label: 'Methodology', href: '/quant/methodology', phase: 5, blurb: 'How every indicator is built, tested and reported.' },
+      { label: 'Methodology', href: '/quant/methodology', phase: 5, built: true, blurb: 'How every indicator is built, tested and reported.' },
     ],
   },
   {

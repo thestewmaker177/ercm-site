@@ -4,7 +4,7 @@
 import { z } from 'astro/zod';
 import {
   reportSchema, teamSchema, coverageSchema, indicatorSchema, noteSchema, eventSchema,
-  calendarEventSchema, partnerSchema,
+  calendarEventSchema, partnerSchema, pageSchema,
 } from '../../content.config';
 import { programSchema, siteSettingsSchema } from '../settings';
 
@@ -26,6 +26,7 @@ export const FILE_SCHEMAS: Record<string, AnyZod> = {
   'calendar/events': z.object({ events: z.array(calendarEventSchema) }) as any,
   'settings/program': programSchema as any,
   'settings/site': siteSettingsSchema as any,
+  'quant/methodology': pageSchema as any,
 };
 
 /** Strip optional/default/preprocess/refine wrappers to reach the real type. */

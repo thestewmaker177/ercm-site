@@ -16,7 +16,7 @@ import { parse as parseYaml } from 'yaml';
 import { z } from 'astro/zod';
 import {
   CALLS, CURRENCIES, EVENT_TYPES, EXCHANGES,
-  INDICATOR_STATUS, MEMBER_STATUS, SECTORS,
+  INDICATOR_STATUS, INDICATOR_ACCESS, MEMBER_STATUS, ROBUSTNESS_VERDICTS, SECTORS,
 } from './lib/taxonomy';
 
 // The CMS saves a cleared optional field as "", so treat "" as absent.
@@ -111,12 +111,28 @@ export const indicatorSchema = z.object({
   parameters: z
     .array(z.object({ name: z.string(), default: z.string(), description: z.string() }))
     .default([]),
+  version: optionalText,                // e.g. "v1.2"; robustness results refer to this version
+  access: z.enum(INDICATOR_ACCESS).default('Open source'),
   tradingviewUrl: optionalUrl,
   scriptUrl: optionalUrl,
-  robustness: optionalText,
-  date: z.coerce.date().optional(), // publication date
+  // TradingView widgets can't load community scripts, so the page shows
+  // an uploaded chart image plus a link to the live script.
+  chartImage: optionalText,
+  chartCaption: optionalText,           // what the chart shows, incl. symbol, timeframe and date
+  verdict: z.enum(ROBUSTNESS_VERDICTS).default('Not yet tested'),
+  testedOn: optionalDate,               // date of the robustness run reported below
+  robustness: optionalText,             // results, markdown (tables welcome)
+  date: optionalDate,                   // publication date
   authors: z.array(reference('team')).min(1),
   draft: z.boolean().default(false),
+  ...flags,
+});
+
+// ── Standalone page ── e.g. /quant/methodology ───────────────
+export const pageSchema = z.object({
+  title: z.string().min(1),
+  summary: z.string().min(10).max(300),
+  updated: z.coerce.date(),
   ...flags,
 });
 
@@ -178,6 +194,7 @@ export const collections = {
   notes: defineCollection({ loader: folder('notes'), schema: noteSchema }),
   events: defineCollection({ loader: folder('events'), schema: eventSchema }),
   partners: defineCollection({ loader: folder('partners', 'yml'), schema: partnerSchema }),
+  pages: defineCollection({ loader: folder('pages'), schema: pageSchema }),
   marketCalendar: defineCollection({
     loader: file('src/data/market-calendar.yml', {
       parser: (text) =>

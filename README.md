@@ -25,7 +25,7 @@ npx wrangler dev   # serve the build in Cloudflare's runtime at http://localhost
 | `src/lib/disclaimer.ts` | The standing disclaimer text. The only copy of it. |
 | `src/components/` | Header, footer, wordmark, disclaimer, page header, placeholder frame, signed-change figure. |
 | `src/layouts/BaseLayout.astro` | The page shell every route uses. |
-| `src/pages/` | Routes. `[...stub].astro` generates a labelled placeholder for every page in `nav.ts` not yet built. `/styleguide` is an internal, unindexed reference. |
+| `src/pages/` | Routes, one file per page. `/styleguide` is an internal, unindexed reference. |
 | `wrangler.jsonc` | Cloudflare Workers config: clean URLs, custom 404, and `run_worker_first` for routes that must run server code. |
 | `public/` | Static files served as-is (favicon, robots.txt). CMS uploads land in `public/uploads/`. |
 | `src/content.config.ts` | **The content model.** Schemas for reports, team, coverage, indicators, weekly notes and events. A file that breaks its schema fails the build, so it never reaches the live site. |
@@ -38,7 +38,11 @@ npx wrangler dev   # serve the build in Cloudflare's runtime at http://localhost
 
 ## CMS login setup (one time)
 
-1. GitHub: Settings > Developer settings > OAuth Apps > New OAuth App. Homepage URL is the site URL; callback URL is `<site URL>/oauth/callback`.
+1. GitHub: Settings > Developer settings > OAuth Apps > New OAuth App. Homepage URL is the site URL. Register **both** callback URLs:
+   - `<site URL>/oauth/callback` (CMS login at `/admin`)
+   - `<site URL>/oauth/callback/admin` (application reviewers at `/admin/applications`)
+
+   If your app only allows one callback URL, use `<site URL>/oauth/callback`; GitHub accepts paths beneath it.
 2. Cloudflare: Workers & Pages > `ercm-site` > Settings > **Variables and Secrets** (the *runtime* variables). Add `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, both as type **Secret**.
    - Not under *Build* variables: those exist only while the site is being built, and the login code runs later, on each request.
    - Not as type *Text*: plain-text variables are wiped by the next deploy; secrets are kept.
@@ -115,6 +119,14 @@ The program's **phase** (`tba`, `upcoming`, `open`, `review`, `decided`) comes f
 - **Events** (`/connect/events`) render per request, so an event becomes "Past" (and its Register link disappears) on the day it ends.
 - **Partners** come from the Partners collection; untick *Active* to hide one.
 - **Contact** details and the **About** text are in **Site settings > Contact and About**. Empty fields are hidden, never faked.
+
+## Quant Lab
+
+- Indicators are added in the CMS under **Quant Lab indicators**. The grid at `/quant` shows every non-draft indicator except placeholders, ordered Published, In testing, In development, Retired.
+- Each page follows a fixed order: what it measures, intuition, logic in plain English, parameters, chart and script, robustness. Robustness shows the verdict, the test date and version, and the results table pasted from the tester spreadsheet.
+- TradingView widgets can only display built-in indicators, so each page uses an uploaded chart screenshot plus a link to the live script.
+- `/quant/methodology` is edited in the CMS under **Quant Lab methodology** (`src/content/pages/methodology.md`). Every indicator page links to it.
+- The example indicator (`example-moving-average-slope`) is a placeholder template. Delete it in the CMS when the first real indicator is published.
 
 ## Upgrading Decap
 

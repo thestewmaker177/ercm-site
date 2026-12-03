@@ -1,0 +1,108 @@
+---
+// /quant/[slug]: one indicator. Fixed order: what it measures,
+// intuition, logic in plain English (before any code), parameters,
+// chart and script, then robustness results. Every page links to the
+// methodology and carries the backtest disclaimer.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Disclaimer from '../../components/Disclaimer.astro';
+import { getEntries } from 'astro:content';
+import { allIndicators, STATUS_STYLE, VERDICT_STYLE, type Indicator } from '../../lib/indicators';
+import { fmtDate } from '../../lib/reports';
+import { md } from '../../lib/markdown';
+
+export async function getStaticPaths() {
+  return (await allIndicators()).map((indicator) => ({ params: { slug: indicator.id }, props: { indicator } }));
+}
+const { indicator } = Astro.props as { indicator: Indicator };
+const d = indicator.data;
+const authors = (await getEntries(d.authors)).map((a) => a.data.name);
+
+const toc = [
+  ['measures', 'What it measures'],
+  ['intuition', 'Intuition'],
+  ['logic', 'How it works'],
+  ['parameters', 'Parameters'],
+  ['chart', 'Chart and script'],
+  ['robustness', 'Robustness'],
+] as const;
+---
+<BaseLayout title={d.name} description={d.summary}>
+  <article class="pt-8 sm:pt-12">
+    {d.placeholder && (
+      <p class="label mb-6 border border-dashed border-ink-2/50 bg-surface px-4 py-3 text-gold-ink">
+        Placeholder · Example layout using a textbook concept. Not an ERCM indicator and not tested.
+      </p>
+    )}
+
+    <header>
+      <p class="label"><a href="/quant" class="text-ink-2 no-underline hover:text-ink">Quant Lab</a> / Indicator</p>
+      <h1 class="mt-3 max-w-[26ch] text-4xl sm:text-5xl">{d.name}</h1>
+      <p class="mt-4 max-w-[60ch] text-lg text-ink-2">{d.summary}</p>
+      <dl class="tile mt-8 grid grid-cols-2 gap-x-6 gap-y-4 p-5 text-sm sm:grid-cols-4">
+        <div><dt class="label">Status</dt><dd class="mt-1"><span class:list={['border px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider', STATUS_STYLE[d.status]]}>{d.status}</span></dd></div>
+        <div><dt class="label">Robustness</dt><dd class:list={['mt-1 font-medium', VERDICT_STYLE[d.verdict]]}>{d.verdict}</dd></div>
+        <div><dt class="label">Version</dt><dd class="num mt-1">{d.version ?? 'n/a'}</dd></div>
+        <div><dt class="label">Script</dt><dd class="mt-1">{d.access}</dd></div>
+        <div><dt class="label">Published</dt><dd class="mt-1">{d.date ? fmtDate(d.date) : 'Not yet'}</dd></div>
+        <div class="col-span-2 sm:col-span-3"><dt class="label">{authors.length > 1 ? 'Authors' : 'Author'}</dt><dd class="mt-1">{authors.join(', ')}</dd></div>
+      </dl>
+    </header>
+
+    <div class="mt-12 gap-12 lg:grid lg:grid-cols-[minmax(0,1fr)_14rem]">
+      <div class="prose-ercm">
+        <section id="measures" class="scroll-mt-6"><h2 class="text-2xl sm:text-3xl">What it measures</h2><div class="report-body mt-4" set:html={md(d.measures)} /></section>
+        <section id="intuition" class="mt-12 scroll-mt-6"><h2 class="text-2xl sm:text-3xl">Intuition</h2><div class="report-body mt-4" set:html={md(d.intuition)} /></section>
+        <section id="logic" class="mt-12 scroll-mt-6"><h2 class="text-2xl sm:text-3xl">How it works</h2><p class="mt-1 text-sm text-ink-2">In plain English, before any code.</p><div class="report-body mt-4" set:html={md(d.logic)} /></section>
+
+        <section id="parameters" class="mt-12 scroll-mt-6">
+          <h2 class="text-2xl sm:text-3xl">Parameters</h2>
+          {d.parameters.length === 0 ? <p class="mt-4 text-ink-2">No user settings.</p> : (
+            <table class="mt-4 w-full text-sm">
+              <thead><tr class="border-b border-ink text-left"><th class="label py-2 pr-4 font-medium">Setting</th><th class="label py-2 pr-4 text-right font-medium">Default</th><th class="label py-2 font-medium">What it does</th></tr></thead>
+              <tbody>{d.parameters.map((p) => (
+                <tr class="border-b border-rule align-top"><td class="py-2 pr-4 font-medium">{p.name}</td><td class="num py-2 pr-4 text-right">{p.default}</td><td class="py-2 text-ink-2">{p.description}</td></tr>
+              ))}</tbody>
+            </table>
+          )}
+        </section>
+
+        <section id="chart" class="mt-12 scroll-mt-6">
+          <h2 class="text-2xl sm:text-3xl">Chart and script</h2>
+          {d.chartImage ? (
+            <figure class="mt-4">
+              <img src={d.chartImage} alt={`${d.name} on a price chart${d.chartCaption ? `: ${d.chartCaption}` : ''}`} loading="lazy" class="w-full border border-rule" />
+              {d.chartCaption && <figcaption class="mt-2 text-sm text-ink-2">{d.chartCaption}. A snapshot; the live version is on TradingView.</figcaption>}
+            </figure>
+          ) : <p class="mt-4 text-ink-2">Chart to come.</p>}
+          <ul class="mt-6 space-y-2">
+            <li>{d.tradingviewUrl ? <a href={d.tradingviewUrl} rel="noopener" target="_blank">Open the live indicator on TradingView</a> : <span class="text-ink-2">TradingView link: when published.</span>}</li>
+            <li>{d.scriptUrl ? <a href={d.scriptUrl} rel="noopener" target="_blank">Read the source code</a> : <span class="text-ink-2">Source code: {d.access === 'Open source' ? 'when published' : `not public (${d.access.toLowerCase()} script)`}.</span>}</li>
+          </ul>
+        </section>
+
+        <section id="robustness" class="mt-12 scroll-mt-6">
+          <h2 class="text-2xl sm:text-3xl">Robustness</h2>
+          <p class="mt-4">
+            <span class:list={['font-medium', VERDICT_STYLE[d.verdict]]}>{d.verdict}</span>
+            {d.testedOn && <span class="text-ink-2"> · tested {fmtDate(d.testedOn)}{d.version && <> on version <span class="num">{d.version}</span></>}</span>}
+          </p>
+          {d.robustness
+            ? <div class="report-body mt-4" set:html={md(d.robustness)} />
+            : <p class="mt-3 text-ink-2">{d.verdict === 'Not yet tested' ? 'Results will appear here after the indicator is tested.' : 'Detailed results to come.'}</p>}
+          <p class="mt-4 text-sm"><a href="/quant/methodology">How we test, and what the verdicts mean</a></p>
+        </section>
+      </div>
+
+      <aside class="mt-12 lg:mt-0 print:hidden" aria-label="On this page">
+        <div class="lg:sticky lg:top-8">
+          <p class="label mb-3">On this page</p>
+          <ol class="space-y-2 border-l border-rule text-sm">
+            {toc.map(([id, t]) => <li><a href={`#${id}`} class="-ml-px block border-l border-transparent pl-3 text-ink-2 no-underline hover:border-gold hover:text-ink">{t}</a></li>)}
+          </ol>
+        </div>
+      </aside>
+    </div>
+
+    <Disclaimer variant="quant" />
+  </article>
+</BaseLayout>
