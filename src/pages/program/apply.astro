@@ -15,10 +15,10 @@ import FieldError from '../../components/program/FieldError.astro';
 import { PROGRAM as p, SITE_SETTINGS as site, programPhase, purgeAfter, fmtDateOnly } from '../../lib/settings';
 import { validateApplication, LIMITS, YEARS, MONTHS, SCALE, HOURS, ESSAYS, FILES, gradYears, type Errors, type FileKind } from '../../lib/applications/validate';
 import { saveApplication, allowSubmission, hashIp, setConfirmation } from '../../lib/applications/store';
-import { sendConfirmation } from '../../lib/applications/email';
+import { sendConfirmation, type SendEmailBinding } from '../../lib/applications/email';
 import { SITE } from '../../../site.config.mjs';
 
-const e = env as unknown as Env & { GITHUB_CLIENT_SECRET?: string; RESEND_API_KEY?: string; CONFIRMATION_FROM?: string };
+const e = env as unknown as Env & { GITHUB_CLIENT_SECRET?: string; RESEND_API_KEY?: string; CONFIRMATION_FROM?: string; EMAIL?: SendEmailBinding };
 const db = e.APPLICATIONS;
 const now = new Date();
 const phase = programPhase(p, now);
@@ -51,7 +51,7 @@ if (Astro.request.method === 'POST') {
         const a = result.value;
         const { id, replaced } = await saveApplication(db, p.cohort, a, purgeAfter(p));
         const status = await sendConfirmation(
-          { apiKey: e.RESEND_API_KEY, from: e.CONFIRMATION_FROM },
+          { binding: e.EMAIL, apiKey: e.RESEND_API_KEY, from: e.CONFIRMATION_FROM },
           { to: a.email, name: a.fullName, reference: id, cohort: p.cohort, decisionsBy: fmtDateOnly(p.decisionsBy), updated: replaced, replyTo: site.contactEmail, siteUrl: SITE.url },
         );
         await setConfirmation(db, id, status).catch(() => {});

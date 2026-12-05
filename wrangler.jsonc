@@ -34,6 +34,9 @@
 	"kv_namespaces": [{ "binding": "MARKET_DATA" }],
 	// Analyst Program applications (and resumes). No id: created on the
 	// first deploy, like the KV namespace. Tables are created on first use.
+	// Confirmation emails to applicants (Cloudflare Email Service).
+	// ercm.ca must be onboarded: Compute > Email Service > Email Sending.
+	"send_email": [{ "name": "EMAIL" }],
 	"d1_databases": [{ "binding": "APPLICATIONS" }],
 	// 1) Market data refresh + application retention: every 4 hours at :17
 	//    (UTC). Keep in step with REFRESH_EVERY_HOURS in src/lib/markets/series.ts

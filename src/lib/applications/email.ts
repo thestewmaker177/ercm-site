@@ -1,12 +1,13 @@
-// Confirmation email to an applicant, sent through Resend
-// (https://resend.com; free plan: 100 emails a day, 3,000 a month).
+// Confirmation email to an applicant. Two ways to send, first match wins:
+//   1. Cloudflare Email Service, through the EMAIL binding in
+//      wrangler.jsonc (ercm.ca onboarded under Compute > Email Service).
+//      Sending to applicants needs the Workers Paid plan.
+//   2. Resend (https://resend.com), if the RESEND_API_KEY secret is set.
+// With neither ready the form still works. A failed send never loses an
+// application: the result is stored with it and shown to reviewers.
 //
-// Off until the RESEND_API_KEY secret is set, so the form keeps working
-// without it. A failed send never loses an application: the result is
-// stored with the application and shown to reviewers.
-//
-// Sent from an @ercm.ca address (the domain verified in Resend). Replies
-// go to the club inbox (Site settings > Contact email).
+// Sent from applications@ercm.ca. Replies go to the club inbox
+// (Site settings > Contact email).
 
 export interface ConfirmationInput {
   to: string;
@@ -19,9 +20,39 @@ export interface ConfirmationInput {
   siteUrl: string;
 }
 
-export interface MailConfig { apiKey?: string; from?: string }
+/** Cloudflare's send_email binding (only the part we use). */
+export interface SendEmailBinding {
+  send(message: {
+    to: string | string[];
+    from: string | { email: string; name: string };
+    subject: string;
+    html?: string;
+    text?: string;
+    replyTo?: string;
+  }): Promise<{ messageId: string }>;
+}
+
+export interface MailConfig { binding?: SendEmailBinding; apiKey?: string; from?: string }
 
 export const DEFAULT_FROM = 'ERCM Applications <applications@ercm.ca>';
+
+/** "Name <a@b.c>" -> { name, email }; a bare address -> the address. */
+export function parseFrom(from: string): string | { email: string; name: string } {
+  const m = from.match(/^\s*(.+?)\s*<([^>]+)>\s*$/);
+  return m ? { name: m[1], email: m[2] } : from.trim();
+}
+
+// Cloudflare error codes worth explaining on the reviewer page.
+const CF_REASONS: Record<string, string> = {
+  E_RECIPIENT_PLAN_RESTRICTED: 'the Cloudflare plan only allows sending to verified addresses; applicants need Workers Paid',
+  E_RECIPIENT_NOT_ALLOWED: 'ercm.ca is not onboarded for sending yet',
+  E_SENDER_DOMAIN_NOT_AVAILABLE: 'ercm.ca is not onboarded for sending yet',
+  E_SENDER_DOMAIN_NOT_CONFIGURED: 'Email Sending is not set up on this account yet',
+  E_EMAIL_SENDING_NOT_READY: 'ercm.ca onboarding is still in progress',
+  E_RECIPIENT_SUPPRESSED: 'this address bounced before, so Cloudflare suppressed it',
+  E_DAILY_LIMIT_EXCEEDED: 'daily sending limit reached',
+  E_RATE_LIMIT_EXCEEDED: 'sending too fast; try again shortly',
+};
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -67,8 +98,26 @@ ${lines.slice(0, -2).map((l) => (l === '' ? '' : `<p style="font-size:15px;line-
  * Never throws.
  */
 export async function sendConfirmation(cfg: MailConfig, c: ConfirmationInput, fetchFn: typeof fetch = fetch): Promise<string> {
-  if (!cfg.apiKey) return 'not configured';
   const m = confirmationMessage(c);
+
+  if (cfg.binding) {
+    try {
+      await cfg.binding.send({
+        to: c.to,
+        from: parseFrom(cfg.from || DEFAULT_FROM),
+        subject: m.subject,
+        text: m.text,
+        html: m.html,
+        ...(c.replyTo ? { replyTo: c.replyTo } : {}),
+      });
+      return 'sent';
+    } catch (e) {
+      const code = (e as { code?: string })?.code;
+      return `failed: ${code ? (CF_REASONS[code] ?? code) : e instanceof Error ? e.message : 'unknown error'}`;
+    }
+  }
+
+  if (!cfg.apiKey) return 'not configured';
   try {
     const res = await fetchFn('https://api.resend.com/emails', {
       method: 'POST',

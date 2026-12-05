@@ -118,6 +118,24 @@ describe('confirmation email', () => {
     const failed = await sendConfirmation({ apiKey: 're_test' }, c, (async () => new Response('{"message":"domain not verified"}', { status: 403 })) as any);
     expect(failed).toBe('failed: HTTP 403 domain not verified');
   });
+  it('sends through the Cloudflare binding first, with name and reply-to', async () => {
+    const { sendConfirmation } = await import('../src/lib/applications/email');
+    let sent: any;
+    const binding = { send: async (m: any) => { sent = m; return { messageId: 'x' }; } };
+    let resendCalled = false;
+    const status = await sendConfirmation({ binding, apiKey: 're_test' }, c, (async () => { resendCalled = true; return new Response('{}'); }) as any);
+    expect(status).toBe('sent');
+    expect(resendCalled).toBe(false);
+    expect(sent).toMatchObject({ to: 'test@ualberta.ca', from: { name: 'ERCM Applications', email: 'applications@ercm.ca' }, replyTo: 'ercm@ualberta.ca' });
+    expect(sent.text).toContain('ABC123XYZ');
+  });
+  it('explains Cloudflare plan and setup errors in plain words', async () => {
+    const { sendConfirmation } = await import('../src/lib/applications/email');
+    const fail = (code: string) => ({ send: async () => { throw Object.assign(new Error('x'), { code }); } });
+    expect(await sendConfirmation({ binding: fail('E_RECIPIENT_PLAN_RESTRICTED') }, c)).toMatch(/Workers Paid/);
+    expect(await sendConfirmation({ binding: fail('E_SENDER_DOMAIN_NOT_AVAILABLE') }, c)).toMatch(/not onboarded/);
+    expect(await sendConfirmation({ binding: fail('E_SOMETHING_NEW') }, c)).toBe('failed: E_SOMETHING_NEW');
+  });
   it('escapes names in the HTML version', async () => {
     const { confirmationMessage } = await import('../src/lib/applications/email');
     const m = confirmationMessage({ ...c, name: '<b>Eve</b> Example' });

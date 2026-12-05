@@ -105,14 +105,14 @@ The program's **phase** (`tba`, `upcoming`, `open`, `review`, `decided`) comes f
 
 **Applications** are stored in Cloudflare D1 (binding `APPLICATIONS`, created automatically on deploy; tables created on first use). Answers are one JSON record per application, so questions can change without a database change; the questions themselves live in `src/lib/applications/validate.ts`. The resume and cover letter are PDFs up to 1.5 MB each, stored in the same database, one row per file. Coverage groups (which applicants rank) are edited in the CMS under the Analyst Program settings.
 
-**Confirmation email** (sent to each applicant after they apply, through Resend's free plan: 100 a day, 3,000 a month):
-1. Create a free account at resend.com and add the domain `ercm.ca` (Domains > Add domain).
-2. Resend shows DNS records (SPF, DKIM). Add each one in Cloudflare under ercm.ca > DNS > Records, exactly as shown, with the proxy off (grey cloud). If Resend offers to set them up in Cloudflare automatically, that works too. Wait until Resend shows the domain as Verified.
-3. In Resend, create an API key with "Sending access" only.
-4. In Cloudflare: Workers & Pages > ercm-site > Settings > Variables and Secrets > Add, type **Secret**, name `RESEND_API_KEY`, value the key. (Runtime variables, not Build.)
-5. Optional: a variable `CONFIRMATION_FROM` to change the sender (default `ERCM Applications <applications@ercm.ca>`). Replies go to the contact email in Site settings.
+**Confirmation email** (sent to each applicant after they apply, through Cloudflare Email Service; the `EMAIL` binding in `wrangler.jsonc`):
+1. Cloudflare dashboard > Compute > Email Service > Email Sending > **Onboard Domain** > choose `ercm.ca` > Done. Cloudflare adds the DNS records itself (MX, SPF and DKIM on `cf-bounce.ercm.ca`, plus DMARC if none exists). Usually ready in 5 to 15 minutes.
+2. Sending to applicants requires the **Workers Paid** plan (US$5 a month, 3,000 emails included). On the free plan Cloudflare only sends to addresses verified in your own account, so applicant emails fail and reviewers see why.
+3. Optional: a variable `CONFIRMATION_FROM` to change the sender (default `ERCM Applications <applications@ercm.ca>`). Replies go to the contact email in Site settings.
 
-Until step 4 is done, applications still work: applicants see their reference on screen and reviewers see "Not sent (email not set up)". A failed send never loses an application; its status shows on the reviewer page.
+Alternative without the paid plan: Resend's free plan (100 a day, 3,000 a month). Verify `ercm.ca` in Resend, add its DNS records in Cloudflare, and add the secret `RESEND_API_KEY`. If you also remove the `send_email` binding from `wrangler.jsonc`, the code uses Resend.
+
+Until sending works, applications still go through: applicants see their reference on screen and the reviewer page shows why no email went out. A failed send never loses an application.
 
 - The form at `/program/apply` works without JavaScript. The server checks the dates, the origin, a hidden spam field, a rate limit (5 per hour per connection) and every field (`src/lib/applications/validate.ts`).
 - Applying again with the same email before the deadline replaces the earlier application.
