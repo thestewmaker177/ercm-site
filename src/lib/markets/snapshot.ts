@@ -10,12 +10,22 @@ import { SERIES, OBS_LIMIT, RELEASES, PAST_EVENT_DAYS } from './series';
 import { fredObservations, fredReleaseDates, valetObservations, finnhubEarnings, type Obs, type Earnings } from './sources';
 import { addDaysIso } from './time';
 
+/**
+ * Bump whenever the snapshot gains or changes data. A snapshot made by an
+ * older build is refreshed on the next visit after a deploy, instead of
+ * waiting up to 4 hours for the schedule.
+ *   1  original
+ *   2  recent earnings + release dates from 30 days back (Past 30 days)
+ */
+export const SNAPSHOT_SHAPE = 2;
+
 export interface Item<T> { data: T; fetchedAt: string; error?: string }
 
 export interface RunLog { at: string; ok: number; failed: { what: string; message: string }[] }
 
 export interface Snapshot {
   version: 1;
+  shape?: number;                                       // SNAPSHOT_SHAPE of the build that made it (absent = 1)
   generatedAt: string;                                  // time of the latest run
   series: Record<string, Item<Obs[]>>;                  // key -> newest-first observations
   releases: Record<string, Item<string[]>>;             // release key -> dates from PAST_EVENT_DAYS ago onward
@@ -119,6 +129,7 @@ export async function buildSnapshot(input: BuildInput): Promise<Snapshot> {
   const run: RunLog = { at: now, ok, failed };
   return {
     version: 1,
+    shape: SNAPSHOT_SHAPE,
     generatedAt: now,
     series,
     releases,

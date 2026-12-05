@@ -247,3 +247,12 @@ describe('past events', () => {
     expect(relativeDays('2026-12-05', '2026-12-02')).toBe('3 days ago');
   });
 });
+
+describe('snapshot shape', () => {
+  it('new snapshots carry the current shape', async () => {
+    const { buildSnapshot, SNAPSHOT_SHAPE } = await import('../src/lib/markets/snapshot');
+    const fetchFn = (async () => new Response('{}', { status: 500 })) as unknown as typeof fetch;
+    const s = await buildSnapshot({ fetchFn, earningsSymbols: {}, today: '2026-12-05', now: '2026-12-05T19:00:00Z' });
+    expect(s.shape).toBe(SNAPSHOT_SHAPE);
+  });
+});

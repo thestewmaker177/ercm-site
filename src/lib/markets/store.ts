@@ -3,7 +3,7 @@
 // refreshes (the schedule and a page visit) from running at once.
 
 import { getCollection } from 'astro:content';
-import { buildSnapshot, type Snapshot } from './snapshot';
+import { buildSnapshot, SNAPSHOT_SHAPE, type Snapshot } from './snapshot';
 import { resilientFetch } from './sources';
 import { pipelineFresh } from './freshness';
 import { todayIso } from './time';
@@ -77,5 +77,7 @@ export async function refreshIfDue(env: MarketEnv, now = new Date()): Promise<vo
   // A run where something failed is retried by the next visit after 30
   // minutes, instead of waiting up to 4 hours for the schedule.
   const lastRunFailed = (snap?.runs?.[0]?.failed.length ?? 0) > 0;
-  if (!snap || age > dueAfterH || !pipelineFresh(snap, now) || (lastRunFailed && age > 0.5)) await refreshSnapshot(env);
+  // Made by an older build (a deploy added data): refresh now.
+  const outdated = (snap?.shape ?? 1) < SNAPSHOT_SHAPE;
+  if (!snap || outdated || age > dueAfterH || !pipelineFresh(snap, now) || (lastRunFailed && age > 0.5)) await refreshSnapshot(env);
 }
