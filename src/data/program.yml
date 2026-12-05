@@ -1,6 +1,6 @@
 cohort: Winter 2027
-placeholder: true
-opens: 2026-12-02T20:43:00-06:00
+placeholder: false
+opens: 2026-12-05T17:59:00-06:00
 closes: 2026-12-02T20:50:00-06:00
 decisionsBy: 2027-01-04
 programStart: 2027-01-11
@@ -10,9 +10,9 @@ intro: The ERCM Analyst Program teaches you to research a public company the way
   a professional equity analyst does. Every analyst completes a full research
   report, and the strongest reports are published on this site under the
   analysts' names.
-recruitingNote: Winter 2027 is ERCM's first analyst class. From the 2027-28
-  school year on, we recruit analysts twice a year, at the start of the fall and
-  winter terms.
+recruitingNote: Winter 2027 is ERCM's first analyst class. From the 2027-2028
+  school year on, we recruit analysts once a year, for a year long fall and
+  winter class.
 coverageGroups:
   - TMT & Industrials
   - Financials, Healthcare & Consumer
@@ -44,8 +44,8 @@ curriculum:
     description: Present to the directors and revise. The top reports are published
       on this site.
 criteria:
-  - Some finance or accounting experience, from coursework, a job, a club or your
-    own investing.
+  - Some finance or accounting experience, from coursework, a job, a club or
+    your own investing.
   - Curiosity about how businesses make money, shown in your written answers.
   - Clear writing. You will write for readers outside finance.
   - Commitment to the weekly time and the full semester.
