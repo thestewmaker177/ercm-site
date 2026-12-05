@@ -12,7 +12,7 @@ export default defineConfig({
   trailingSlash: 'never',
   // Old URLs keep working (URLs are permanent).
   redirects: {
-    '/research/coverage': { status: 301, destination: '/research#coverage' },
+    '/research/coverage': { status: 301, destination: '/research' },
   },
   build: { format: 'file' },
 

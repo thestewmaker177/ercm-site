@@ -177,3 +177,17 @@ describe('reviewer sessions', () => {
     expect(await actionToken(c1, 'delete:A', secret)).not.toBe(await actionToken(c1, 'delete:B', secret));
   });
 });
+
+describe('canonical address', () => {
+  it('sends workers.dev to ercm.ca, keeping the path and query', async () => {
+    const { canonicalRedirect } = await import('../src/lib/canonical');
+    expect(canonicalRedirect(new URL('https://ercm-site.ngoosen.workers.dev/admin?x=1'))).toBe('https://ercm.ca/admin?x=1');
+    expect(canonicalRedirect(new URL('https://ercm-site.ngoosen.workers.dev/oauth/admin'))).toBe('https://ercm.ca/oauth/admin');
+  });
+  it('leaves the real domain and local development alone', async () => {
+    const { canonicalRedirect } = await import('../src/lib/canonical');
+    expect(canonicalRedirect(new URL('https://ercm.ca/admin'))).toBeNull();
+    expect(canonicalRedirect(new URL('http://127.0.0.1:8787/admin'))).toBeNull();
+    expect(canonicalRedirect(new URL('http://localhost:4321/'))).toBeNull();
+  });
+});

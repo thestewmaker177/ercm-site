@@ -7,10 +7,12 @@ import { assertCmsMatchesSchemas } from '../lib/cms/drift';
 import { SITE } from '../../site.config.mjs';
 
 assertCmsMatchesSchemas();
+import { CANONICAL_SCRIPT } from '../lib/canonical';
 ---
 <!doctype html>
 <html lang="en-CA">
   <head>
+    <script is:inline set:html={CANONICAL_SCRIPT} />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />

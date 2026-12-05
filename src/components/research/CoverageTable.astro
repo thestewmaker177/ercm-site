@@ -1,8 +1,13 @@
 ---
-// Coverage table: every covered name, shown as a section of /research.
+// Coverage table: every covered name. NOT SHOWN ON THE SITE right now
+// (removed from /research on request, kept to bring back later). To
+// restore it: import it in src/pages/research/index.astro and put
+// <CoverageTable /> before </BaseLayout>, and point the
+// /research/coverage redirect in astro.config.mjs back to /research#coverage.
+// The coverage entries themselves are still used: they drive the
+// earnings dates on the Markets calendar.
 // Status, call, target and latest report are derived from published
 // (non-placeholder) reports. Nothing here needs updating by hand.
-// (Was its own page at /research/coverage, which now redirects here.)
 import CallBadge from '../CallBadge.astro';
 import { coverageRows } from '../../lib/coverage';
 import { fmtPrice, fmtShortDate } from '../../lib/reports';

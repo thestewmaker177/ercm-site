@@ -13,13 +13,18 @@ import { refreshSnapshot, refreshIfDue, type MarketEnv } from './lib/markets/sto
 import { rebuildIfStale, type RebuildEnv } from './lib/rebuild';
 import { purgeExpired } from './lib/applications/store';
 import { todayIso } from './lib/markets/time';
+import { canonicalRedirect } from './lib/canonical';
 
 const LIVE_PATHS = ['/', '/markets/dashboard', '/markets/calendar', '/markets/status'];
 const MARKET_CRON = '17 */4 * * *';
 
 export default {
   async fetch(request, env, ctx) {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
+    // Old workers.dev address: send to ercm.ca (sign-in only works there).
+    const moved = canonicalRedirect(url);
+    if (moved) return Response.redirect(moved, 301);
     if (LIVE_PATHS.includes(pathname) && env.MARKET_DATA) {
       ctx.waitUntil(refreshIfDue(env as MarketEnv).catch((e) => console.error('market refresh (on visit) failed', e)));
     }

@@ -56,7 +56,7 @@ The CMS form enforces the same length limits as the site's schemas (it copies th
 
 ## Research section rules
 
-- **Coverage** (the Coverage section of `/research`; the old `/research/coverage` URL redirects there): add a name in the CMS under Coverage. Its status is automatic: *Initiating* until its first report is published, then *Active*. Tick *Coverage dropped* to mark it Dropped. Call, target and latest report always come from the newest real report on that ticker.
+- **Coverage** (not shown on the site for now; `/research/coverage` redirects to `/research`. The entries still drive earnings dates on the Markets calendar. To show the table again, see `src/components/research/CoverageTable.astro`): add a name in the CMS under Coverage. Its status is automatic: *Initiating* until its first report is published, then *Active*. Tick *Coverage dropped* to mark it Dropped. Call, target and latest report always come from the newest real report on that ticker.
 - **Placeholder content** (the *Example content* box) never counts: it is excluded from coverage and the track record.
 - **Closing a call**: when a call reaches its target or its horizon ends, open the report in the CMS and fill in *Call closed on* and *Price at close* (and optionally a closing note). Do this once and don't change it afterwards. The track record grades it automatically using the rules in `src/lib/track-record.ts`.
 - **Tables in reports**: in a markdown table, use `---:` under a column header to right-align numbers.

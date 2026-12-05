@@ -35,11 +35,13 @@ const ogImage = new URL('/og-default.png', SITE.url).href;
 const fullTitle = title ? `${title} · ${SITE.shortName}` : `${SITE.shortName} · ${SITE.name}`;
 const canonical = new URL(normalise(Astro.url.pathname), SITE.url).href;
 const robots = !SITE.indexable || noindex ? 'noindex, nofollow' : 'index, follow';
+import { CANONICAL_SCRIPT } from '../lib/canonical';
 ---
 <!doctype html>
 <html lang="en-CA">
   <head>
     <meta charset="utf-8" />
+    <script is:inline set:html={CANONICAL_SCRIPT} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />

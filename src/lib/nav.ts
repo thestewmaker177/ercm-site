@@ -32,7 +32,7 @@ export const SECTIONS: Section[] = [
     group: 'public',
     phase: 2,
     built: true, // src/pages/research/index.astro
-    intro: 'Equity research written by ERCM analysts, free to read: every published report, and every company we cover.',
+    intro: 'Equity research written by ERCM analysts, free to read. Search and filter every report we have published.',
     pages: [
       { label: 'Track record', href: '/research/track-record', phase: 2, built: true, blurb: 'How each published call has played out, with a small-sample caveat.' },
     ],

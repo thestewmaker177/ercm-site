@@ -1,0 +1,39 @@
+---
+// An email address people can always use: a mailto link (opens the
+// visitor's email app, if they have one set up) plus a "Copy address"
+// button, because on many computers no email app is configured and
+// clicking a mailto link does nothing. The button needs JavaScript and
+// stays hidden without it; the address is always visible as text.
+interface Props { email: string; subject?: string; button?: boolean }
+const { email, subject, button = false } = Astro.props;
+const href = `mailto:${email}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`;
+---
+<span class="copy-email inline-flex flex-wrap items-center gap-x-4 gap-y-2" data-email={email}>
+  {button
+    ? <a href={href} class="rounded-sm bg-ink px-5 py-2.5 font-medium text-ground no-underline hover:bg-gold hover:text-ink">Email {email}</a>
+    : <a href={href}>{email}</a>}
+  <button type="button" hidden class="copy-btn rounded-sm border border-ink/30 px-3 py-1.5 text-sm font-medium text-ink hover:border-ink">Copy address</button>
+  <span class="copy-status text-sm text-pos" role="status" aria-live="polite"></span>
+</span>
+
+<script>
+  for (const box of document.querySelectorAll<HTMLElement>('.copy-email')) {
+    const btn = box.querySelector<HTMLButtonElement>('.copy-btn');
+    const status = box.querySelector<HTMLElement>('.copy-status');
+    if (!btn || !status) continue;
+    btn.hidden = false;
+    btn.addEventListener('click', async () => {
+      const email = box.dataset.email ?? '';
+      try {
+        await navigator.clipboard.writeText(email);
+        status.textContent = 'Copied';
+      } catch {
+        // Clipboard blocked: select the address so Ctrl+C works.
+        const link = box.querySelector('a');
+        if (link) { const r = document.createRange(); r.selectNodeContents(link); const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(r); }
+        status.textContent = 'Press Ctrl+C (Cmd+C on Mac) to copy';
+      }
+      setTimeout(() => (status.textContent = ''), 4000);
+    });
+  }
+</script>
