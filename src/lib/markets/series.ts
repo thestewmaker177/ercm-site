@@ -92,6 +92,9 @@ export const RELEASES: ReleaseDef[] = [
   { key: 'us_pce', releaseId: 54, label: 'US PCE inflation', kind: 'us-pce' },
 ];
 
+/** How far back the calendar's "Past 30 days" list reaches. Nothing older is fetched or kept. */
+export const PAST_EVENT_DAYS = 30;
+
 /** Refresh cadence, in words, for the status page. Must match wrangler.jsonc "crons". */
 export const REFRESH_EVERY_HOURS = 4;
 /** If the newest run is older than this, every tile shows "delayed". */

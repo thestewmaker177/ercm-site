@@ -96,6 +96,9 @@ export const coverageSchema = z.object({
   // (Finnhub can't see them); overrides Finnhub if both exist. A past
   // date is simply ignored, so nothing goes stale.
   nextEarnings: optionalDate,
+  // The company's quarterly results page (investor relations). Linked from
+  // the calendar's "Past 30 days" list once results are out.
+  resultsUrl: optionalUrl,
   dropped: z.boolean().default(false),
   ...flags,
 });

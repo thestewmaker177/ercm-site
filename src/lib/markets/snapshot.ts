@@ -6,8 +6,8 @@
 // then show that item as delayed by its real age. Nothing is ever
 // blanked or silently presented as fresh.
 
-import { SERIES, OBS_LIMIT, RELEASES } from './series';
-import { fredObservations, fredReleaseDates, valetObservations, finnhubNextEarnings, type Obs, type Earnings } from './sources';
+import { SERIES, OBS_LIMIT, RELEASES, PAST_EVENT_DAYS } from './series';
+import { fredObservations, fredReleaseDates, valetObservations, finnhubEarnings, type Obs, type Earnings } from './sources';
 import { addDaysIso } from './time';
 
 export interface Item<T> { data: T; fetchedAt: string; error?: string }
@@ -18,8 +18,9 @@ export interface Snapshot {
   version: 1;
   generatedAt: string;                                  // time of the latest run
   series: Record<string, Item<Obs[]>>;                  // key -> newest-first observations
-  releases: Record<string, Item<string[]>>;             // release key -> upcoming dates
+  releases: Record<string, Item<string[]>>;             // release key -> dates from PAST_EVENT_DAYS ago onward
   earnings: Record<string, Item<Earnings | null>>;      // OUR ticker -> next earnings
+  recentEarnings?: Record<string, Item<Earnings | null>>; // OUR ticker -> earnings reported in the last PAST_EVENT_DAYS (absent in older snapshots)
   runs: RunLog[];                                       // newest first, last 12
 }
 
@@ -49,6 +50,8 @@ export async function buildSnapshot(input: BuildInput): Promise<Snapshot> {
   const series: Snapshot['series'] = {};
   const releases: Snapshot['releases'] = {};
   const earnings: Snapshot['earnings'] = {};
+  const recentEarnings: NonNullable<Snapshot['recentEarnings']> = {};
+  const lookBack = addDaysIso(today, -PAST_EVENT_DAYS);
 
   // ── FRED series: one request each, run in parallel ──
   const fredDefs = SERIES.filter((s) => s.source === 'fred');
@@ -88,7 +91,7 @@ export async function buildSnapshot(input: BuildInput): Promise<Snapshot> {
   await Promise.all(RELEASES.map(async (r) => {
     try {
       if (!fredKey) throw new Error('FRED_API_KEY is not set');
-      releases[r.key] = { data: await fredReleaseDates(fetchFn, fredKey, r.releaseId, today), fetchedAt: now };
+      releases[r.key] = { data: await fredReleaseDates(fetchFn, fredKey, r.releaseId, lookBack), fetchedAt: now };
       ok++;
     } catch (e) {
       const kept = keep(previous?.releases[r.key], `release ${r.key}`, errMsg(e));
@@ -101,11 +104,15 @@ export async function buildSnapshot(input: BuildInput): Promise<Snapshot> {
   await Promise.all(Object.entries(earningsSymbols).map(async ([ticker, symbol]) => {
     try {
       if (!finnhubKey) throw new Error('FINNHUB_API_KEY is not set');
-      earnings[ticker] = { data: await finnhubNextEarnings(fetchFn, finnhubKey, symbol, today, to), fetchedAt: now };
+      const { next, last } = await finnhubEarnings(fetchFn, finnhubKey, symbol, lookBack, today, to);
+      earnings[ticker] = { data: next, fetchedAt: now };
+      recentEarnings[ticker] = { data: last, fetchedAt: now };
       ok++;
     } catch (e) {
       const kept = keep(previous?.earnings[ticker], `earnings ${ticker}`, errMsg(e));
       if (kept) earnings[ticker] = kept;
+      const prevRecent = previous?.recentEarnings?.[ticker];
+      if (prevRecent) recentEarnings[ticker] = prevRecent;
     }
   }));
 
@@ -116,6 +123,7 @@ export async function buildSnapshot(input: BuildInput): Promise<Snapshot> {
     series,
     releases,
     earnings,
+    recentEarnings,
     runs: [run, ...(previous?.runs ?? [])].slice(0, 12),
   };
 }

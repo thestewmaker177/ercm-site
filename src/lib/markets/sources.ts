@@ -70,7 +70,7 @@ export async function fredObservations(fetchFn: FetchFn, apiKey: string, id: str
     .map((o: any) => ({ date: String(o.date), value: Number(o.value) }));
 }
 
-/** Upcoming scheduled release dates (ascending) for a FRED release, from `from` onward. */
+/** Scheduled release dates (ascending) for a FRED release, from `from` onward (pass a past date to include recent releases). */
 export async function fredReleaseDates(fetchFn: FetchFn, apiKey: string, releaseId: number, from: string): Promise<string[]> {
   const u = new URL('https://api.stlouisfed.org/fred/release/dates');
   u.search = new URLSearchParams({
@@ -100,16 +100,29 @@ export async function valetObservations(fetchFn: FetchFn, ids: string[], recent:
 }
 
 // ── Finnhub earnings calendar ────────────────────────────────
-export interface Earnings { date: string; hour?: string; quarter?: number; year?: number }
+export interface Earnings { date: string; hour?: string; quarter?: number; year?: number; epsActual?: number; epsEstimate?: number }
 
-/** Next earnings date for one US-listed symbol within [from, to], or null. */
-export async function finnhubNextEarnings(fetchFn: FetchFn, apiKey: string, symbol: string, from: string, to: string): Promise<Earnings | null> {
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+const toEarnings = (e: any): Earnings => ({
+  date: e.date, hour: e.hour || undefined, quarter: e.quarter, year: e.year,
+  epsActual: num(e.epsActual), epsEstimate: num(e.epsEstimate),
+});
+
+/**
+ * Earnings for one US-listed symbol in a single call: the next date on or
+ * after `today` (up to `to`), and the most recent date in [from, today).
+ */
+export async function finnhubEarnings(
+  fetchFn: FetchFn, apiKey: string, symbol: string, from: string, today: string, to: string,
+): Promise<{ next: Earnings | null; last: Earnings | null }> {
   const u = new URL('https://finnhub.io/api/v1/calendar/earnings');
   u.search = new URLSearchParams({ symbol, from, to, token: apiKey }).toString();
   const data = await getJson(fetchFn, u.href, `Finnhub ${symbol}`);
   if (!data || !Array.isArray(data.earningsCalendar)) throw new Error(`Finnhub ${symbol}: unexpected response`);
-  const next = data.earningsCalendar
-    .filter((e: any) => typeof e?.date === 'string' && e.date >= from)
-    .sort((a: any, b: any) => (a.date < b.date ? -1 : 1))[0];
-  return next ? { date: next.date, hour: next.hour || undefined, quarter: next.quarter, year: next.year } : null;
+  const rows = data.earningsCalendar
+    .filter((e: any) => typeof e?.date === 'string')
+    .sort((a: any, b: any) => (a.date < b.date ? -1 : 1));
+  const next = rows.find((e: any) => e.date >= today);
+  const last = rows.filter((e: any) => e.date >= from && e.date < today).at(-1);
+  return { next: next ? toEarnings(next) : null, last: last ? toEarnings(last) : null };
 }

@@ -127,14 +127,14 @@ describe('buildSnapshot failure handling', () => {
     const fetchFn = (async (url: string) => {
       const u = String(url);
       if (u.includes('fred/series/observations')) return ok({ observations: [{ date: '2026-12-01', value: '4.10' }, { date: '2026-11-30', value: '.' }] });
-      if (u.includes('fred/release/dates')) return ok({ release_dates: [{ release_id: 10, date: '2026-12-10' }, { release_id: 10, date: '2026-11-13' }] });
+      if (u.includes('fred/release/dates')) return ok({ release_dates: [{ release_id: 10, date: '2026-12-10' }, { release_id: 10, date: '2026-11-13' }, { release_id: 10, date: '2026-10-01' }] });
       if (u.includes('bankofcanada')) return ok({ observations: [{ d: '2026-12-01', V39079: { v: '2.25' }, FXUSDCAD: { v: '1.3801' } }] });
       if (u.includes('finnhub')) return ok({ earningsCalendar: [{ date: '2027-01-28', hour: 'amc', quarter: 2, year: 2027, symbol: 'MSFT' }] });
       return new Response('?', { status: 404 });
     }) as unknown as typeof fetch;
     const s = await buildSnapshot({ fetchFn, fredKey: 'k', finnhubKey: 'k', earningsSymbols: { MSFT: 'MSFT' }, today: '2026-12-02', now: '2026-12-02T14:00:00Z' });
     expect(s.series.us_10y.data).toEqual([{ date: '2026-12-01', value: 4.1 }]); // "." dropped
-    expect(s.releases.us_cpi.data).toEqual(['2026-12-10']);                   // past date dropped
+    expect(s.releases.us_cpi.data).toEqual(['2026-12-10', '2026-11-13']);     // recent past kept for the calendar, older dropped
     expect(s.series.ca_policy.data[0]).toEqual({ date: '2026-12-01', value: 2.25 });
     expect(s.earnings.MSFT.data).toEqual({ date: '2027-01-28', hour: 'amc', quarter: 2, year: 2027 });
   });
@@ -208,5 +208,42 @@ describe('failedProviders', () => {
     const { failedProviders } = await import('../src/lib/markets/freshness');
     const run = { failed: [{ message: 'FRED DGS10: HTTP 503' }, { message: 'FRED release 10: timed out' }, { message: 'Finnhub RY: HTTP 429' }] };
     expect(failedProviders(run)).toEqual(['FRED', 'Finnhub']);
+  });
+});
+
+describe('past events', () => {
+  it('finnhubEarnings splits next and most recent in one call', async () => {
+    const { finnhubEarnings } = await import('../src/lib/markets/sources');
+    const fake = (async () => new Response(JSON.stringify({ earningsCalendar: [
+      { date: '2026-12-03', hour: 'bmo', epsActual: 3.91, epsEstimate: 3.78 },
+      { date: '2026-11-10', hour: 'amc', epsActual: 1.0, epsEstimate: null },
+      { date: '2027-02-25', hour: 'bmo', epsActual: null, epsEstimate: 4.0 },
+    ] }))) as unknown as typeof fetch;
+    const r = await finnhubEarnings(fake, 'k', 'RY', '2026-11-05', '2026-12-05', '2027-04-01');
+    expect(r.last).toMatchObject({ date: '2026-12-03', epsActual: 3.91, epsEstimate: 3.78 });
+    expect(r.next).toMatchObject({ date: '2027-02-25' });
+    expect(r.next?.epsActual).toBeUndefined();
+  });
+
+  it('builds official links from the date alone', async () => {
+    const { officialLink } = await import('../src/lib/markets/links');
+    expect(officialLink('boc', '2026-12-09')?.href).toBe('https://www.bankofcanada.ca/2026/12/fad-press-release-2026-12-09/');
+    expect(officialLink('fomc', '2026-12-09')?.href).toBe('https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm');
+    expect(officialLink('us-jobs', '2026-12-04')?.href).toContain('empsit.nr0.htm');
+    expect(officialLink('us-jobs', '2026-11-06', false)?.href).toContain('/news-release/empsit.htm');
+    expect(officialLink('earnings', '2026-12-03')).toBeUndefined();
+  });
+
+  it('formats EPS results honestly', async () => {
+    const { epsResult } = await import('../src/lib/markets/links');
+    expect(epsResult({ date: 'x', epsActual: 3.91, epsEstimate: 3.78 })).toBe('EPS 3.91 vs 3.78 expected');
+    expect(epsResult({ date: 'x', epsActual: 1 })).toBe('EPS 1.00');
+    expect(epsResult({ date: 'x', epsEstimate: 4 })).toBeUndefined();
+  });
+
+  it('describes past days in words', async () => {
+    const { relativeDays } = await import('../src/lib/markets/time');
+    expect(relativeDays('2026-12-05', '2026-12-04')).toBe('yesterday');
+    expect(relativeDays('2026-12-05', '2026-12-02')).toBe('3 days ago');
   });
 });

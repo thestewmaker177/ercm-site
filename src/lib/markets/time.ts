@@ -34,6 +34,8 @@ export function relativeDays(fromIso: string, toIso: string): string {
   const n = daysBetween(fromIso, toIso);
   if (n === 0) return 'today';
   if (n === 1) return 'tomorrow';
+  if (n === -1) return 'yesterday';
+  if (n < 0) return `${-n} days ago`;
   return `in ${n} days`;
 }
 

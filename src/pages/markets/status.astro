@@ -85,10 +85,11 @@ Astro.response.headers.set('Cache-Control', 'no-store');
       <ul class="mt-4 divide-y divide-rule border-y border-rule bg-surface text-sm">
         {RELEASES.map((r) => {
           const item = snapshot?.releases[r.key];
+          const next = item?.data.find((d) => d >= today);
           return (
             <li class="px-3 py-2">
               <span class="font-medium">{r.label}</span> <span class="num text-xs text-ink-2">release {r.releaseId}</span>
-              <span class="block text-xs text-ink-2">{item ? <>Next: {item.data[0] ? fmtDay(item.data[0]) : 'none listed'} · fetched {ago(item.fetchedAt, now)}</> : 'No data yet'}{item?.error && ` · Last error: ${item.error}`}</span>
+              <span class="block text-xs text-ink-2">{item ? <>Next: {next ? fmtDay(next) : 'none listed'} · fetched {ago(item.fetchedAt, now)}</> : 'No data yet'}{item?.error && ` · Last error: ${item.error}`}</span>
             </li>
           );
         })}

@@ -45,7 +45,7 @@ describe.skipIf(!RUN)('fixture', () => {
       }
       if (u.pathname.endsWith('/release/dates')) {
         const add = (d: number) => new Date(now.valueOf() + d * 86400000).toISOString().slice(0, 10);
-        const off: Record<string, number[]> = { '10': [8, 38], '50': [3, 31], '53': [20], '54': [24] };
+        const off: Record<string, number[]> = { '10': [-22, 8, 38], '50': [-1, 3, 31], '53': [-9, 20], '54': [-9, 24] };
         return json({ release_dates: (off[u.searchParams.get('release_id')!] ?? []).map((d) => ({ date: add(d) })) });
       }
       if (u.hostname.includes('bankofcanada')) {
@@ -60,7 +60,11 @@ describe.skipIf(!RUN)('fixture', () => {
       if (u.hostname.includes('finnhub')) {
         const sym = u.searchParams.get('symbol')!;
         const days = (sym.charCodeAt(0) * 7 + sym.length * 13) % 75 + 5;
-        return json({ earningsCalendar: [{ date: new Date(now.valueOf() + days * 86400000).toISOString().slice(0, 10), hour: days % 2 ? 'amc' : 'bmo', symbol: sym }] });
+        const day = (d: number) => new Date(now.valueOf() + d * 86400000).toISOString().slice(0, 10);
+        const rows: object[] = [{ date: day(days), hour: days % 2 ? 'amc' : 'bmo', symbol: sym }];
+        if (sym === 'RY') rows.push({ date: day(-2), hour: 'bmo', symbol: sym, epsActual: 3.91, epsEstimate: 3.78 }); // synthetic
+        if (sym === 'NVDA') rows.push({ date: day(-10), hour: 'amc', symbol: sym, epsActual: 1.12, epsEstimate: 1.15 }); // synthetic
+        return json({ earningsCalendar: rows });
       }
       return new Response('?', { status: 404 });
     }) as unknown as typeof fetch;

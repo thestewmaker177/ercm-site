@@ -1,8 +1,10 @@
 ---
 // /markets/calendar: next catalysts, the full upcoming list (earnings for
-// covered names, US data releases, central bank decisions), TradingView's
-// economic calendar, and links to the explainer pages.
-// Rendered per request so past events drop off and countdowns are exact.
+// covered names, US data releases, central bank decisions), the past 30
+// days with links to each official release, TradingView's economic
+// calendar, and links to the explainer pages.
+// Rendered per request, so events move from "upcoming" to "past" and then
+// drop off on their own; nobody edits the list.
 export const prerender = false;
 
 import { env } from 'cloudflare:workers';
@@ -11,7 +13,8 @@ import PageHeader from '../../components/PageHeader.astro';
 import CatalystStrip from '../../components/markets/CatalystStrip.astro';
 import TradingViewWidget from '../../components/markets/TradingViewWidget.astro';
 import { readSnapshot } from '../../lib/markets/store';
-import { upcomingCatalysts, type Catalyst } from '../../lib/markets/catalysts';
+import { upcomingCatalysts, recentCatalysts, type Catalyst } from '../../lib/markets/catalysts';
+import { PAST_EVENT_DAYS } from '../../lib/markets/series';
 import { EXPLAINERS, EXPLAINER_BY_KIND } from '../../lib/markets/explainers';
 import { ECONOMIC_CALENDAR } from '../../lib/markets/widgets';
 import { todayIso, fmtDay, relativeDays } from '../../lib/markets/time';
@@ -20,6 +23,7 @@ const snapshot = await readSnapshot((env as unknown as Env).MARKET_DATA);
 const now = new Date();
 const today = todayIso(now);
 const catalysts = await upcomingCatalysts(snapshot, { now, days: 90 });
+const past = await recentCatalysts(snapshot, { now });
 
 // Group by month for the full list.
 const byMonth = new Map<string, Catalyst[]>();
@@ -36,6 +40,7 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
   <PageHeader eyebrow="Markets" title="Calendar" standfirst="What's coming up: earnings for the companies we cover, major US data releases, and Fed and Bank of Canada decisions." />
 
   <div class="mt-8"><CatalystStrip catalysts={catalysts} now={now} /></div>
+  {past.length > 0 && <p class="mt-2 text-right text-sm"><a href="#past">Past {PAST_EVENT_DAYS} days, with results</a></p>}
 
   <section class="mt-12" aria-labelledby="next90">
     <h2 id="next90" class="border-b border-rule pb-2 text-2xl">Next 90 days</h2>
@@ -55,7 +60,12 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
                     <p class="text-ink">{ex ? <a href={`/markets/calendar/${ex.slug}`} class="text-ink">{c.label}</a> : c.label}</p>
                     <p class="text-xs text-ink-2">{[c.detail, kindLabel[c.kind]].filter(Boolean).join(' · ')}</p>
                   </div>
-                  <p class="col-start-2 text-xs text-ink-2 sm:col-start-auto sm:text-right">{relativeDays(today, c.date)}<span class="block">{sourceLabel[c.source]}</span></p>
+                  <p class="col-start-2 text-xs text-ink-2 sm:col-start-auto sm:text-right">
+                    {relativeDays(today, c.date)}
+                    {c.link
+                      ? <a href={c.link.href} target="_blank" rel="noopener" class="block font-medium">{c.link.label}<span class="sr-only"> for {c.label} (opens in a new tab)</span></a>
+                      : <span class="block">{sourceLabel[c.source]}</span>}
+                  </p>
                 </li>
               );
             })}
@@ -64,6 +74,36 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
       ))
     )}
     <p class="mt-3 text-xs text-ink-2">Earnings dates come from Finnhub for US-listed and cross-listed names, and from ERCM for Canadian-only names. Release dates come from FRED; central bank dates from the Fed's and the Bank of Canada's published schedules. Dates can move; check the company or agency before relying on one.</p>
+  </section>
+
+  <section id="past" class="mt-14 scroll-mt-6" aria-labelledby="past-h">
+    <h2 id="past-h" class="border-b border-rule pb-2 text-2xl">Past {PAST_EVENT_DAYS} days</h2>
+    {past.length === 0 ? (
+      <p class="mt-4 text-ink-2">No events in the past {PAST_EVENT_DAYS} days yet.</p>
+    ) : (
+      <ul class="mt-6 divide-y divide-rule border-y border-rule bg-surface">
+        {past.map((c) => {
+          const ex = EXPLAINER_BY_KIND[c.kind];
+          return (
+            <li class="grid grid-cols-[5.5rem_1fr] gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[6.5rem_1fr_auto]">
+              <p class="num text-sm"><time datetime={c.date}>{fmtDay(c.date, { weekday: 'short', month: 'short', day: 'numeric' })}</time></p>
+              <div>
+                <p class="text-ink">{ex ? <a href={`/markets/calendar/${ex.slug}`} class="text-ink">{c.label}</a> : c.label}</p>
+                <p class="text-xs text-ink-2">{[c.detail, kindLabel[c.kind]].filter(Boolean).join(' · ')}</p>
+                {c.result && <p class="num mt-0.5 text-xs text-ink">{c.result}</p>}
+              </div>
+              <p class="col-start-2 text-xs text-ink-2 sm:col-start-auto sm:text-right">
+                {relativeDays(today, c.date)}
+                {c.link
+                  ? <a href={c.link.href} target="_blank" rel="noopener" class="block font-medium">{c.link.label}<span class="sr-only"> for {c.label} (opens in a new tab)</span></a>
+                  : <span class="block">{sourceLabel[c.source]}</span>}
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+    )}
+    <p class="mt-3 text-xs text-ink-2">Events move here automatically once they have happened and drop off after {PAST_EVENT_DAYS} days. Earnings links go to each company's results page; reported and expected EPS come from Finnhub where it covers the company. Data release and rate decision links go to the agency or central bank.</p>
   </section>
 
   <section class="mt-14" aria-labelledby="explain-h">
