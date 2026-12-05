@@ -10,6 +10,10 @@ export default defineConfig({
   // is the canonical form. `file` output writes research.html rather than
   // research/index.html, which Cloudflare serves at /research directly.
   trailingSlash: 'never',
+  // Old URLs keep working (URLs are permanent).
+  redirects: {
+    '/research/coverage': { status: 301, destination: '/research#coverage' },
+  },
   build: { format: 'file' },
 
   // Every page is prerendered (static) by default. The adapter is here now

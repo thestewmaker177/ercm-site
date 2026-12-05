@@ -1,14 +1,14 @@
 # Club-wide settings, edited in the CMS under "Site settings".
 # Empty values are hidden on the site rather than shown as fake ones.
-contactEmail: ""
+contactEmail: ercm@ualberta.ca
 instagram: ""
 linkedin: ""
-aboutHeadline: A student publication of equity research and market tools.
+aboutHeadline: A student-led equity research and capital markets club.
 aboutBody: >-
   ERCM (Equity Research & Capital Markets) is a student group at the
   University of Alberta. We publish equity research anyone can read, build
-  market tools anyone can use, and run an analyst program open to students in
-  every faculty.
+  market tools anyone can use, and run an analyst program for students with some
+  finance or accounting experience.
 
 
   We are not a fund and we do not manage money. What we have to show is our

@@ -56,7 +56,7 @@ The CMS form enforces the same length limits as the site's schemas (it copies th
 
 ## Research section rules
 
-- **Coverage** (`/research/coverage`): add a name in the CMS under Coverage universe. Its status is automatic: *Initiating* until its first report is published, then *Active*. Tick *Coverage dropped* to mark it Dropped. Call, target and latest report always come from the newest real report on that ticker.
+- **Coverage** (the Coverage section of `/research`; the old `/research/coverage` URL redirects there): add a name in the CMS under Coverage. Its status is automatic: *Initiating* until its first report is published, then *Active*. Tick *Coverage dropped* to mark it Dropped. Call, target and latest report always come from the newest real report on that ticker.
 - **Placeholder content** (the *Example content* box) never counts: it is excluded from coverage and the track record.
 - **Closing a call**: when a call reaches its target or its horizon ends, open the report in the CMS and fill in *Call closed on* and *Price at close* (and optionally a closing note). Do this once and don't change it afterwards. The track record grades it automatically using the rules in `src/lib/track-record.ts`.
 - **Tables in reports**: in a markdown table, use `---:` under a column header to right-align numbers.
@@ -72,7 +72,7 @@ Nothing in Markets is maintained by hand. `/markets/status` shows every live ite
 | Regime quadrant | Computed from FRED monthly data | Recomputed on every page view from the stored data |
 | US release dates (CPI, jobs, GDP, PCE) | FRED release calendar | Scheduled job every 4 hours |
 | Earnings dates, US and cross-listed names | Finnhub (`FINNHUB_API_KEY`) | Scheduled job every 4 hours |
-| Earnings dates, Canadian-only names (TOU, ATD) | CMS: Coverage universe > *Next earnings date* | Dated entry; ignored once it passes |
+| Earnings dates, Canadian-only names (TOU, ATD) | CMS: Coverage > *Next earnings date* | Dated entry; ignored once it passes |
 | Fed and Bank of Canada decision dates | CMS: Market calendar (`src/data/market-calendar.yml`) | Dated entries; top up once a year |
 | Heatmaps, economic calendar | TradingView widgets | Live in the visitor's browser |
 
@@ -103,13 +103,22 @@ Everything about the program (cohort, dates, pods, curriculum, criteria, FAQ, al
 
 The program's **phase** (`tba`, `upcoming`, `open`, `review`, `decided`) comes from those dates and drives the Join button, the program page and the form (`src/lib/settings.ts`).
 
-**Applications** are stored in Cloudflare D1 (binding `APPLICATIONS`, created automatically on deploy; tables created on first use). Resumes are PDFs up to 1.5 MB, stored in the same database.
+**Applications** are stored in Cloudflare D1 (binding `APPLICATIONS`, created automatically on deploy; tables created on first use). Answers are one JSON record per application, so questions can change without a database change; the questions themselves live in `src/lib/applications/validate.ts`. The resume and cover letter are PDFs up to 1.5 MB each, stored in the same database, one row per file. Coverage groups (which applicants rank) are edited in the CMS under the Analyst Program settings.
+
+**Confirmation email** (sent to each applicant after they apply, through Resend's free plan: 100 a day, 3,000 a month):
+1. Create a free account at resend.com and add the domain `ercm.ca` (Domains > Add domain).
+2. Resend shows DNS records (SPF, DKIM). Add each one in Cloudflare under ercm.ca > DNS > Records, exactly as shown, with the proxy off (grey cloud). If Resend offers to set them up in Cloudflare automatically, that works too. Wait until Resend shows the domain as Verified.
+3. In Resend, create an API key with "Sending access" only.
+4. In Cloudflare: Workers & Pages > ercm-site > Settings > Variables and Secrets > Add, type **Secret**, name `RESEND_API_KEY`, value the key. (Runtime variables, not Build.)
+5. Optional: a variable `CONFIRMATION_FROM` to change the sender (default `ERCM Applications <applications@ercm.ca>`). Replies go to the contact email in Site settings.
+
+Until step 4 is done, applications still work: applicants see their reference on screen and reviewers see "Not sent (email not set up)". A failed send never loses an application; its status shows on the reviewer page.
 
 - The form at `/program/apply` works without JavaScript. The server checks the dates, the origin, a hidden spam field, a rate limit (5 per hour per connection) and every field (`src/lib/applications/validate.ts`).
 - Applying again with the same email before the deadline replaces the earlier application.
 - Applications are deleted automatically `retentionDays` after the decision date, by the 4-hourly job.
 
-**Reviewing**: go to `/admin/applications` and sign in with GitHub. Only usernames in `applicationReviewers` in `site.config.mjs` get in; reviewers need a free GitHub account but no access to this repo. You can list, read, download resumes, export CSV, and delete (for example on request). Sessions last 8 hours and are signed with a key derived from `GITHUB_CLIENT_SECRET`.
+**Reviewing**: go to `/admin/applications` and sign in with GitHub. Only usernames in `applicationReviewers` in `site.config.mjs` get in; reviewers need a free GitHub account but no access to this repo. You can list, read, download resumes and cover letters, export CSV, see whether each confirmation email was sent, and delete (for example on request). Sessions last 8 hours and are signed with a key derived from `GITHUB_CLIENT_SECRET`.
 
 **Date-driven rebuilds**: pre-built pages (like the Join button in the header) bake in the program phase. `/build-state.json` records the phase at build time; the hourly job compares it with the phase now and, if they differ, calls the Cloudflare Deploy Hook in `DEPLOY_HOOK_URL` (at most once every 2 hours). Setup: Workers & Pages > `ercm-site` > Settings > Builds > Deploy Hooks > create one for `main`, then add its URL as a runtime **Secret** named `DEPLOY_HOOK_URL`. To make something else date-driven, add it to `dateState()` in `src/lib/rebuild.ts`.
 

@@ -8,7 +8,7 @@ const alumni = (await getCollection('team', ({ data }) => data.status === 'Alumn
   .sort((a, b) => b.data.term.localeCompare(a.data.term) || a.data.name.localeCompare(b.data.name));
 ---
 <BaseLayout title="Outcomes" description="Where ERCM members went: role held here, next to role held now.">
-  <PageHeader eyebrow="About" title="Outcomes" standfirst="Where our members went: the role they held at ERCM, next to the role they hold now." />
+  <PageHeader eyebrow="Our Team" title="Outcomes" standfirst="Where our members went: the role they held at ERCM, next to the role they hold now." />
   {alumni.length === 0 ? (
     <div class="mt-10 border-y border-rule py-10">
       <p class="font-serif text-2xl">Our first members are still here.</p>

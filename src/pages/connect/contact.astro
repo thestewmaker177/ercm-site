@@ -3,6 +3,7 @@
 // filled in is left out rather than shown as a fake value.
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHeader from '../../components/PageHeader.astro';
+import SponsorPanel from '../../components/connect/SponsorPanel.astro';
 import { SITE_SETTINGS as s } from '../../lib/settings';
 const links = [
   ['Instagram', s.instagram],
@@ -10,7 +11,7 @@ const links = [
 ].filter(([, u]) => u) as [string, string][];
 ---
 <BaseLayout title="Contact" description="Get in touch with ERCM.">
-  <PageHeader eyebrow="Connect" title="Contact" standfirst="Questions about our research, the Analyst Program, or working with us." />
+  <PageHeader eyebrow="Connect" title="Contact" standfirst="Questions about our research, the Analyst Program, or sponsoring the club." />
   <div class="mt-10 grid gap-6 sm:grid-cols-2">
     <div class="tile p-6">
       <p class="label">Email</p>
@@ -25,5 +26,6 @@ const links = [
         : <p class="mt-2 text-ink-2">Social links coming soon.</p>}
     </div>
   </div>
+  <div class="mt-10"><SponsorPanel /></div>
   <p class="mt-10 max-w-[60ch] text-ink-2">Interested in the Analyst Program? Everything is on the <a href="/program">program page</a>, including dates.</p>
 </BaseLayout>

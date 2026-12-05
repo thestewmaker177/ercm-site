@@ -1,12 +1,38 @@
 // GET /admin/applications/export.csv?cohort=...: all applications in a
-// cohort as CSV (no resumes), for scoring in a spreadsheet. Reviewers only.
+// cohort as CSV (no files), for scoring in a spreadsheet. Reviewers only.
 import type { APIRoute } from 'astro';
 import { reviewer, PRIVATE_HEADERS } from '../../../lib/server/review';
-import { listApplications } from '../../../lib/applications/store';
+import { listApplications, answersOf, type ApplicationRow } from '../../../lib/applications/store';
+import type { Answers } from '../../../lib/applications/validate';
 
 export const prerender = false;
 
-const COLS = ['id', 'full_name', 'email', 'faculty', 'year', 'why', 'pitch', 'experience', 'linkedin', 'resume_name', 'submitted_at', 'updated_at'] as const;
+const COLS: [string, (a: ApplicationRow, x: Answers) => unknown][] = [
+  ['reference', (a) => a.id],
+  ['full_name', (a) => a.full_name],
+  ['email', (a) => a.email],
+  ['faculty', (_, x) => x.faculty],
+  ['major', (_, x) => x.major],
+  ['minor', (_, x) => x.minor],
+  ['current_year', (_, x) => x.year],
+  ['expected_graduation', (_, x) => x.graduation],
+  ['ercm_position', (_, x) => x.position],
+  ['group_choice_1', (_, x) => x.groupRanking[0]],
+  ['group_choice_2', (_, x) => x.groupRanking[1]],
+  ['group_choice_3', (_, x) => x.groupRanking[2]],
+  ['modelling_research_experience_1_5', (_, x) => x.modellingExperience],
+  ['capital_markets_experience_1_5', (_, x) => x.marketsExperience],
+  ['hours_per_week', (_, x) => x.hours],
+  ['relevant_coursework', (_, x) => x.coursework],
+  ['company_pitch', (_, x) => x.pitch],
+  ['why_ercm', (_, x) => x.why],
+  ['market_outlook_12m', (_, x) => x.outlook],
+  ['anything_else', (_, x) => x.extra],
+  ['files', (a) => a.file_kinds],
+  ['confirmation_email', (a) => a.confirmation],
+  ['submitted_at', (a) => a.submitted_at],
+  ['updated_at', (a) => a.updated_at],
+];
 
 // Quote every cell; neutralise spreadsheet formulas (cells starting =, +, -, @).
 const cell = (v: unknown) => {
@@ -20,7 +46,10 @@ export const GET: APIRoute = async (ctx) => {
   if (!r) return ctx.redirect('/oauth/admin', 302);
   const cohort = ctx.url.searchParams.get('cohort') ?? '';
   const rows = await listApplications(r.db, cohort);
-  const csv = [COLS.join(','), ...rows.map((a) => COLS.map((c) => cell(a[c])).join(','))].join('\r\n');
+  const csv = [
+    COLS.map(([h]) => h).join(','),
+    ...rows.map((a) => { const x = answersOf(a); return COLS.map(([, f]) => cell(f(a, x))).join(','); }),
+  ].join('\r\n');
   const file = `ercm-applications-${cohort.replace(/[^\w-]+/g, '-').toLowerCase() || 'all'}.csv`;
   return new Response('﻿' + csv, {
     headers: { ...PRIVATE_HEADERS, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${file}"` },

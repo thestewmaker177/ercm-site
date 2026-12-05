@@ -32,9 +32,8 @@ export const SECTIONS: Section[] = [
     group: 'public',
     phase: 2,
     built: true, // src/pages/research/index.astro
-    intro: 'Equity research written by ERCM analysts, free to read. Search and filter every report we have published.',
+    intro: 'Equity research written by ERCM analysts, free to read: every published report, and every company we cover.',
     pages: [
-      { label: 'Coverage universe', href: '/research/coverage', phase: 2, built: true, blurb: 'Every name we cover, in one table.' },
       { label: 'Track record', href: '/research/track-record', phase: 2, built: true, blurb: 'How each published call has played out, with a small-sample caveat.' },
     ],
   },
@@ -69,20 +68,20 @@ export const SECTIONS: Section[] = [
     group: 'club',
     phase: 4,
     built: true,
-    intro: 'Open to students in every faculty. The endpoint is a published report under your own name.',
+    intro: 'For students with some finance or accounting experience. Every analyst completes a full report; the top reports are published here.',
     pages: [
       { label: 'Apply', href: '/program/apply', phase: 4, built: true, blurb: 'Application form with open, close and decision dates.' },
     ],
   },
   {
-    label: 'About',
-    href: '/about',
+    label: 'Our Team',
+    href: '/about', // URL kept from launch; the section was renamed from "About"
     group: 'club',
     phase: 4,
     built: true,
     intro: 'Who ERCM is and where our people go.',
     pages: [
-      { label: 'Team', href: '/about/team', phase: 4, built: true, blurb: 'Directors and analysts.' },
+      { label: 'People', href: '/about/team', phase: 4, built: true, blurb: 'Directors and analysts.' },
       { label: 'Outcomes', href: '/about/outcomes', phase: 4, built: true, blurb: 'Role held here, next to role held now.' },
     ],
   },
@@ -92,10 +91,10 @@ export const SECTIONS: Section[] = [
     group: 'club',
     phase: 4,
     built: true,
-    intro: 'Events, partners and how to reach us.',
+    intro: 'Events, partners and sponsorship, and how to reach us.',
     pages: [
       { label: 'Events', href: '/connect/events', phase: 4, built: true, blurb: 'Upcoming and past events.' },
-      { label: 'Partners', href: '/connect/partners', phase: 4, built: true, blurb: 'Organisations we work with.' },
+      { label: 'Partners', href: '/connect/partners', phase: 4, built: true, blurb: 'Organisations we work with, and how to sponsor ERCM.' },
       { label: 'Contact', href: '/connect/contact', phase: 4, built: true, blurb: 'Get in touch.' },
     ],
   },

@@ -8,73 +8,121 @@ import { createSession, readSession, actionToken } from '../src/lib/server/sessi
 import { programPhase, purgeAfter, isAllowedEmail } from '../src/lib/settings';
 
 const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37, 0x0a]); // "%PDF-1.7\n"
+const GROUPS = ['TMT & Industrials', 'Financials, Healthcare & Consumer', 'Energy & Infrastructure'];
+const NOW = new Date('2026-12-05T12:00:00Z');
+const pdf = (name: string) => new File([PDF], name, { type: 'application/pdf' });
 
 function form(overrides: Record<string, string | File | null> = {}) {
   const base: Record<string, string | File | null> = {
-    fullName: 'Test Applicant', email: 'test@ualberta.ca', faculty: 'Science', year: '2nd year',
-    why: 'Because I like reading annual reports.', pitch: 'Example Co., because its margins puzzle me.',
-    experience: '', linkedin: '', commitment: 'yes', consent: 'yes', website: '',
-    resume: new File([PDF], 'cv.pdf', { type: 'application/pdf' }),
+    email: 'test@ualberta.ca', fullName: 'Test Applicant', faculty: 'Business', major: 'Finance', minor: '',
+    year: '2nd year', gradMonth: 'April', gradYear: '2028', position: '',
+    rank1: GROUPS[2], rank2: GROUPS[0], rank3: GROUPS[1],
+    modellingExperience: '3', marketsExperience: '2', hours: '6',
+    coursework: 'FIN 301, ACCTG 311', pitch: 'Example Co. is a hold because its margins puzzle me.',
+    why: 'Because I like reading annual reports.', outlook: 'Range-bound, with rates doing the work.', extra: '',
+    consent: 'yes', website: '',
+    resume: pdf('cv.pdf'), coverLetter: pdf('letter.pdf'),
   };
   const f = new FormData();
   for (const [k, v] of Object.entries({ ...base, ...overrides })) if (v !== null) f.append(k, v as any);
   return f;
 }
-const opts = { allowedDomains: ['ualberta.ca'], requireResume: true };
+const opts = { allowedDomains: ['ualberta.ca'], groups: GROUPS, now: NOW };
 
 describe('validateApplication', () => {
-  it('accepts a complete application', async () => {
+  it('accepts a complete application and shapes the answers', async () => {
     const r = await validateApplication(form(), opts);
     expect(r.ok).toBe(true);
-    if (r.ok) { expect(r.value.resume?.bytes.length).toBe(PDF.length); expect(r.value.experience).toBeUndefined(); }
+    if (!r.ok) return;
+    expect(r.value.answers).toMatchObject({
+      graduation: 'April 2028', groupRanking: [GROUPS[2], GROUPS[0], GROUPS[1]],
+      modellingExperience: 3, marketsExperience: 2, hours: 6,
+    });
+    expect(r.value.answers.minor).toBeUndefined();
+    expect(r.value.answers.extra).toBeUndefined();
+    expect(Object.keys(r.value.files).sort()).toEqual(['coverLetter', 'resume']);
   });
 
-  it('rejects non-university email domains, including look-alikes', async () => {
-    for (const email of ['a@gmail.com', 'a@ualberta.ca.evil.com', 'a@notualberta.ca']) {
-      const r = await validateApplication(form({ email }), opts);
-      expect(r.ok, email).toBe(false);
-      if (!r.ok) expect(r.errors.email).toMatch(/ualberta\.ca/);
-    }
+  it('requires a university email', async () => {
+    const r = await validateApplication(form({ email: 'me@gmail.com' }), opts);
+    expect(!r.ok && r.errors.email).toMatch(/@ualberta\.ca/);
   });
 
-  it('accepts subject-case emails and normalises them', async () => {
-    const r = await validateApplication(form({ email: 'Test@UAlberta.ca' }), opts);
-    expect(r.ok && r.value.email).toBe('test@ualberta.ca');
+  it('requires both files, as real PDFs under the size limit', async () => {
+    const noCover = await validateApplication(form({ coverLetter: null }), opts);
+    expect(!noCover.ok && noCover.errors.coverLetter).toMatch(/cover letter/i);
+    const fake = await validateApplication(form({ resume: new File(['PK\x03\x04 not a pdf'], 'cv.pdf', { type: 'application/pdf' }) }), opts);
+    expect(!fake.ok && fake.errors.resume).toMatch(/PDF/);
+    const big = new Uint8Array(LIMITS.fileBytes + 1); big.set(PDF);
+    const tooBig = await validateApplication(form({ resume: new File([big], 'cv.pdf') }), opts);
+    expect(!tooBig.ok && tooBig.errors.resume).toMatch(/1\.5 MB/);
   });
 
-  it('rejects files that are not PDFs even if named .pdf', async () => {
-    const r = await validateApplication(form({ resume: new File([new Uint8Array([0x4d, 0x5a, 0, 0, 0])], 'cv.pdf') }), opts);
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors.resume).toMatch(/PDF/);
+  it('needs every coverage group ranked exactly once', async () => {
+    const dup = await validateApplication(form({ rank2: GROUPS[2] }), opts);
+    expect(!dup.ok && dup.errors.rank).toMatch(/once/);
+    const missing = await validateApplication(form({ rank3: '' }), opts);
+    expect(!missing.ok && missing.errors.rank).toMatch(/every/);
+    const unknown = await validateApplication(form({ rank1: 'Crypto' }), opts);
+    expect(!unknown.ok && unknown.errors.rank).toBeTruthy();
   });
 
-  it('rejects oversized resumes and over-long answers', async () => {
-    const big = new Uint8Array(LIMITS.resumeBytes + 1); big.set(PDF);
-    const r = await validateApplication(form({ resume: new File([big], 'cv.pdf'), why: 'x'.repeat(LIMITS.why + 1) }), opts);
-    expect(r.ok).toBe(false);
-    if (!r.ok) { expect(r.errors.resume).toBeDefined(); expect(r.errors.why).toMatch(/2500/); }
+  it('keeps the scales and hours in range', async () => {
+    const r = await validateApplication(form({ modellingExperience: '6', marketsExperience: '', hours: '40' }), opts);
+    expect(!r.ok && Object.keys(r.errors).sort()).toEqual(['hours', 'marketsExperience', 'modellingExperience']);
   });
 
-  it('requires consent, commitment and a resume', async () => {
-    const r = await validateApplication(form({ consent: null, commitment: null, resume: null }), opts);
-    expect(r.ok).toBe(false);
-    if (!r.ok) { expect(r.errors.consent).toBeDefined(); expect(r.errors.commitment).toBeDefined(); expect(r.errors.resume).toBeDefined(); }
+  it('checks graduation month and year', async () => {
+    const r = await validateApplication(form({ gradMonth: 'Smarch', gradYear: '2019' }), opts);
+    expect(!r.ok && Object.keys(r.errors).sort()).toEqual(['gradMonth', 'gradYear']);
   });
 
-  it('rejects anything with the hidden honeypot filled in', async () => {
-    const r = await validateApplication(form({ website: 'http://spam.example' }), opts);
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors.form).toBeDefined();
+  it('requires the four main answers, not the last one', async () => {
+    const r = await validateApplication(form({ coursework: '', pitch: '', why: '', outlook: '' }), opts);
+    expect(!r.ok && Object.keys(r.errors).sort()).toEqual(['coursework', 'outlook', 'pitch', 'why']);
+    const long = await validateApplication(form({ why: 'x'.repeat(LIMITS.why + 1) }), opts);
+    expect(!long.ok && long.errors.why).toMatch(/under/);
   });
 
-  it('only accepts real LinkedIn links', async () => {
-    expect((await validateApplication(form({ linkedin: 'javascript:alert(1)' }), opts)).ok).toBe(false);
-    expect((await validateApplication(form({ linkedin: 'https://www.linkedin.com/in/someone' }), opts)).ok).toBe(true);
+  it('rejects the honeypot and a missing consent', async () => {
+    const bot = await validateApplication(form({ website: 'spam.example' }), opts);
+    expect(!bot.ok && bot.errors.form).toBeTruthy();
+    const noConsent = await validateApplication(form({ consent: null }), opts);
+    expect(!noConsent.ok && noConsent.errors.consent).toBeTruthy();
   });
 
-  it('returns the typed values so the form can be refilled after an error', async () => {
+  it('returns typed values so the form can re-render', async () => {
     const r = await validateApplication(form({ year: 'nonsense' }), opts);
     expect(!r.ok && r.values.fullName).toBe('Test Applicant');
+    expect(!r.ok && r.values.rank1).toBe(GROUPS[2]);
+  });
+});
+
+describe('confirmation email', () => {
+  const c = { to: 'test@ualberta.ca', name: 'Test Applicant', reference: 'ABC123XYZ', cohort: 'Winter 2027', decisionsBy: 'Monday, January 4, 2027', updated: false, replyTo: 'ercm@ualberta.ca', siteUrl: 'https://ercm.ca' };
+  it('is off until the key is set', async () => {
+    const { sendConfirmation } = await import('../src/lib/applications/email');
+    let called = false;
+    const status = await sendConfirmation({}, c, (async () => { called = true; return new Response('{}'); }) as any);
+    expect(status).toBe('not configured');
+    expect(called).toBe(false);
+  });
+  it('sends through Resend with a reply-to and records the result', async () => {
+    const { sendConfirmation } = await import('../src/lib/applications/email');
+    let body: any, headers: any;
+    const ok = await sendConfirmation({ apiKey: 're_test' }, c, (async (_u: string, init: RequestInit) => { body = JSON.parse(String(init.body)); headers = init.headers; return new Response('{"id":"1"}'); }) as any);
+    expect(ok).toBe('sent');
+    expect(body).toMatchObject({ to: ['test@ualberta.ca'], reply_to: 'ercm@ualberta.ca', from: 'ERCM Applications <applications@ercm.ca>' });
+    expect(body.text).toContain('ABC123XYZ');
+    expect(headers.Authorization).toBe('Bearer re_test');
+    const failed = await sendConfirmation({ apiKey: 're_test' }, c, (async () => new Response('{"message":"domain not verified"}', { status: 403 })) as any);
+    expect(failed).toBe('failed: HTTP 403 domain not verified');
+  });
+  it('escapes names in the HTML version', async () => {
+    const { confirmationMessage } = await import('../src/lib/applications/email');
+    const m = confirmationMessage({ ...c, name: '<b>Eve</b> Example' });
+    expect(m.html).not.toContain('<b>Eve</b>');
+    expect(m.subject).toContain('ABC123XYZ');
   });
 });
 
@@ -83,7 +131,7 @@ describe('programPhase', () => {
     cohort: 'Test', placeholder: false,
     opens: new Date('2027-01-05T15:00:00Z'), closes: new Date('2027-01-20T06:00:00Z'),
     decisionsBy: new Date('2027-01-25T00:00:00Z'), programStart: new Date('2027-02-01'), programEnd: new Date('2027-04-01'),
-    hoursPerWeek: '4', intro: 'x', podSize: 'x', pods: 'x', curriculum: [], criteria: [], faq: [],
+    hoursPerWeek: '4', intro: 'x', coverageGroups: ['a', 'b'], groupSize: 'x', groupsIntro: 'x', curriculum: [], criteria: [], faq: [],
     allowedEmailDomains: ['ualberta.ca'], retentionDays: 180,
   } as any;
   it('walks through each phase', () => {

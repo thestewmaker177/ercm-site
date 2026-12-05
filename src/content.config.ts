@@ -77,7 +77,7 @@ export const teamSchema = z.object({
   ...flags,
 });
 
-// ── Coverage entry ── /research/coverage ─────────────────────
+// ── Coverage entry ── /research#coverage ─────────────────────
 // Call, target, latest report AND status (Initiating / Active) are NOT
 // stored here: they are derived from published reports on the same
 // ticker, so nobody has to remember to update them. The only manual

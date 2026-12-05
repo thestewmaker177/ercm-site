@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────
 // SINGLE-FILE SETTINGS edited in the CMS:
-//   src/data/program.yml   Analyst Program: dates, pods, curriculum...
+//   src/data/program.yml   Analyst Program: dates, coverage groups, curriculum...
 //   src/data/site.yml      contact details, socials, About text
 // Parsed and validated here at build time (and bundled for the server).
 // A bad edit fails the build; the live site keeps the last good version.
@@ -25,14 +25,18 @@ export const programSchema = z.object({
   programEnd: z.coerce.date(),
   hoursPerWeek: z.string().min(1),
   intro: z.string().min(1),
-  podSize: z.string().min(1),
-  pods: z.string().min(1),
+  recruitingNote: text,
+  // Coverage groups, in the order shown on the site. Applicants rank them.
+  coverageGroups: z.array(z.string().min(2).max(60)).min(2).max(6),
+  groupSize: z.string().min(1),
+  groupsIntro: z.string().min(1),
   curriculum: z.array(z.object({ when: z.string().min(1), title: z.string().min(1), description: z.string().min(1) })).default([]),
   criteria: z.array(z.string().min(1)).default([]),
   faq: z.array(z.object({ question: z.string().min(1), answer: z.string().min(1) })).default([]),
   allowedEmailDomains: z.array(z.string().min(3)).default(['ualberta.ca']),
   retentionDays: z.number().int().min(30).max(730).default(180),
-}).refine((p) => p.opens < p.closes, { message: 'Applications must open before they close.', path: ['closes'] });
+}).refine((p) => p.opens < p.closes, { message: 'Applications must open before they close.', path: ['closes'] })
+  .refine((p) => new Set(p.coverageGroups).size === p.coverageGroups.length, { message: 'Each coverage group needs a different name.', path: ['coverageGroups'] });
 
 // A TradingView symbol: EXCHANGE:SYMBOL, e.g. TSX:CNQ, NASDAQ:NVDA, NYSE:BRK.B
 export const TV_SYMBOL_RE = /^[A-Z_]+:[A-Z0-9._!]+$/;

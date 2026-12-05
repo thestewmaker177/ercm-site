@@ -5,7 +5,8 @@ export const prerender = false;
 import ReviewLayout from '../../../layouts/ReviewLayout.astro';
 import { reviewer, setPrivate } from '../../../lib/server/review';
 import { actionToken } from '../../../lib/server/session';
-import { getApplication, deleteApplication } from '../../../lib/applications/store';
+import { getApplication, deleteApplication, answersOf, listFiles } from '../../../lib/applications/store';
+import { ESSAYS, FILES, SCALE } from '../../../lib/applications/validate';
 import { fmtWhen } from '../../../lib/settings';
 
 const r = await reviewer(Astro);
@@ -26,36 +27,52 @@ if (Astro.request.method === 'POST') {
 
 const a = await getApplication(r.db, id);
 if (!a) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
-const fields: [string, string | null][] = [
-  ['Why they want to join', a.why],
-  ['Company they would research', a.pitch],
-  ['Relevant experience', a.experience],
-];
+const x = answersOf(a);
+const files = await listFiles(r.db, id);
+const fileHref = (k: string) => `/admin/applications/${a.id}/${k === 'coverLetter' ? 'cover-letter' : 'resume'}`;
+const scale = (n: number) => `${n} of 5 (${SCALE.find((s) => s.value === n)?.label ?? ''})`;
+const mail = a.confirmation === 'sent' ? 'Sent' : a.confirmation === 'not configured' ? 'Not sent (email not set up)' : a.confirmation ? `Not sent (${a.confirmation.replace(/^failed: /, '')})` : 'Pending';
 ---
 <ReviewLayout title={a.full_name} login={r.login}>
   <p class="pt-8 text-sm"><a href={`/admin/applications?cohort=${encodeURIComponent(a.cohort)}`}>← All {a.cohort} applications</a></p>
   <h1 class="mt-4 text-4xl">{a.full_name}</h1>
-  <dl class="mt-6 grid gap-x-10 gap-y-3 sm:grid-cols-3">
+  <dl class="mt-6 grid gap-x-10 gap-y-4 sm:grid-cols-3">
     <div><dt class="label">Email</dt><dd><a href={`mailto:${a.email}`}>{a.email}</a></dd></div>
-    <div><dt class="label">Faculty, year</dt><dd>{a.faculty}, {a.year}</dd></div>
-    <div><dt class="label">Reference</dt><dd class="num">{a.id}</dd></div>
-    <div><dt class="label">Resume</dt><dd>{a.resume_name ? <a href={`/admin/applications/${a.id}/resume`}>{a.resume_name}</a> : 'None'}</dd></div>
-    <div><dt class="label">LinkedIn</dt><dd>{a.linkedin ? <a href={a.linkedin} rel="noopener noreferrer" target="_blank">Profile</a> : 'Not given'}</dd></div>
+    <div><dt class="label">Faculty</dt><dd>{x.faculty}</dd></div>
+    <div><dt class="label">Major / minor</dt><dd>{x.major}{x.minor ? ` / ${x.minor}` : ''}</dd></div>
+    <div><dt class="label">Current year</dt><dd>{x.year}</dd></div>
+    <div><dt class="label">Expected graduation</dt><dd>{x.graduation}</dd></div>
+    <div><dt class="label">Position in ERCM</dt><dd>{x.position ?? <span class="text-ink-2">None given</span>}</dd></div>
+    <div><dt class="label">Modelling and research experience</dt><dd class="num">{scale(x.modellingExperience)}</dd></div>
+    <div><dt class="label">Capital markets experience</dt><dd class="num">{scale(x.marketsExperience)}</dd></div>
+    <div><dt class="label">Hours a week</dt><dd class="num">{x.hours}</dd></div>
+    <div>
+      <dt class="label">Coverage group ranking</dt>
+      <dd><ol class="list-decimal pl-5">{x.groupRanking.map((g) => <li>{g}</li>)}</ol></dd>
+    </div>
+    <div>
+      <dt class="label">Files</dt>
+      <dd>{files.length ? files.map((f) => <a href={fileHref(f.kind)} class="block">{FILES[f.kind] ?? f.kind} <span class="text-xs text-ink-2">({Math.round(f.size / 1024)} KB)</span></a>) : <span class="text-ink-2">None</span>}</dd>
+    </div>
+    <div>
+      <dt class="label">Reference · confirmation email</dt>
+      <dd><span class="num">{a.id}</span><span class="block text-sm text-ink-2">{mail}</span></dd>
+    </div>
     <div><dt class="label">Submitted</dt><dd class="text-sm">{fmtWhen(new Date(a.submitted_at))}{a.updated_at !== a.submitted_at && <span class="block text-ink-2">Updated {fmtWhen(new Date(a.updated_at))}</span>}</dd></div>
   </dl>
 
   <div class="mt-10 max-w-[70ch] space-y-8">
-    {fields.map(([label, body]) => (
+    {ESSAYS.map((q) => (
       <section>
-        <h2 class="text-2xl">{label}</h2>
-        {body ? <p class="mt-2 whitespace-pre-line">{body}</p> : <p class="mt-2 text-ink-2">Left blank.</p>}
+        <h2 class="text-2xl">{q.label}</h2>
+        {x[q.key] ? <p class="mt-2 whitespace-pre-line">{x[q.key]}</p> : <p class="mt-2 text-ink-2">Left blank.</p>}
       </section>
     ))}
   </div>
 
   <form method="post" class="mt-16 max-w-[70ch] border-t border-rule pt-6">
     <h2 class="text-xl text-neg">Delete this application</h2>
-    <p class="mt-1 text-sm text-ink-2">Removes the application and resume permanently, for example when the applicant asks. Otherwise it is deleted automatically on {a.purge_after}.</p>
+    <p class="mt-1 text-sm text-ink-2">Removes the application and both files permanently, for example when the applicant asks. Otherwise it is deleted automatically on {a.purge_after}.</p>
     <input type="hidden" name="token" value={token} />
     <label class="mt-3 flex gap-2 text-sm"><input type="checkbox" name="confirm" value="yes" required class="accent-ink" /> I understand this can't be undone.</label>
     <button class="mt-3 rounded-sm border border-neg px-4 py-2 text-sm text-neg hover:bg-neg hover:text-ground">Delete permanently</button>

@@ -2,21 +2,27 @@
 // /program/apply: the application form. Rendered on each request.
 //   GET   shows dates, and the form only while applications are open.
 //   POST  checks the window, origin, honeypot and rate limit, validates,
-//         stores in D1, then redirects (303) to a confirmation.
+//         stores in D1, sends the confirmation email (if configured),
+//         then redirects (303) to a confirmation.
 // Works fully without JavaScript; errors re-render next to each field.
+// The questions themselves live in src/lib/applications/validate.ts.
 export const prerender = false;
 
 import { env } from 'cloudflare:workers';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import KeyDates from '../../components/program/KeyDates.astro';
 import FieldError from '../../components/program/FieldError.astro';
-import { PROGRAM as p, programPhase, purgeAfter } from '../../lib/settings';
-import { validateApplication, LIMITS, YEARS, type Errors } from '../../lib/applications/validate';
-import { saveApplication, allowSubmission, hashIp } from '../../lib/applications/store';
+import { PROGRAM as p, SITE_SETTINGS as site, programPhase, purgeAfter, fmtDateOnly } from '../../lib/settings';
+import { validateApplication, LIMITS, YEARS, MONTHS, SCALE, HOURS, ESSAYS, FILES, gradYears, type Errors, type FileKind } from '../../lib/applications/validate';
+import { saveApplication, allowSubmission, hashIp, setConfirmation } from '../../lib/applications/store';
+import { sendConfirmation } from '../../lib/applications/email';
+import { SITE } from '../../../site.config.mjs';
 
-const e = env as unknown as Env & { GITHUB_CLIENT_SECRET?: string };
+const e = env as unknown as Env & { GITHUB_CLIENT_SECRET?: string; RESEND_API_KEY?: string; CONFIRMATION_FROM?: string };
 const db = e.APPLICATIONS;
-const phase = programPhase(p, new Date());
+const now = new Date();
+const phase = programPhase(p, now);
+const groups = p.coverageGroups;
 
 let errors: Errors = {};
 let values: Record<string, string> = {};
@@ -31,7 +37,7 @@ if (Astro.request.method === 'POST') {
     errors.form = 'Applications cannot be saved right now. Please try again later.';
   } else {
     const form = await Astro.request.formData();
-    const result = await validateApplication(form, { allowedDomains: p.allowedEmailDomains, requireResume: true });
+    const result = await validateApplication(form, { allowedDomains: p.allowedEmailDomains, groups, now });
     if (!result.ok) {
       errors = result.errors;
       values = result.values;
@@ -40,10 +46,19 @@ if (Astro.request.method === 'POST') {
       const allowed = await allowSubmission(db, await hashIp(ip, e.GITHUB_CLIENT_SECRET ?? 'ercm'));
       if (!allowed) {
         errors.form = 'Too many submissions from this connection. Please wait an hour and try again.';
-        values = form ? Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === 'string')) as Record<string, string> : {};
+        values = Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === 'string')) as Record<string, string>;
       } else {
-        const { id, replaced } = await saveApplication(db, p.cohort, result.value, purgeAfter(p));
-        return Astro.redirect(`/program/apply?ref=${id}${replaced ? '&updated=1' : ''}`, 303);
+        const a = result.value;
+        const { id, replaced } = await saveApplication(db, p.cohort, a, purgeAfter(p));
+        const status = await sendConfirmation(
+          { apiKey: e.RESEND_API_KEY, from: e.CONFIRMATION_FROM },
+          { to: a.email, name: a.fullName, reference: id, cohort: p.cohort, decisionsBy: fmtDateOnly(p.decisionsBy), updated: replaced, replyTo: site.contactEmail, siteUrl: SITE.url },
+        );
+        await setConfirmation(db, id, status).catch(() => {});
+        const q = new URLSearchParams({ ref: id });
+        if (replaced) q.set('updated', '1');
+        if (status === 'sent') q.set('mail', '1');
+        return Astro.redirect(`/program/apply?${q}`, 303);
       }
     }
   }
@@ -52,27 +67,36 @@ if (Astro.request.method === 'POST') {
 
 const ref = Astro.url.searchParams.get('ref');
 const updated = Astro.url.searchParams.get('updated') === '1';
+const mailed = Astro.url.searchParams.get('mail') === '1';
 const errorList = Object.entries(errors).filter(([k]) => k !== 'form');
+const retry = Object.keys(values).length > 0; // re-rendered after an error: files must be attached again
 
 Astro.response.headers.set('Cache-Control', 'no-store');
 
 // Field helpers
 const fieldCls = (k: string) => `mt-1.5 w-full rounded-sm border bg-surface px-3 py-2 text-ink ${errors[k as keyof Errors] ? 'border-neg' : 'border-rule focus:border-ink'}`;
 const described = (k: keyof Errors, hint?: string) => [errors[k] ? `${k}-err` : '', hint ?? ''].filter(Boolean).join(' ') || undefined;
+const ordinal = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'];
+const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.hours) : HOURS.start;
 ---
-<BaseLayout title="Apply: Analyst Program" description={`Apply to the ERCM Analyst Program, ${p.cohort}. Open to students in every faculty.`}>
+<BaseLayout title="Apply: Analyst Program" description={`Apply to the ERCM Analyst Program, ${p.cohort}.`}>
   <header class="border-b border-rule pb-8 pt-10 sm:pt-16">
     <p class="label mb-3"><a href="/program" class="text-ink-2 no-underline hover:text-ink">Analyst Program</a> / Apply</p>
     <h1 class="text-4xl sm:text-5xl">Apply for {p.cohort}</h1>
-    <p class="mt-4 max-w-[60ch] text-lg text-ink-2">Open to University of Alberta students in every faculty. No finance experience needed.</p>
+    <p class="mt-4 max-w-[60ch] text-lg text-ink-2">Open to University of Alberta students with some finance or accounting experience.</p>
+    {p.recruitingNote && <p class="mt-2 max-w-[60ch] text-ink-2">{p.recruitingNote}</p>}
   </header>
 
   {ref ? (
     <section class="mt-10 max-w-[60ch] border-l-2 border-pos bg-surface p-6" aria-live="polite">
       <p class="label text-pos">{updated ? 'Application updated' : 'Application received'}</p>
       <p class="mt-2 font-serif text-2xl">Thank you. Your reference is <span class="num">{ref}</span>.</p>
-      <p class="mt-3 text-ink-2">Keep this reference. We don't send a confirmation email. {updated ? 'Your new answers replaced your earlier application.' : 'If you need to change something before the deadline, submit again with the same email: the new application replaces this one.'}</p>
-      <p class="mt-3 text-ink-2">We'll reply to your university email by the decision date below.</p>
+      <p class="mt-3 text-ink-2">
+        {mailed
+          ? 'We emailed a confirmation with this reference to your university address. If it is not in your inbox within a few minutes, check your junk folder.'
+          : 'Please keep this reference: we could not send a confirmation email this time, but your application is saved.'}
+      </p>
+      <p class="mt-3 text-ink-2">{updated ? 'Your new answers replaced your earlier application.' : 'If you need to change something before the deadline, submit again with the same email: the new application replaces this one.'} We'll reply by the decision date below.</p>
     </section>
   ) : null}
 
@@ -96,7 +120,7 @@ const described = (k: keyof Errors, hint?: string) => [errors[k] ? `${k}-err` : 
           <h2 id="err-h" class="font-serif text-xl text-neg">{errors.form ?? 'Please fix the following'}</h2>
           {errorList.length > 0 && (
             <ul class="mt-2 list-disc space-y-1 pl-5 text-sm">
-              {errorList.map(([k, msg]) => <li><a href={`#${k}`} class="text-neg">{msg}</a></li>)}
+              {errorList.map(([k, msg]) => <li><a href={`#${k === 'rank' ? 'rank1' : k}`} class="text-neg">{msg}</a></li>)}
             </ul>
           )}
         </div>
@@ -108,26 +132,48 @@ const described = (k: keyof Errors, hint?: string) => [errors[k] ? `${k}-err` : 
       </div>
 
       <fieldset class="space-y-6">
+        <legend class="font-serif text-2xl">Resume and cover letter</legend>
+        <p class="text-sm text-ink-2">Please attach both, as PDFs under 1.5 MB each.{retry && <strong class="font-medium text-ink"> Please attach them again: files cannot be kept between attempts.</strong>}</p>
+        {(Object.keys(FILES) as FileKind[]).map((k) => (
+          <div>
+            <label for={k} class="font-medium">{FILES[k]}</label>
+            <input id={k} name={k} type="file" accept="application/pdf,.pdf" required class="mt-1.5 block w-full text-sm file:mr-4 file:rounded-sm file:border file:border-ink/30 file:bg-surface file:px-3 file:py-2 file:text-ink" aria-invalid={!!errors[k]} aria-describedby={described(k)} />
+            <FieldError name={k} msg={errors[k]} />
+          </div>
+        ))}
+      </fieldset>
+
+      <fieldset class="mt-12 space-y-6">
         <legend class="font-serif text-2xl">About you</legend>
         <div>
-          <label for="fullName" class="font-medium">Full name</label>
-          <input id="fullName" name="fullName" type="text" required maxlength={LIMITS.fullName} autocomplete="name" value={values.fullName} class={fieldCls('fullName')} aria-invalid={!!errors.fullName} aria-describedby={described('fullName')} />
-          <FieldError name="fullName" msg={errors.fullName} />
-        </div>
-        <div>
-          <label for="email" class="font-medium">University email</label>
-          <p id="email-hint" class="text-sm text-ink-2">Must end in {p.allowedEmailDomains.map((d) => `@${d}`).join(' or ')}. We reply here.</p>
+          <label for="email" class="font-medium">University of Alberta email</label>
+          <p id="email-hint" class="text-sm text-ink-2">Must end in {p.allowedEmailDomains.map((d) => `@${d}`).join(' or ')}. Your confirmation and our reply go here.</p>
           <input id="email" name="email" type="email" required autocomplete="email" value={values.email} class={fieldCls('email')} aria-invalid={!!errors.email} aria-describedby={described('email', 'email-hint')} />
           <FieldError name="email" msg={errors.email} />
         </div>
+        <div>
+          <label for="fullName" class="font-medium">Full name</label>
+          <input id="fullName" name="fullName" type="text" required maxlength={LIMITS.short} autocomplete="name" value={values.fullName} class={fieldCls('fullName')} aria-invalid={!!errors.fullName} aria-describedby={described('fullName')} />
+          <FieldError name="fullName" msg={errors.fullName} />
+        </div>
         <div class="grid gap-6 sm:grid-cols-2">
           <div>
-            <label for="faculty" class="font-medium">Faculty or program</label>
-            <input id="faculty" name="faculty" type="text" required maxlength={LIMITS.faculty} placeholder="e.g. Science, Engineering, BCom" value={values.faculty} class={fieldCls('faculty')} aria-invalid={!!errors.faculty} aria-describedby={described('faculty')} />
+            <label for="faculty" class="font-medium">Faculty</label>
+            <input id="faculty" name="faculty" type="text" required maxlength={LIMITS.short} placeholder="e.g. Business, Science" value={values.faculty} class={fieldCls('faculty')} aria-invalid={!!errors.faculty} aria-describedby={described('faculty')} />
             <FieldError name="faculty" msg={errors.faculty} />
           </div>
           <div>
-            <label for="year" class="font-medium">Year of study</label>
+            <label for="major" class="font-medium">Major</label>
+            <input id="major" name="major" type="text" required maxlength={LIMITS.short} placeholder="e.g. Finance" value={values.major} class={fieldCls('major')} aria-invalid={!!errors.major} aria-describedby={described('major')} />
+            <FieldError name="major" msg={errors.major} />
+          </div>
+          <div>
+            <label for="minor" class="font-medium">Minor <span class="font-normal text-ink-2">(if applicable)</span></label>
+            <input id="minor" name="minor" type="text" maxlength={LIMITS.short} value={values.minor} class={fieldCls('minor')} aria-invalid={!!errors.minor} aria-describedby={described('minor')} />
+            <FieldError name="minor" msg={errors.minor} />
+          </div>
+          <div>
+            <label for="year" class="font-medium">Current year</label>
             <select id="year" name="year" required class={fieldCls('year')} aria-invalid={!!errors.year} aria-describedby={described('year')}>
               <option value="">Choose one</option>
               {YEARS.map((y) => <option selected={values.year === y}>{y}</option>)}
@@ -135,51 +181,103 @@ const described = (k: keyof Errors, hint?: string) => [errors[k] ? `${k}-err` : 
             <FieldError name="year" msg={errors.year} />
           </div>
         </div>
+        <fieldset>
+          <legend class="font-medium">Expected graduation</legend>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label for="gradMonth" class="sr-only">Month</label>
+              <select id="gradMonth" name="gradMonth" required class={fieldCls('gradMonth')} aria-invalid={!!errors.gradMonth} aria-describedby={described('gradMonth')}>
+                <option value="">Month</option>
+                {MONTHS.map((m) => <option selected={values.gradMonth === m}>{m}</option>)}
+              </select>
+              <FieldError name="gradMonth" msg={errors.gradMonth} />
+            </div>
+            <div>
+              <label for="gradYear" class="sr-only">Year</label>
+              <select id="gradYear" name="gradYear" required class={fieldCls('gradYear')} aria-invalid={!!errors.gradYear} aria-describedby={described('gradYear')}>
+                <option value="">Year</option>
+                {gradYears(now).map((y) => <option selected={values.gradYear === String(y)}>{y}</option>)}
+              </select>
+              <FieldError name="gradYear" msg={errors.gradYear} />
+            </div>
+          </div>
+        </fieldset>
+        <div>
+          <label for="position" class="font-medium">Current position in ERCM <span class="font-normal text-ink-2">(if applicable)</span></label>
+          <input id="position" name="position" type="text" maxlength={LIMITS.short} value={values.position} class={fieldCls('position')} aria-invalid={!!errors.position} aria-describedby={described('position')} />
+          <FieldError name="position" msg={errors.position} />
+        </div>
+      </fieldset>
+
+      <fieldset class="mt-12" aria-describedby={described('rank', 'rank-hint')}>
+        <legend class="font-serif text-2xl">Coverage groups</legend>
+        <p id="rank-hint" class="mt-2 text-sm text-ink-2">Rank the coverage groups in order of preference. Use each group once.</p>
+        <div class="mt-4 space-y-3">
+          {groups.map((_, i) => (
+            <div class="grid items-center gap-2 sm:grid-cols-[9rem_1fr]">
+              <label for={`rank${i + 1}`} class="font-medium">{ordinal[i]} choice</label>
+              <select id={`rank${i + 1}`} name={`rank${i + 1}`} required class={`${fieldCls('rank')} mt-0`} aria-invalid={!!errors.rank}>
+                <option value="">Choose a group</option>
+                {groups.map((g) => <option selected={values[`rank${i + 1}`] === g}>{g}</option>)}
+              </select>
+            </div>
+          ))}
+        </div>
+        <FieldError name="rank" msg={errors.rank} />
+      </fieldset>
+
+      <fieldset class="mt-12 space-y-8">
+        <legend class="font-serif text-2xl">Experience and time</legend>
+        {([
+          ['modellingExperience', 'Your level of financial modelling and equity research experience'],
+          ['marketsExperience', 'Your level of capital markets experience'],
+        ] as const).map(([k, q]) => (
+          <fieldset aria-describedby={described(k)}>
+            <legend class="font-medium">{q}</legend>
+            <p class="text-sm text-ink-2">1 is none, 5 is extensive.</p>
+            <div class:list={['mt-2 grid grid-cols-5 overflow-hidden rounded-sm border', errors[k] ? 'border-neg' : 'border-rule']}>
+              {SCALE.map((o) => (
+                <label class="relative flex cursor-pointer flex-col items-center gap-0.5 border-l border-rule bg-surface px-1 py-2.5 text-center first:border-l-0 hover:bg-ground has-[:checked]:bg-ink has-[:checked]:text-ground has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-4 has-[:focus-visible]:outline-gold">
+                  <input type="radio" name={k} value={o.value} required checked={values[k] === String(o.value)} class="sr-only" />
+                  <span class="num text-lg font-medium">{o.value}</span>
+                  <span class="text-[11px] leading-tight">{o.label}</span>
+                </label>
+              ))}
+            </div>
+            <FieldError name={k} msg={errors[k]} />
+          </fieldset>
+        ))}
+        <div>
+          <label for="hours" class="font-medium">How many hours a week are you willing to commit as an ERCM Analyst?</label>
+          <p id="hours-hint" class="text-sm text-ink-2">The program expects {p.hoursPerWeek} a week. Drag to set, from {HOURS.min} to {HOURS.max}.</p>
+          <div class="mt-3 flex items-center gap-4">
+            <input id="hours" name="hours" type="range" min={HOURS.min} max={HOURS.max} step="1" value={hoursValue} list="hours-ticks" class="w-full accent-ink" aria-describedby={described('hours', 'hours-hint')} />
+            <output id="hours-out" for="hours" class="num w-24 shrink-0 text-right text-lg">{hoursValue} hours</output>
+          </div>
+          <datalist id="hours-ticks">{[1, 5, 10, 15, 20].map((v) => <option value={v} label={String(v)} />)}</datalist>
+          <div class="relative mr-28 mt-1 h-4 text-xs text-ink-2" aria-hidden="true">
+            {[1, 5, 10, 15, 20].map((v) => (
+              <span class="num absolute -translate-x-1/2" style={`left: calc(${((v - HOURS.min) / (HOURS.max - HOURS.min)) * 100}% + ${8 - ((v - HOURS.min) / (HOURS.max - HOURS.min)) * 16}px)`}>{v}</span>
+            ))}
+          </div>
+          <FieldError name="hours" msg={errors.hours} />
+        </div>
       </fieldset>
 
       <fieldset class="mt-12 space-y-6">
         <legend class="font-serif text-2xl">Your answers</legend>
-        <div>
-          <label for="why" class="font-medium">Why do you want to join the Analyst Program?</label>
-          <p id="why-hint" class="text-sm text-ink-2">A few short paragraphs. Up to {LIMITS.why.toLocaleString()} characters.</p>
-          <textarea id="why" name="why" rows="7" required maxlength={LIMITS.why} class={fieldCls('why')} aria-invalid={!!errors.why} aria-describedby={described('why', 'why-hint')}>{values.why}</textarea>
-          <FieldError name="why" msg={errors.why} />
-        </div>
-        <div>
-          <label for="pitch" class="font-medium">Name a public company you'd like to research, and tell us why.</label>
-          <p id="pitch-hint" class="text-sm text-ink-2">Any company, any market. We're looking at how you think, not whether you pick a winner. Up to {LIMITS.pitch.toLocaleString()} characters.</p>
-          <textarea id="pitch" name="pitch" rows="6" required maxlength={LIMITS.pitch} class={fieldCls('pitch')} aria-invalid={!!errors.pitch} aria-describedby={described('pitch', 'pitch-hint')}>{values.pitch}</textarea>
-          <FieldError name="pitch" msg={errors.pitch} />
-        </div>
-        <div>
-          <label for="experience" class="font-medium">Relevant experience <span class="font-normal text-ink-2">(optional)</span></label>
-          <p id="experience-hint" class="text-sm text-ink-2">Clubs, courses, jobs, personal investing, anything. Leaving this blank is fine.</p>
-          <textarea id="experience" name="experience" rows="4" maxlength={LIMITS.experience} class={fieldCls('experience')} aria-invalid={!!errors.experience} aria-describedby={described('experience', 'experience-hint')}>{values.experience}</textarea>
-          <FieldError name="experience" msg={errors.experience} />
-        </div>
-      </fieldset>
-
-      <fieldset class="mt-12 space-y-6">
-        <legend class="font-serif text-2xl">Resume and links</legend>
-        <div>
-          <label for="resume" class="font-medium">Resume</label>
-          <p id="resume-hint" class="text-sm text-ink-2">PDF, under 1.5 MB.{values.email && ' Please attach it again: files cannot be kept between attempts.'}</p>
-          <input id="resume" name="resume" type="file" accept="application/pdf,.pdf" required class="mt-1.5 block w-full text-sm file:mr-4 file:rounded-sm file:border file:border-ink/30 file:bg-surface file:px-3 file:py-2 file:text-ink" aria-invalid={!!errors.resume} aria-describedby={described('resume', 'resume-hint')} />
-          <FieldError name="resume" msg={errors.resume} />
-        </div>
-        <div>
-          <label for="linkedin" class="font-medium">LinkedIn profile <span class="font-normal text-ink-2">(optional)</span></label>
-          <input id="linkedin" name="linkedin" type="url" placeholder="https://www.linkedin.com/in/..." value={values.linkedin} class={fieldCls('linkedin')} aria-invalid={!!errors.linkedin} aria-describedby={described('linkedin')} />
-          <FieldError name="linkedin" msg={errors.linkedin} />
-        </div>
+        {ESSAYS.map((q) => (
+          <div>
+            <label for={q.key} class="font-medium">{q.label}{!q.required && <span class="font-normal text-ink-2"> (optional)</span>}</label>
+            <p id={`${q.key}-hint`} class="text-sm text-ink-2">{q.hint ? `${q.hint} ` : ''}Up to {LIMITS[q.key].toLocaleString()} characters.</p>
+            <textarea id={q.key} name={q.key} rows={q.rows} required={q.required} maxlength={LIMITS[q.key]} class={fieldCls(q.key)} aria-invalid={!!errors[q.key]} aria-describedby={described(q.key, `${q.key}-hint`)}>{values[q.key]}</textarea>
+            <FieldError name={q.key} msg={errors[q.key]} />
+          </div>
+        ))}
       </fieldset>
 
       <fieldset class="mt-12 space-y-4">
         <legend class="font-serif text-2xl">Confirm</legend>
-        <div>
-          <label class="flex gap-3"><input id="commitment" name="commitment" type="checkbox" value="yes" class="mt-1 h-4 w-4 accent-ink" aria-describedby={described('commitment')} /> <span>I can commit {p.hoursPerWeek} a week for the full semester.</span></label>
-          <FieldError name="commitment" msg={errors.commitment} />
-        </div>
         <div>
           <label class="flex gap-3"><input id="consent" name="consent" type="checkbox" value="yes" class="mt-1 h-4 w-4 accent-ink" aria-describedby={described('consent')} /> <span>I have read <a href="/program/privacy" target="_blank">how ERCM handles applications</a>, including that they are deleted {p.retentionDays} days after decisions.</span></label>
           <FieldError name="consent" msg={errors.consent} />
@@ -193,3 +291,15 @@ const described = (k: keyof Errors, hint?: string) => [errors[k] ? `${k}-err` : 
     </form>
   )}
 </BaseLayout>
+
+<script>
+  // Show the hours value while dragging. Without JavaScript the slider
+  // still works; the number shows its starting value.
+  const range = document.getElementById('hours') as HTMLInputElement | null;
+  const out = document.getElementById('hours-out');
+  if (range && out) {
+    const show = () => { out.textContent = `${range.value} hour${range.value === '1' ? '' : 's'}`; range.setAttribute('aria-valuetext', out.textContent); };
+    range.addEventListener('input', show);
+    show();
+  }
+</script>

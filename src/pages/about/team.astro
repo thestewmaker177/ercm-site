@@ -8,8 +8,8 @@ import { getCollection } from 'astro:content';
 const members = (await getCollection('team', ({ data }) => data.status === 'Current' && !data.placeholder))
   .sort((a, b) => a.data.order - b.data.order || a.data.name.localeCompare(b.data.name));
 ---
-<BaseLayout title="Team" description="The people behind ERCM's research and tools.">
-  <PageHeader eyebrow="About" title="Team" standfirst="The directors and analysts behind ERCM's research and tools." />
+<BaseLayout title="People" description="The people behind ERCM's research and tools.">
+  <PageHeader eyebrow="Our Team" title="People" standfirst="The directors and analysts behind ERCM's research and tools." />
   {members.length === 0
     ? <p class="mt-10 text-ink-2">Team profiles are coming soon.</p>
     : <><h2 class="sr-only">Members</h2><div class="mt-10 grid gap-4 md:grid-cols-2">{members.map((m) => <Person member={m} />)}</div></>}

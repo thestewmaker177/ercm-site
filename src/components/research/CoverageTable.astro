@@ -1,10 +1,9 @@
 ---
-// /research/coverage: every covered name in one table.
+// Coverage table: every covered name, shown as a section of /research.
 // Status, call, target and latest report are derived from published
 // (non-placeholder) reports. Nothing here needs updating by hand.
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import PageHeader from '../../components/PageHeader.astro';
-import CallBadge from '../../components/CallBadge.astro';
+// (Was its own page at /research/coverage, which now redirects here.)
+import CallBadge from '../CallBadge.astro';
 import { coverageRows } from '../../lib/coverage';
 import { fmtPrice, fmtShortDate } from '../../lib/reports';
 
@@ -20,10 +19,11 @@ const statusClass = {
 };
 const th = 'label px-3 py-2.5 text-left font-medium';
 ---
-<BaseLayout title="Coverage universe" description="Every company ERCM covers, with our latest call and target.">
-  <PageHeader eyebrow="Research" title="Coverage universe" standfirst="Every company we cover, with our latest call and target. Call, target and status come straight from our published reports." />
+<section id="coverage" class="mt-16 scroll-mt-6" aria-labelledby="coverage-h">
+  <h2 id="coverage-h" class="border-b border-rule pb-2 text-3xl">Coverage</h2>
+  <p class="mt-3 max-w-[62ch] text-ink-2">Every company we cover, with our latest call and target. Call, target and status come straight from our published reports.</p>
 
-  <dl class="mt-8 flex flex-wrap gap-x-10 gap-y-3">
+  <dl class="mt-6 flex flex-wrap gap-x-10 gap-y-3">
     <div><dt class="label">Names</dt><dd class="num mt-1 text-2xl">{rows.length}</dd></div>
     <div><dt class="label">Sectors</dt><dd class="num mt-1 text-2xl">{sectors.length}</dd></div>
     <div><dt class="label">Canadian / US listed</dt><dd class="num mt-1 text-2xl">{tsx} / {rows.length - tsx}</dd></div>
@@ -82,7 +82,7 @@ const th = 'label px-3 py-2.5 text-left font-medium';
     <div class="mt-8 border-t-2 border-ink md:hidden">
       {sectors.map((sector) => (
         <section aria-label={sector}>
-          <h2 class="pb-2 pt-6 font-serif text-lg">{sector}</h2>
+          <h3 class="pb-2 pt-6 font-serif text-lg">{sector}</h3>
           <ul class="divide-y divide-rule border-y border-rule bg-surface">
             {rows.filter((r) => r.entry.data.sector === sector).map(({ entry, status, latest, analysts }) => {
               const e = entry.data;
@@ -115,4 +115,4 @@ const th = 'label px-3 py-2.5 text-left font-medium';
     It becomes <strong class="font-medium text-ink">Active</strong> automatically when that report is published.
     Sectors follow GICS.
   </p>
-</BaseLayout>
+</section>

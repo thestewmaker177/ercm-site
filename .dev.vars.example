@@ -7,3 +7,5 @@ FRED_API_KEY=
 FINNHUB_API_KEY=
 # Date-driven rebuilds (Phase 4). Workers & Pages > ercm-site > Settings > Builds > Deploy Hooks
 DEPLOY_HOOK_URL=
+# Confirmation emails to applicants. resend.com, domain ercm.ca verified
+RESEND_API_KEY=

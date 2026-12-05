@@ -1,11 +1,13 @@
 ---
-// /research: the report archive, newest first.
+// /research: the report archive, newest first, then the coverage table
+// (#coverage; the old /research/coverage URL redirects here).
 // Without JavaScript: the complete list. With JavaScript: a search box
 // and sector / call / exchange filters, mirrored in the URL
 // (?q=cnq&sector=Energy) so a filtered view can be shared.
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import ReportRow from '../../components/ReportRow.astro';
+import CoverageTable from '../../components/research/CoverageTable.astro';
 import { getEntries } from 'astro:content';
 import { publishedReports } from '../../lib/reports';
 import { SECTIONS } from '../../lib/nav';
@@ -30,6 +32,7 @@ const selectClass = 'w-full rounded-sm border border-rule bg-surface px-3 py-2 t
   <PageHeader title="Research" standfirst={section.intro} />
 
   <p class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+    <a href="#coverage">Coverage</a>
     {section.pages.map((p) => <a href={p.href}>{p.label}</a>)}
   </p>
 
@@ -73,6 +76,8 @@ const selectClass = 'w-full rounded-sm border border-rule bg-surface px-3 py-2 t
       <p id="no-match" hidden class="py-10 text-ink-2">No reports match those filters. <button type="button" id="clear-inline" class="text-gold-ink underline decoration-gold underline-offset-4">Clear filters</button></p>
     </>
   )}
+
+  <CoverageTable />
 </BaseLayout>
 
 <script>

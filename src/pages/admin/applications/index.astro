@@ -3,7 +3,7 @@
 export const prerender = false;
 import ReviewLayout from '../../../layouts/ReviewLayout.astro';
 import { reviewer, setPrivate } from '../../../lib/server/review';
-import { listApplications, cohorts } from '../../../lib/applications/store';
+import { listApplications, cohorts, answersOf } from '../../../lib/applications/store';
 import { PROGRAM, fmtWhen } from '../../../lib/settings';
 
 const r = await reviewer(Astro);
@@ -12,7 +12,7 @@ setPrivate(Astro);
 
 const all = await cohorts(r.db);
 const cohort = Astro.url.searchParams.get('cohort') ?? (all.some((c) => c.cohort === PROGRAM.cohort) ? PROGRAM.cohort : all[0]?.cohort ?? PROGRAM.cohort);
-const apps = await listApplications(r.db, cohort);
+const apps = (await listApplications(r.db, cohort)).map((a) => ({ ...a, x: answersOf(a), files: (a.file_kinds ?? '').split(',').filter(Boolean) }));
 const deleted = Astro.url.searchParams.get('deleted');
 const fmt = (iso: string) => fmtWhen(new Date(iso)).replace(' Edmonton time', '');
 ---
@@ -36,19 +36,21 @@ const fmt = (iso: string) => fmtWhen(new Date(iso)).replace(' Edmonton time', ''
     </div>
   </div>
 
-  {deleted && <p class="mt-6 border-l-2 border-pos bg-surface px-4 py-2 text-sm">Application {deleted} and its resume were deleted.</p>}
+  {deleted && <p class="mt-6 border-l-2 border-pos bg-surface px-4 py-2 text-sm">Application {deleted} and its files were deleted.</p>}
 
   {apps.length === 0 ? (
     <p class="mt-10 text-ink-2">No applications for {cohort} yet.</p>
   ) : (
     <div class="mt-8 overflow-x-auto border-t-2 border-ink">
-      <table class="w-full min-w-[48rem] text-sm">
+      <table class="w-full min-w-[60rem] text-sm">
         <thead>
           <tr class="border-b border-ink text-left">
             <th class="label px-3 py-2 font-medium">Name</th>
-            <th class="label px-3 py-2 font-medium">Faculty, year</th>
-            <th class="label px-3 py-2 font-medium">Company pitched</th>
-            <th class="label px-3 py-2 font-medium">Resume</th>
+            <th class="label px-3 py-2 font-medium">Program</th>
+            <th class="label px-3 py-2 font-medium">First choice</th>
+            <th class="label px-3 py-2 font-medium" title="Financial modelling and equity research / capital markets, each 1 to 5">Experience</th>
+            <th class="label px-3 py-2 text-right font-medium">Hours</th>
+            <th class="label px-3 py-2 font-medium">Files</th>
             <th class="label px-3 py-2 font-medium">Submitted</th>
           </tr>
         </thead>
@@ -56,9 +58,15 @@ const fmt = (iso: string) => fmtWhen(new Date(iso)).replace(' Edmonton time', ''
           {apps.map((a) => (
             <tr class="border-b border-rule bg-surface align-top">
               <td class="px-3 py-3"><a href={`/admin/applications/${a.id}`} class="font-medium">{a.full_name}</a><span class="block text-xs text-ink-2">{a.email}</span></td>
-              <td class="px-3 py-3">{a.faculty}<span class="block text-xs text-ink-2">{a.year}</span></td>
-              <td class="max-w-[22rem] px-3 py-3 text-ink-2">{a.pitch.slice(0, 110)}{a.pitch.length > 110 && '…'}</td>
-              <td class="px-3 py-3">{a.resume_name ? <a href={`/admin/applications/${a.id}/resume`}>PDF</a> : <span class="text-ink-2">none</span>}</td>
+              <td class="px-3 py-3">{a.x.major}{a.x.minor && <span class="text-ink-2"> / {a.x.minor}</span>}<span class="block text-xs text-ink-2">{a.x.faculty} · {a.x.year} · grad {a.x.graduation}</span></td>
+              <td class="px-3 py-3">{a.x.groupRanking[0]}</td>
+              <td class="num px-3 py-3" title="Modelling and research / capital markets">{a.x.modellingExperience} / {a.x.marketsExperience}</td>
+              <td class="num px-3 py-3 text-right">{a.x.hours}</td>
+              <td class="px-3 py-3">
+                {a.files.includes('resume') && <a href={`/admin/applications/${a.id}/resume`}>Resume</a>}
+                {a.files.includes('coverLetter') && <a href={`/admin/applications/${a.id}/cover-letter`} class="block">Cover letter</a>}
+                {a.files.length === 0 && <span class="text-ink-2">none</span>}
+              </td>
               <td class="px-3 py-3 text-xs text-ink-2">{fmt(a.submitted_at)}{a.updated_at !== a.submitted_at && <span class="block">updated {fmt(a.updated_at)}</span>}</td>
             </tr>
           ))}

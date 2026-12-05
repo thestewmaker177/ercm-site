@@ -7,13 +7,21 @@ programStart: 2027-01-11
 programEnd: 2027-04-09
 hoursPerWeek: about 4 hours
 intro: The ERCM Analyst Program teaches you to research a public company the way
-  a professional equity analyst does, and ends with a report published on this
-  site under your name.
-podSize: 3 to 5 analysts
-pods: Analysts work in small pods, each led by one of ERCM's Directors of Equity
-  Research. Each pod takes one company from first look to published report over
-  the semester, meeting weekly. Every analyst writes a section and owns it
-  through review.
+  a professional equity analyst does. Every analyst completes a full research
+  report, and the strongest reports are published on this site under the
+  analysts' names.
+recruitingNote: Winter 2027 is ERCM's first analyst class. From the 2027-28
+  school year on, we recruit analysts twice a year, at the start of the fall and
+  winter terms.
+coverageGroups:
+  - TMT & Industrials
+  - Financials, Healthcare & Consumer
+  - Energy & Infrastructure
+groupSize: 3 to 5 analysts
+groupsIntro: Analysts join one of three coverage groups, each led by one of
+  ERCM's Directors of Equity Research. Each group takes companies in its sectors
+  from first look to finished report over the semester, meeting weekly. Every
+  analyst writes a section and owns it through review.
 curriculum:
   - when: Weeks 1-2
     title: Reading a business
@@ -32,22 +40,34 @@ curriculum:
     title: Thesis and risks
     description: Writing the call, the risks, and what would prove the thesis wrong.
   - when: Week 12
-    title: Publish
-    description: Present to the directors, revise, and publish the report on this site.
+    title: Present
+    description: Present to the directors and revise. The top reports are published
+      on this site.
 criteria:
+  - Some finance or accounting experience, from coursework, a job, a club or your
+    own investing.
   - Curiosity about how businesses make money, shown in your written answers.
   - Clear writing. You will write for readers outside finance.
   - Commitment to the weekly time and the full semester.
-  - No prior finance experience required.
 faq:
   - question: Do I need to be in the business school?
-    answer: No. The program is open to University of Alberta students in every faculty.
+    answer: No. Students in every faculty can apply, as long as they have some
+      finance or accounting experience.
   - question: Do I need finance experience?
-    answer: No. The curriculum starts from the basics. What matters is curiosity and
-      clear writing.
+    answer: Yes, some. Finance or accounting coursework, a related job, a club or
+      serious personal investing all count. The program builds on that
+      foundation rather than starting from zero.
+  - question: Will my report be published?
+    answer: Every analyst completes a full report. The strongest reports each term
+      are published on this site under the analysts' names and enter our track
+      record.
+  - question: When can I apply?
+    answer: Winter 2027 is our first analyst class. From the 2027-28 school year on,
+      applications open at the start of both the fall and winter terms.
   - question: What happens after I apply?
-    answer: The directors review every application after the closing date and reply
-      by the decision date shown above.
+    answer: You get a confirmation email with your reference number. The directors
+      review every application after the closing date and reply by the decision
+      date shown above.
 allowedEmailDomains:
   - ualberta.ca
 retentionDays: 180

@@ -7,8 +7,8 @@ import { SECTIONS } from '../../lib/nav';
 const section = SECTIONS.find((x) => x.href === '/about')!;
 const paragraphs = s.aboutBody.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 ---
-<BaseLayout title="About" description={s.aboutHeadline}>
-  <PageHeader title="About ERCM" standfirst={s.aboutHeadline} />
+<BaseLayout title="About ERCM" description={s.aboutHeadline}>
+  <PageHeader eyebrow="Our Team" title="About ERCM" standfirst={s.aboutHeadline} />
   {s.aboutPlaceholder && <p class="label mt-8 border border-dashed border-ink-2/50 bg-surface px-4 py-3 text-gold-ink">Placeholder · Draft text, to be confirmed.</p>}
   <div class="prose-ercm mt-10 text-lg">{paragraphs.map((p) => <p>{p}</p>)}</div>
   <ul class="mt-12 grid gap-4 sm:grid-cols-2">

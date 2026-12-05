@@ -44,7 +44,7 @@ const ld = {
   '@type': 'Organization',
   name: `${SITE.shortName} (${SITE.name})`,
   url: SITE.url,
-  description: 'A student group at the University of Alberta publishing equity research and market tools.',
+  description: 'A student-led equity research and capital markets club at the University of Alberta.',
 };
 
 Astro.response.headers.set('Cache-Control', 'public, max-age=300');
@@ -57,8 +57,8 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
   <section class="grid items-center gap-10 border-b border-rule pb-12 pt-12 sm:pt-20 lg:grid-cols-[1.1fr_1fr]">
     <div>
       <p class="label mb-4">{SITE.name}</p>
-      <h1 class="max-w-[20ch] text-4xl sm:text-6xl">Student equity research and market tools, published in the open.</h1>
-      <p class="mt-6 max-w-[52ch] text-lg text-ink-2">Read a report, use a tool, take what is useful. No application required.</p>
+      <h1 class="max-w-[20ch] text-4xl sm:text-6xl">Student-led Equity Research and Capital Markets Club</h1>
+      <p class="mt-6 max-w-[52ch] text-lg text-ink-2">Equity research written by students, held to a professional standard, and published with a public track record.</p>
       <p class="mt-8 flex flex-wrap gap-x-6 gap-y-2">
         <a href="/research">Read the research</a>
         <a href="/markets/dashboard">Open the macro dashboard</a>
@@ -73,7 +73,7 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
       <div>
         <p class="label text-ink">Analyst Program · {PROGRAM.cohort}</p>
         <p class="mt-1 font-serif text-2xl">Applications are open until {fmtWhen(PROGRAM.closes, false)}.</p>
-        <p class="mt-1 text-ink-2">Open to students in every faculty. It ends with a report published under your name.</p>
+        <p class="mt-1 text-ink-2">Open to students with some finance or accounting experience. The top reports are published on this site.</p>
       </div>
       <a href="/program/apply" class="rounded-sm bg-gold px-5 py-2.5 font-medium text-ink no-underline hover:bg-ink hover:text-ground">Apply now</a>
     </section>
