@@ -80,7 +80,7 @@ export function confirmationMessage(c: ConfirmationInput): { subject: string; te
     c.siteUrl,
   ];
   const text = lines.join('\n');
-  const html = `<!doctype html><html><body style="margin:0;background:#FAF8F2;font-family:Inter,Arial,sans-serif;color:#14233F">
+  const html = `<!doctype html><html><body style="margin:0;background:#FDFDFC;font-family:'IBM Plex Sans',Arial,sans-serif;color:#14233F">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px">
 <p style="font-family:Georgia,serif;font-size:22px;font-weight:600;margin:0 0 4px">ERCM</p>
 <div style="width:40px;height:3px;background:#C79A3A;margin-bottom:24px"></div>

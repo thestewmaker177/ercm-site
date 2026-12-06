@@ -42,7 +42,7 @@ export function handshakePage(
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex">
 <title>${heading}</title></head>
-<body style="font-family:system-ui,sans-serif;padding:2rem;color:#14233F;background:#FAF8F2">
+<body style="font-family:system-ui,sans-serif;padding:2rem;color:#14233F;background:#FDFDFC">
 <p><strong>${heading}</strong> ${detail}</p>
 <script>
 (function () {

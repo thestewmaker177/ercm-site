@@ -8,7 +8,7 @@
    Contrast ratios are against --ground (paper).
    ───────────────────────────────────────────────────────────── */
 :root {
-  --ground:   #FAF8F2; /* page background */
+  --ground:   #FDFDFC; /* page background */
   --surface:  #FFFFFF; /* cards, panels */
   --rule:     #E4DECF; /* hairlines, dividers (decorative only) */
   --ink:      #14233F; /* headings, body            14.74:1 */
@@ -37,8 +37,8 @@
   --color-pos:      var(--pos);
   --color-neg:      var(--neg);
 
-  --font-serif: "Newsreader Variable", Georgia, "Times New Roman", serif;
-  --font-sans:  "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "EB Garamond Variable", Garamond, Georgia, "Times New Roman", serif;
+  --font-sans:  "IBM Plex Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono:  "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
