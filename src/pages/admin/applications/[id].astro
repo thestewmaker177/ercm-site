@@ -55,8 +55,8 @@ const mail = a.confirmation === 'sent' ? 'Sent' : a.confirmation === 'not config
       <dd>{files.length ? files.map((f) => <a href={fileHref(f.kind)} class="block">{FILES[f.kind] ?? f.kind} <span class="text-xs text-ink-2">({Math.round(f.size / 1024)} KB)</span></a>) : <span class="text-ink-2">None</span>}</dd>
     </div>
     <div>
-      <dt class="label">Reference · confirmation email</dt>
-      <dd><span class="num">{a.id}</span><span class="block text-sm text-ink-2">{mail}</span></dd>
+      <dt class="label">Confirmation email</dt>
+      <dd>{mail}<span class="num block text-xs text-ink-2">ID {a.id}</span></dd>
     </div>
     <div><dt class="label">Submitted</dt><dd class="text-sm">{fmtWhen(new Date(a.submitted_at))}{a.updated_at !== a.submitted_at && <span class="block text-ink-2">Updated {fmtWhen(new Date(a.updated_at))}</span>}</dd></div>
   </dl>

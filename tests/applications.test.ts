@@ -99,7 +99,7 @@ describe('validateApplication', () => {
 });
 
 describe('confirmation email', () => {
-  const c = { to: 'test@ualberta.ca', name: 'Test Applicant', reference: 'ABC123XYZ', cohort: 'Winter 2027', decisionsBy: 'Monday, January 4, 2027', updated: false, replyTo: 'ercm@ualberta.ca', siteUrl: 'https://ercm.ca' };
+  const c = { to: 'test@ualberta.ca', name: 'Test Applicant', id: 'ABC123XYZ', cohort: 'Winter 2027', decisionsBy: 'Monday, January 4, 2027', updated: false, replyTo: 'ercm@ualberta.ca', siteUrl: 'https://ercm.ca' };
   it('is off until the key is set', async () => {
     const { sendConfirmation } = await import('../src/lib/applications/email');
     let called = false;
@@ -113,7 +113,8 @@ describe('confirmation email', () => {
     const ok = await sendConfirmation({ apiKey: 're_test' }, c, (async (_u: string, init: RequestInit) => { body = JSON.parse(String(init.body)); headers = init.headers; return new Response('{"id":"1"}'); }) as any);
     expect(ok).toBe('sent');
     expect(body).toMatchObject({ to: ['test@ualberta.ca'], reply_to: 'ercm@ualberta.ca', from: 'ERCM Applications <applications@ercm.ca>' });
-    expect(body.text).toContain('ABC123XYZ');
+    expect(body.text).not.toContain('ABC123XYZ');
+    expect(body.text).toContain('This email is your confirmation');
     expect(headers.Authorization).toBe('Bearer re_test');
     const failed = await sendConfirmation({ apiKey: 're_test' }, c, (async () => new Response('{"message":"domain not verified"}', { status: 403 })) as any);
     expect(failed).toBe('failed: HTTP 403 domain not verified');
@@ -127,7 +128,7 @@ describe('confirmation email', () => {
     expect(status).toBe('sent');
     expect(resendCalled).toBe(false);
     expect(sent).toMatchObject({ to: 'test@ualberta.ca', from: { name: 'ERCM Applications', email: 'applications@ercm.ca' }, replyTo: 'ercm@ualberta.ca' });
-    expect(sent.text).toContain('ABC123XYZ');
+    expect(sent.text).not.toContain('ABC123XYZ');
   });
   it('explains Cloudflare plan and setup errors in plain words', async () => {
     const { sendConfirmation } = await import('../src/lib/applications/email');
@@ -140,7 +141,8 @@ describe('confirmation email', () => {
     const { confirmationMessage } = await import('../src/lib/applications/email');
     const m = confirmationMessage({ ...c, name: '<b>Eve</b> Example' });
     expect(m.html).not.toContain('<b>Eve</b>');
-    expect(m.subject).toContain('ABC123XYZ');
+    expect(m.subject).not.toContain('ABC123XYZ');
+    expect(m.html).not.toContain('ABC123XYZ');
   });
 });
 

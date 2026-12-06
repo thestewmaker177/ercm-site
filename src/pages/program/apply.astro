@@ -52,10 +52,10 @@ if (Astro.request.method === 'POST') {
         const { id, replaced } = await saveApplication(db, p.cohort, a, purgeAfter(p));
         const status = await sendConfirmation(
           { binding: e.EMAIL, apiKey: e.RESEND_API_KEY, from: e.CONFIRMATION_FROM },
-          { to: a.email, name: a.fullName, reference: id, cohort: p.cohort, decisionsBy: fmtDateOnly(p.decisionsBy), updated: replaced, replyTo: site.contactEmail, siteUrl: SITE.url },
+          { to: a.email, name: a.fullName, id, cohort: p.cohort, decisionsBy: fmtDateOnly(p.decisionsBy), updated: replaced, replyTo: site.contactEmail, siteUrl: SITE.url },
         );
         await setConfirmation(db, id, status).catch(() => {});
-        const q = new URLSearchParams({ ref: id });
+        const q = new URLSearchParams({ submitted: '1' });
         if (replaced) q.set('updated', '1');
         if (status === 'sent') q.set('mail', '1');
         return Astro.redirect(`/program/apply?${q}`, 303);
@@ -65,7 +65,7 @@ if (Astro.request.method === 'POST') {
   Astro.response.status = 400;
 }
 
-const ref = Astro.url.searchParams.get('ref');
+const submitted = Astro.url.searchParams.get('submitted') === '1';
 const updated = Astro.url.searchParams.get('updated') === '1';
 const mailed = Astro.url.searchParams.get('mail') === '1';
 const errorList = Object.entries(errors).filter(([k]) => k !== 'form');
@@ -87,14 +87,14 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
     {p.recruitingNote && <p class="mt-2 max-w-[60ch] text-ink-2">{p.recruitingNote}</p>}
   </header>
 
-  {ref ? (
+  {submitted ? (
     <section class="mt-10 max-w-[60ch] border-l-2 border-pos bg-surface p-6" aria-live="polite">
       <p class="label text-pos">{updated ? 'Application updated' : 'Application received'}</p>
-      <p class="mt-2 font-serif text-2xl">Thank you. Your reference is <span class="num">{ref}</span>.</p>
+      <p class="mt-2 font-serif text-2xl">Thank you{updated ? ', your changes are saved' : ''}.</p>
       <p class="mt-3 text-ink-2">
         {mailed
-          ? 'We emailed a confirmation with this reference to your university address. If it is not in your inbox within a few minutes, check your junk folder.'
-          : 'Please keep this reference: we could not send a confirmation email this time, but your application is saved.'}
+          ? 'We sent a confirmation email to your university address. If it is not in your inbox within a few minutes, check your junk folder.'
+          : 'Your application is saved. We could not send the confirmation email this time, but you do not need to do anything else.'}
       </p>
       <p class="mt-3 text-ink-2">{updated ? 'Your new answers replaced your earlier application.' : 'If you need to change something before the deadline, submit again with the same email: the new application replaces this one.'} We'll reply by the decision date below.</p>
     </section>
@@ -102,7 +102,7 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
 
   <div class="mt-10"><KeyDates phase={phase} /></div>
 
-  {!ref && phase !== 'open' && (
+  {!submitted && phase !== 'open' && (
     <section class="mt-10 max-w-[60ch]">
       {phase === 'tba' && <p class="text-lg">Applications for {p.cohort} haven't opened yet. The dates will appear above as soon as they're set.</p>}
       {phase === 'upcoming' && <p class="text-lg">Applications aren't open yet. Come back on the opening date above. The form will be on this page.</p>}
@@ -113,7 +113,7 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
     </section>
   )}
 
-  {!ref && phase === 'open' && (
+  {!submitted && phase === 'open' && (
     <form method="post" enctype="multipart/form-data" class="mt-10 max-w-[44rem]" novalidate>
       {(errors.form || errorList.length > 0) && (
         <div class="mb-8 border-l-2 border-neg bg-surface p-5" role="alert" aria-labelledby="err-h" tabindex="-1">

@@ -8,7 +8,7 @@ import type { Answers } from '../../../lib/applications/validate';
 export const prerender = false;
 
 const COLS: [string, (a: ApplicationRow, x: Answers) => unknown][] = [
-  ['reference', (a) => a.id],
+  ['id', (a) => a.id],
   ['full_name', (a) => a.full_name],
   ['email', (a) => a.email],
   ['faculty', (_, x) => x.faculty],
