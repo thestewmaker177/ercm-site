@@ -55,7 +55,7 @@ export interface Answers {
 
 /** Written answers, in form order. */
 export const ESSAYS: { key: 'coursework' | 'pitch' | 'why' | 'outlook' | 'extra'; label: string; hint?: string; rows: number; required: boolean }[] = [
-  { key: 'coursework', label: 'Please list your relevant coursework.', hint: 'Course codes and names are fine, e.g. FIN 301, ACCTG 311.', rows: 4, required: true },
+  { key: 'coursework', label: 'Please list your relevant coursework.', hint: 'Course codes and names are fine, e.g. FIN 201, ACCTG 211.', rows: 4, required: true },
   { key: 'pitch', label: 'Tell us about a company you have been watching. Why do you think it is a buy, hold, sell or short?', hint: "We're looking at how you think, not whether you pick a winner.", rows: 7, required: true },
   { key: 'why', label: 'Why are you interested, and what will you contribute if admitted to ERCM?', rows: 7, required: true },
   { key: 'outlook', label: 'What is your broad perspective on market performance over the next 12 months?', rows: 6, required: true },
