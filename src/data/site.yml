@@ -1,5 +1,8 @@
 # Club-wide settings, edited in the CMS under "Site settings".
 # Empty values are hidden on the site rather than shown as fake ones.
+# maintenance: true closes the public site ("under construction").
+maintenance: false
+maintenanceMessage: ""
 contactEmail: ercm@ualberta.ca
 instagram: ""
 linkedin: ""

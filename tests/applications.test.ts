@@ -211,3 +211,12 @@ describe('canonical address', () => {
     expect(canonicalRedirect(new URL('http://localhost:4321/'))).toBeNull();
   });
 });
+
+describe('under construction switch', () => {
+  it('is off unless set', async () => {
+    const { siteSettingsSchema } = await import('../src/lib/settings');
+    const s = siteSettingsSchema.parse({ aboutHeadline: 'x', aboutBody: 'y' });
+    expect(s.maintenance).toBe(false);
+    expect(s.maintenanceMessage).toBeUndefined();
+  });
+});

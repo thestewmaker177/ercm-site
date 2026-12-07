@@ -355,10 +355,12 @@ DECAP_FILE_COLLECTIONS.push({
     },
     {
       name: 'site',
-      label: 'Contact, About and ticker tape',
+      label: 'Website status, contact, About and ticker tape',
       file: 'src/data/site.yml',
       format: 'yml',
       fields: [
+        bool('maintenance', 'Close the website (under construction)', { hint: 'While ticked, every public page shows an "under construction" notice instead of its content, about 2 minutes after you publish. This admin page and the application reviewer pages keep working. Untick and publish to reopen.' }),
+        text('maintenanceMessage', 'Under construction message (optional)', { ...opt, hint: 'Shown on the notice. Leave blank for: "The ERCM website is being updated and will be back soon."' }),
         str('contactEmail', 'Contact email', opt),
         str('instagram', 'Instagram URL', opt),
         str('linkedin', 'LinkedIn URL', opt),

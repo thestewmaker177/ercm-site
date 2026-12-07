@@ -31,6 +31,8 @@ if (Astro.request.method === 'POST') {
   const origin = Astro.request.headers.get('origin');
   if (origin && origin !== Astro.url.origin) {
     errors.form = 'This form can only be submitted from the ERCM site.';
+  } else if (site.maintenance) {
+    errors.form = 'The site is closed for updates. Please try again soon.';
   } else if (phase !== 'open') {
     errors.form = 'Applications are not open right now.';
   } else if (!db) {

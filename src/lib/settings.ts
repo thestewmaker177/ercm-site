@@ -42,6 +42,11 @@ export const programSchema = z.object({
 export const TV_SYMBOL_RE = /^[A-Z_]+:[A-Z0-9._!]+$/;
 
 export const siteSettingsSchema = z.object({
+  // "Under construction" switch. While true, every public page shows the
+  // closed notice instead of its content (after the next publish). The
+  // CMS (/admin) and reviewer pages keep working so it can be turned off.
+  maintenance: z.boolean().default(false),
+  maintenanceMessage: text,
   contactEmail: email,
   instagram: url,
   linkedin: url,
