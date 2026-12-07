@@ -1,97 +1,96 @@
-# Club-wide settings, edited in the CMS under "Site settings".
-# Empty values are hidden on the site rather than shown as fake ones.
-# maintenance: true closes the public site ("under construction").
-maintenance: false
+maintenance: true
 maintenanceMessage: ""
 contactEmail: ercm@ualberta.ca
 instagram: ""
 linkedin: ""
 aboutHeadline: A student-led equity research and capital markets club.
 aboutBody: >-
-  ERCM (Equity Research & Capital Markets) is a student group at the
-  University of Alberta. We publish equity research anyone can read, build
-  market tools anyone can use, and run an analyst program for students with some
-  finance or accounting experience.
+  ERCM (Equity Research & Capital Markets) is a student group at the University
+  of Alberta. We publish equity research anyone can read, build market tools
+  anyone can use, and run an analyst program for students with some finance or
+  accounting experience.
 
 
-  We are not a fund and we do not manage money. What we have to show is our
-  published work: the reports, the tools, and the track record of every call
-  we make.
+  We are not a fund and we do not manage money. What we have to show is our published work: the reports, the tools, and the track record of every call we make.
 aboutPlaceholder: true
-# Home page ticker tape (TradingView format). Coverage names lead each group.
 tickerTape:
-  - { symbol: "TSX:TSX", title: "S&P/TSX" }
-  - { symbol: "FOREXCOM:SPXUSD", title: "S&P 500" }
-  - { symbol: "FX_IDC:USDCAD", title: "USD/CAD" }
-  - { symbol: "TVC:USOIL", title: "WTI" }
-  - { symbol: "TVC:GOLD", title: "Gold" }
-  - { symbol: "TSX:CNQ" }
-  - { symbol: "TSX:CVE" }
-  - { symbol: "TSX:TOU" }
-  - { symbol: "TSX:RY" }
-  - { symbol: "TSX:BN" }
-  - { symbol: "TSX:CNR" }
-  - { symbol: "TSX:CP" }
-  - { symbol: "TSX:ATD" }
-  - { symbol: "TSX:SHOP" }
-  - { symbol: "TSX:SU" }
-  - { symbol: "TSX:IMO" }
-  - { symbol: "TSX:ENB" }
-  - { symbol: "TSX:TRP" }
-  - { symbol: "TSX:PPL" }
-  - { symbol: "TSX:TD" }
-  - { symbol: "TSX:BMO" }
-  - { symbol: "TSX:BNS" }
-  - { symbol: "TSX:CM" }
-  - { symbol: "TSX:NA" }
-  - { symbol: "TSX:MFC" }
-  - { symbol: "TSX:SLF" }
-  - { symbol: "TSX:IFC" }
-  - { symbol: "TSX:BAM" }
-  - { symbol: "TSX:WCN" }
-  - { symbol: "TSX:L" }
-  - { symbol: "TSX:DOL" }
-  - { symbol: "TSX:QSR" }
-  - { symbol: "TSX:CSU" }
-  - { symbol: "TSX:TRI" }
-  - { symbol: "TSX:AEM" }
-  - { symbol: "TSX:WPM" }
-  - { symbol: "TSX:NTR" }
-  - { symbol: "TSX:CCO" }
-  - { symbol: "TSX:BCE" }
-  - { symbol: "TSX:FTS" }
-  - { symbol: "TSX:WSP" }
-  - { symbol: "NASDAQ:COST" }
-  - { symbol: "NYSE:UNH" }
-  - { symbol: "NASDAQ:ISRG" }
-  - { symbol: "NASDAQ:NVDA" }
-  - { symbol: "NASDAQ:MSFT" }
-  - { symbol: "NASDAQ:AAPL" }
-  - { symbol: "NASDAQ:AMZN" }
-  - { symbol: "NASDAQ:GOOGL" }
-  - { symbol: "NASDAQ:META" }
-  - { symbol: "NASDAQ:AVGO" }
-  - { symbol: "NASDAQ:TSLA" }
-  - { symbol: "NASDAQ:NFLX" }
-  - { symbol: "NASDAQ:AMD" }
-  - { symbol: "NASDAQ:ADBE" }
-  - { symbol: "NASDAQ:PEP" }
-  - { symbol: "NASDAQ:WMT" }
-  - { symbol: "NASDAQ:PLTR" }
-  - { symbol: "NYSE:JPM" }
-  - { symbol: "NYSE:BRK.B" }
-  - { symbol: "NYSE:V" }
-  - { symbol: "NYSE:MA" }
-  - { symbol: "NYSE:LLY" }
-  - { symbol: "NYSE:JNJ" }
-  - { symbol: "NYSE:XOM" }
-  - { symbol: "NYSE:CVX" }
-  - { symbol: "NYSE:HD" }
-  - { symbol: "NYSE:PG" }
-  - { symbol: "NYSE:KO" }
-  - { symbol: "NYSE:ORCL" }
-  - { symbol: "NYSE:CRM" }
-  - { symbol: "NYSE:BAC" }
-  - { symbol: "NYSE:GS" }
-  - { symbol: "NYSE:CAT" }
-  - { symbol: "NYSE:GE" }
+  - symbol: TSX:TSX
+    title: S&P/TSX
+  - symbol: FOREXCOM:SPXUSD
+    title: S&P 500
+  - symbol: FX_IDC:USDCAD
+    title: USD/CAD
+  - symbol: TVC:USOIL
+    title: WTI
+  - symbol: TVC:GOLD
+    title: Gold
+  - symbol: TSX:CNQ
+  - symbol: TSX:CVE
+  - symbol: TSX:TOU
+  - symbol: TSX:RY
+  - symbol: TSX:BN
+  - symbol: TSX:CNR
+  - symbol: TSX:CP
+  - symbol: TSX:ATD
+  - symbol: TSX:SHOP
+  - symbol: TSX:SU
+  - symbol: TSX:IMO
+  - symbol: TSX:ENB
+  - symbol: TSX:TRP
+  - symbol: TSX:PPL
+  - symbol: TSX:TD
+  - symbol: TSX:BMO
+  - symbol: TSX:BNS
+  - symbol: TSX:CM
+  - symbol: TSX:NA
+  - symbol: TSX:MFC
+  - symbol: TSX:SLF
+  - symbol: TSX:IFC
+  - symbol: TSX:BAM
+  - symbol: TSX:WCN
+  - symbol: TSX:L
+  - symbol: TSX:DOL
+  - symbol: TSX:QSR
+  - symbol: TSX:CSU
+  - symbol: TSX:TRI
+  - symbol: TSX:AEM
+  - symbol: TSX:WPM
+  - symbol: TSX:NTR
+  - symbol: TSX:CCO
+  - symbol: TSX:BCE
+  - symbol: TSX:FTS
+  - symbol: TSX:WSP
+  - symbol: NASDAQ:COST
+  - symbol: NYSE:UNH
+  - symbol: NASDAQ:ISRG
+  - symbol: NASDAQ:NVDA
+  - symbol: NASDAQ:MSFT
+  - symbol: NASDAQ:AAPL
+  - symbol: NASDAQ:AMZN
+  - symbol: NASDAQ:GOOGL
+  - symbol: NASDAQ:META
+  - symbol: NASDAQ:AVGO
+  - symbol: NASDAQ:TSLA
+  - symbol: NASDAQ:NFLX
+  - symbol: NASDAQ:AMD
+  - symbol: NASDAQ:ADBE
+  - symbol: NASDAQ:PEP
+  - symbol: NASDAQ:WMT
+  - symbol: NASDAQ:PLTR
+  - symbol: NYSE:JPM
+  - symbol: NYSE:BRK.B
+  - symbol: NYSE:V
+  - symbol: NYSE:MA
+  - symbol: NYSE:LLY
+  - symbol: NYSE:JNJ
+  - symbol: NYSE:XOM
+  - symbol: NYSE:CVX
+  - symbol: NYSE:HD
+  - symbol: NYSE:PG
+  - symbol: NYSE:KO
+  - symbol: NYSE:ORCL
+  - symbol: NYSE:CRM
+  - symbol: NYSE:BAC
+  - symbol: NYSE:GS
+  - symbol: NYSE:CAT
+  - symbol: NYSE:GE
