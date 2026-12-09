@@ -20,6 +20,10 @@ export const SITE = {
     branch: 'main',
   },
 
+  // The Cloudflare Worker's name (wrangler.jsonc "name"). Its workers.dev
+  // address redirects to `url`; preview builds of other branches do not.
+  workerName: 'ercm-site',
+
   // Pre-launch: keep search engines out of the workers.dev preview.
   // Flip to true at launch in Phase 6.
   indexable: false,

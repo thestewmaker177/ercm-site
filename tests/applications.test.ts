@@ -210,6 +210,11 @@ describe('canonical address', () => {
     expect(canonicalRedirect(new URL('http://127.0.0.1:8787/admin'))).toBeNull();
     expect(canonicalRedirect(new URL('http://localhost:4321/'))).toBeNull();
   });
+  it('leaves preview builds of other branches reachable', async () => {
+    const { canonicalRedirect } = await import('../src/lib/canonical');
+    expect(canonicalRedirect(new URL('https://rebrand-g2-ercm-site.ngoosen.workers.dev/'))).toBeNull();
+    expect(canonicalRedirect(new URL('https://3f2a91bc-ercm-site.ngoosen.workers.dev/research'))).toBeNull();
+  });
 });
 
 describe('under construction switch', () => {
