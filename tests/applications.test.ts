@@ -99,7 +99,7 @@ describe('validateApplication', () => {
 });
 
 describe('confirmation email', () => {
-  const c = { to: 'test@ualberta.ca', name: 'Test Applicant', id: 'ABC123XYZ', cohort: 'Winter 2027', decisionsBy: 'Monday, January 4, 2027', updated: false, replyTo: 'ercm@ualberta.ca', siteUrl: 'https://uacms.ca' };
+  const c = { to: 'test@ualberta.ca', name: 'Test Applicant', id: 'ABC123XYZ', cohort: 'Winter 2027', decisionsBy: 'Monday, January 4, 2027', updated: false, replyTo: 'uacms@ualberta.ca', siteUrl: 'https://uacms.ca' };
   it('is off until the key is set', async () => {
     const { sendConfirmation } = await import('../src/lib/applications/email');
     let called = false;
@@ -112,7 +112,7 @@ describe('confirmation email', () => {
     let body: any, headers: any;
     const ok = await sendConfirmation({ apiKey: 're_test' }, c, (async (_u: string, init: RequestInit) => { body = JSON.parse(String(init.body)); headers = init.headers; return new Response('{"id":"1"}'); }) as any);
     expect(ok).toBe('sent');
-    expect(body).toMatchObject({ to: ['test@ualberta.ca'], reply_to: 'ercm@ualberta.ca', from: 'UACMS Applications <applications@uacms.ca>' });
+    expect(body).toMatchObject({ to: ['test@ualberta.ca'], reply_to: 'uacms@ualberta.ca', from: 'UACMS Applications <applications@uacms.ca>' });
     expect(body.text).not.toContain('ABC123XYZ');
     expect(body.text).toContain('This email is your confirmation');
     expect(headers.Authorization).toBe('Bearer re_test');
@@ -127,7 +127,7 @@ describe('confirmation email', () => {
     const status = await sendConfirmation({ binding, apiKey: 're_test' }, c, (async () => { resendCalled = true; return new Response('{}'); }) as any);
     expect(status).toBe('sent');
     expect(resendCalled).toBe(false);
-    expect(sent).toMatchObject({ to: 'test@ualberta.ca', from: { name: 'UACMS Applications', email: 'applications@uacms.ca' }, replyTo: 'ercm@ualberta.ca' });
+    expect(sent).toMatchObject({ to: 'test@ualberta.ca', from: { name: 'UACMS Applications', email: 'applications@uacms.ca' }, replyTo: 'uacms@ualberta.ca' });
     expect(sent.text).not.toContain('ABC123XYZ');
   });
   it('explains Cloudflare plan and setup errors in plain words', async () => {
