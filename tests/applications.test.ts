@@ -112,7 +112,7 @@ describe('confirmation email', () => {
     let body: any, headers: any;
     const ok = await sendConfirmation({ apiKey: 're_test' }, c, (async (_u: string, init: RequestInit) => { body = JSON.parse(String(init.body)); headers = init.headers; return new Response('{"id":"1"}'); }) as any);
     expect(ok).toBe('sent');
-    expect(body).toMatchObject({ to: ['test@ualberta.ca'], reply_to: 'ercm@ualberta.ca', from: 'ERCM Applications <applications@ercm.ca>' });
+    expect(body).toMatchObject({ to: ['test@ualberta.ca'], reply_to: 'ercm@ualberta.ca', from: 'UACMS Applications <applications@ercm.ca>' });
     expect(body.text).not.toContain('ABC123XYZ');
     expect(body.text).toContain('This email is your confirmation');
     expect(headers.Authorization).toBe('Bearer re_test');
@@ -127,7 +127,7 @@ describe('confirmation email', () => {
     const status = await sendConfirmation({ binding, apiKey: 're_test' }, c, (async () => { resendCalled = true; return new Response('{}'); }) as any);
     expect(status).toBe('sent');
     expect(resendCalled).toBe(false);
-    expect(sent).toMatchObject({ to: 'test@ualberta.ca', from: { name: 'ERCM Applications', email: 'applications@ercm.ca' }, replyTo: 'ercm@ualberta.ca' });
+    expect(sent).toMatchObject({ to: 'test@ualberta.ca', from: { name: 'UACMS Applications', email: 'applications@ercm.ca' }, replyTo: 'ercm@ualberta.ca' });
     expect(sent.text).not.toContain('ABC123XYZ');
   });
   it('explains Cloudflare plan and setup errors in plain words', async () => {

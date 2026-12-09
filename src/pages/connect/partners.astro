@@ -8,7 +8,7 @@ import { SITE_SETTINGS as s } from '../../lib/settings';
 const partners = (await getCollection('partners', ({ data }) => data.active))
   .sort((a, b) => a.data.order - b.data.order || a.data.name.localeCompare(b.data.name));
 ---
-<BaseLayout title="Partners and sponsors" description="Organisations ERCM works with, and how to sponsor the club.">
+<BaseLayout title="Partners and sponsors" description="Organisations UACMS works with, and how to sponsor the club.">
   <PageHeader eyebrow="Connect" title="Partners and sponsors" standfirst="Organisations we work with, and how to become one." />
   {partners.length === 0 ? (
     <div class="mt-10 border-y border-rule py-10">

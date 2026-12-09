@@ -1,6 +1,6 @@
 ---
 name: "Example: moving-average slope"
-summary: "Placeholder showing the indicator page layout. A textbook trend measure, not an ERCM indicator and not tested."
+summary: "Placeholder showing the indicator page layout. A textbook trend measure, not a UACMS indicator and not tested."
 status: In development
 measures: |
   The direction and steepness of a moving average: whether price, smoothed over a set number of bars, is rising, falling or flat.

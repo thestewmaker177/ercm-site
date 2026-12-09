@@ -42,7 +42,7 @@ const mail = a.confirmation === 'sent' ? 'Sent' : a.confirmation === 'not config
     <div><dt class="label">Major / minor</dt><dd>{x.major}{x.minor ? ` / ${x.minor}` : ''}</dd></div>
     <div><dt class="label">Current year</dt><dd>{x.year}</dd></div>
     <div><dt class="label">Expected graduation</dt><dd>{x.graduation}</dd></div>
-    <div><dt class="label">Position in ERCM</dt><dd>{x.position ?? <span class="text-ink-2">None given</span>}</dd></div>
+    <div><dt class="label">Position in UACMS</dt><dd>{x.position ?? <span class="text-ink-2">None given</span>}</dd></div>
     <div><dt class="label">Modelling and research experience</dt><dd class="num">{scale(x.modellingExperience)}</dd></div>
     <div><dt class="label">Capital markets experience</dt><dd class="num">{scale(x.marketsExperience)}</dd></div>
     <div><dt class="label">Hours a week</dt><dd class="num">{x.hours}</dd></div>

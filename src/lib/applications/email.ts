@@ -34,7 +34,7 @@ export interface SendEmailBinding {
 
 export interface MailConfig { binding?: SendEmailBinding; apiKey?: string; from?: string }
 
-export const DEFAULT_FROM = 'ERCM Applications <applications@ercm.ca>';
+export const DEFAULT_FROM = 'UACMS Applications <applications@ercm.ca>';
 
 /** "Name <a@b.c>" -> { name, email }; a bare address -> the address. */
 export function parseFrom(from: string): string | { email: string; name: string } {
@@ -59,14 +59,14 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 export function confirmationMessage(c: ConfirmationInput): { subject: string; text: string; html: string } {
   const first = c.name.split(/\s+/)[0] || c.name;
   const subject = c.updated
-    ? `ERCM Analyst Program: your application was updated`
-    : `ERCM Analyst Program: application received`;
+    ? `UACMS Analyst Program: your application was updated`
+    : `UACMS Analyst Program: application received`;
   const lines = [
     `Hi ${first},`,
     '',
     c.updated
-      ? `We received your updated application for the ERCM Analyst Program, ${c.cohort}. It replaces your earlier one.`
-      : `Thank you for applying to the ERCM Analyst Program, ${c.cohort}. We received your application.`,
+      ? `We received your updated application for the UACMS Analyst Program, ${c.cohort}. It replaces your earlier one.`
+      : `Thank you for applying to the UACMS Analyst Program, ${c.cohort}. We received your application.`,
     '',
     'This email is your confirmation. You do not need to do anything else.',
     '',
@@ -76,16 +76,16 @@ export function confirmationMessage(c: ConfirmationInput): { subject: string; te
     '',
     c.replyTo ? `Questions? Reply to this email or write to ${c.replyTo}.` : 'Questions? Reply to this email.',
     '',
-    'ERCM (Equity Research & Capital Markets)',
+    'UACMS (University of Alberta Capital Markets Society)',
     c.siteUrl,
   ];
   const text = lines.join('\n');
   const html = `<!doctype html><html><body style="margin:0;background:#FDFDFC;font-family:'IBM Plex Sans',Arial,sans-serif;color:#14233F">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px">
-<p style="font-family:Georgia,serif;font-size:22px;font-weight:600;margin:0 0 4px">ERCM</p>
+<p style="font-family:Georgia,serif;font-size:22px;font-weight:600;margin:0 0 4px">UACMS</p>
 <div style="width:40px;height:3px;background:#C79A3A;margin-bottom:24px"></div>
 ${lines.slice(0, -2).map((l) => (l === '' ? '' : `<p style="font-size:15px;line-height:1.55;margin:0 0 14px">${esc(l)}</p>`)).join('\n')}
-<p style="font-size:13px;color:#5A6475;margin:24px 0 0">ERCM (Equity Research &amp; Capital Markets), a student group at the University of Alberta<br><a href="${esc(c.siteUrl)}" style="color:#5A6475">${esc(c.siteUrl.replace(/^https:\/\//, ''))}</a></p>
+<p style="font-size:13px;color:#5A6475;margin:24px 0 0">UACMS (University of Alberta Capital Markets Society), a student group at the University of Alberta<br><a href="${esc(c.siteUrl)}" style="color:#5A6475">${esc(c.siteUrl.replace(/^https:\/\//, ''))}</a></p>
 </div></body></html>`;
   return { subject, text, html };
 }

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "ERCM (Equity Research & Capital Markets) website: research publication and market tools.",
+  "description": "UACMS (University of Alberta Capital Markets Society) website: research publication and market tools.",
   "engines": {
     "node": ">=22.23.4"
   },

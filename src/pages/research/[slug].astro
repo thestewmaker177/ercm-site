@@ -35,7 +35,7 @@ const ld = {
   description: d.thesisLine,
   datePublished: isoDate(d.date),
   author: authorNames.map((name) => ({ '@type': 'Person', name })),
-  publisher: { '@type': 'Organization', name: 'ERCM (Equity Research & Capital Markets)' },
+  publisher: { '@type': 'Organization', name: 'University of Alberta Capital Markets Society' },
   about: { '@type': 'Corporation', name: d.company, tickerSymbol: `${d.exchange}:${d.ticker}` },
 };
 

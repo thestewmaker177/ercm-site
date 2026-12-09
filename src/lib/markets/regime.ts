@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-// ERCM GROWTH / INFLATION REGIME: the published classification rule.
+// UACMS GROWTH / INFLATION REGIME: the published classification rule.
 // The dashboard prints RULE below and plots classify(); both come from
 // this file, so the method shown and the method used can't diverge.
 //

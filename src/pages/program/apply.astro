@@ -30,7 +30,7 @@ let values: Record<string, string> = {};
 if (Astro.request.method === 'POST') {
   const origin = Astro.request.headers.get('origin');
   if (origin && origin !== Astro.url.origin) {
-    errors.form = 'This form can only be submitted from the ERCM site.';
+    errors.form = 'This form can only be submitted from the UACMS site.';
   } else if (site.maintenance) {
     errors.form = 'The site is closed for updates. Please try again soon.';
   } else if (phase !== 'open') {
@@ -81,7 +81,7 @@ const described = (k: keyof Errors, hint?: string) => [errors[k] ? `${k}-err` : 
 const ordinal = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'];
 const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.hours) : HOURS.start;
 ---
-<BaseLayout title="Apply: Analyst Program" description={`Apply to the ERCM Analyst Program, ${p.cohort}.`}>
+<BaseLayout title="Apply: Analyst Program" description={`Apply to the UACMS Analyst Program, ${p.cohort}.`}>
   <header class="border-b border-rule pb-8 pt-10 sm:pt-16">
     <p class="label mb-3"><a href="/program" class="text-ink-2 no-underline hover:text-ink">Analyst Program</a> / Apply</p>
     <h1 class="text-4xl sm:text-5xl">Apply for {p.cohort}</h1>
@@ -205,7 +205,7 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
           </div>
         </fieldset>
         <div>
-          <label for="position" class="font-medium">Current position in ERCM <span class="font-normal text-ink-2">(if applicable)</span></label>
+          <label for="position" class="font-medium">Current position in UACMS <span class="font-normal text-ink-2">(if applicable)</span></label>
           <input id="position" name="position" type="text" maxlength={LIMITS.short} value={values.position} class={fieldCls('position')} aria-invalid={!!errors.position} aria-describedby={described('position')} />
           <FieldError name="position" msg={errors.position} />
         </div>
@@ -250,7 +250,7 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
           </fieldset>
         ))}
         <div>
-          <label for="hours" class="font-medium">How many hours a week are you willing to commit as an ERCM Analyst?</label>
+          <label for="hours" class="font-medium">How many hours a week are you willing to commit as a UACMS Analyst?</label>
           <p id="hours-hint" class="text-sm text-ink-2">The program expects {p.hoursPerWeek} a week. Drag to set, from {HOURS.min} to {HOURS.max}.</p>
           <div class="mt-3 flex items-center gap-4">
             <input id="hours" name="hours" type="range" min={HOURS.min} max={HOURS.max} step="1" value={hoursValue} list="hours-ticks" class="w-full accent-ink" aria-describedby={described('hours', 'hours-hint')} />
@@ -281,7 +281,7 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
       <fieldset class="mt-12 space-y-4">
         <legend class="font-serif text-2xl">Confirm</legend>
         <div>
-          <label class="flex gap-3"><input id="consent" name="consent" type="checkbox" value="yes" class="mt-1 h-4 w-4 accent-ink" aria-describedby={described('consent')} /> <span>I have read <a href="/program/privacy" target="_blank">how ERCM handles applications</a>, including that they are deleted {p.retentionDays} days after decisions.</span></label>
+          <label class="flex gap-3"><input id="consent" name="consent" type="checkbox" value="yes" class="mt-1 h-4 w-4 accent-ink" aria-describedby={described('consent')} /> <span>I have read <a href="/program/privacy" target="_blank">how UACMS handles applications</a>, including that they are deleted {p.retentionDays} days after decisions.</span></label>
           <FieldError name="consent" msg={errors.consent} />
         </div>
       </fieldset>

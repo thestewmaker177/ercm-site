@@ -1,6 +1,6 @@
-# ERCM website
+# UACMS website
 
-The website for ERCM (Equity Research & Capital Markets), a student group at the University of Alberta. It's a research publication and a toolset, not a brochure.
+The website for UACMS, the University of Alberta Capital Markets Society, a student group at the University of Alberta. It's a research publication and a toolset, not a brochure.
 
 **Stack:** Astro 7, Tailwind 4, Decap CMS (Phase 1), hosted on Cloudflare Workers (free plan), deployed automatically from `main`.
 
@@ -108,7 +108,7 @@ The program's **phase** (`tba`, `upcoming`, `open`, `review`, `decided`) comes f
 **Confirmation email** (sent to each applicant after they apply, through Cloudflare Email Service; the `EMAIL` binding in `wrangler.jsonc`):
 1. Cloudflare dashboard > Compute > Email Service > Email Sending > **Onboard Domain** > choose `ercm.ca` > Done. Cloudflare adds the DNS records itself (MX, SPF and DKIM on `cf-bounce.ercm.ca`, plus DMARC if none exists). Usually ready in 5 to 15 minutes.
 2. Sending to applicants requires the **Workers Paid** plan (US$5 a month, 3,000 emails included). On the free plan Cloudflare only sends to addresses verified in your own account, so applicant emails fail and reviewers see why.
-3. Optional: a variable `CONFIRMATION_FROM` to change the sender (default `ERCM Applications <applications@ercm.ca>`). Replies go to the contact email in Site settings.
+3. Optional: a variable `CONFIRMATION_FROM` to change the sender (default `UACMS Applications <applications@ercm.ca>`). Replies go to the contact email in Site settings.
 
 Alternative without the paid plan: Resend's free plan (100 a day, 3,000 a month). Verify `ercm.ca` in Resend, add its DNS records in Cloudflare, and add the secret `RESEND_API_KEY`. If you also remove the `send_email` binding from `wrangler.jsonc`, the code uses Resend.
 

@@ -48,7 +48,7 @@ export const GET: APIRoute = async ({ url, request }) => {
   }
 
   if (!login || !isReviewer(login)) {
-    return page(403, 'Not a reviewer', `The GitHub account <strong>${(login ?? 'unknown').replace(/[<>&"]/g, '')}</strong> isn't on ERCM's list of application reviewers. Ask the site admin to add it.`);
+    return page(403, 'Not a reviewer', `The GitHub account <strong>${(login ?? 'unknown').replace(/[<>&"]/g, '')}</strong> isn't on UACMS's list of application reviewers. Ask the site admin to add it.`);
   }
 
   const headers = new Headers({ Location: '/admin/applications', 'Cache-Control': 'no-store' });

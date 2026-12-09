@@ -16,7 +16,7 @@ const COLS: [string, (a: ApplicationRow, x: Answers) => unknown][] = [
   ['minor', (_, x) => x.minor],
   ['current_year', (_, x) => x.year],
   ['expected_graduation', (_, x) => x.graduation],
-  ['ercm_position', (_, x) => x.position],
+  ['uacms_position', (_, x) => x.position],
   ['group_choice_1', (_, x) => x.groupRanking[0]],
   ['group_choice_2', (_, x) => x.groupRanking[1]],
   ['group_choice_3', (_, x) => x.groupRanking[2]],
@@ -25,7 +25,7 @@ const COLS: [string, (a: ApplicationRow, x: Answers) => unknown][] = [
   ['hours_per_week', (_, x) => x.hours],
   ['relevant_coursework', (_, x) => x.coursework],
   ['company_pitch', (_, x) => x.pitch],
-  ['why_ercm', (_, x) => x.why],
+  ['why_uacms', (_, x) => x.why],
   ['market_outlook_12m', (_, x) => x.outlook],
   ['anything_else', (_, x) => x.extra],
   ['files', (a) => a.file_kinds],
@@ -50,7 +50,7 @@ export const GET: APIRoute = async (ctx) => {
     COLS.map(([h]) => h).join(','),
     ...rows.map((a) => { const x = answersOf(a); return COLS.map(([, f]) => cell(f(a, x))).join(','); }),
   ].join('\r\n');
-  const file = `ercm-applications-${cohort.replace(/[^\w-]+/g, '-').toLowerCase() || 'all'}.csv`;
+  const file = `uacms-applications-${cohort.replace(/[^\w-]+/g, '-').toLowerCase() || 'all'}.csv`;
   return new Response('﻿' + csv, {
     headers: { ...PRIVATE_HEADERS, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${file}"` },
   });

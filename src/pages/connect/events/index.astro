@@ -7,7 +7,7 @@ import { splitEvents, fmtEventDate, type ClubEvent } from '../../../lib/events';
 const { upcoming, past } = await splitEvents(new Date());
 Astro.response.headers.set('Cache-Control', 'public, max-age=600');
 ---
-<BaseLayout title="Events" description="ERCM events: speakers, workshops and recruiting.">
+<BaseLayout title="Events" description="UACMS events: speakers, workshops and recruiting.">
   <PageHeader eyebrow="Connect" title="Events" standfirst="Speakers, workshops and recruiting sessions. Open to all students unless noted." />
 
   <section class="mt-10" aria-labelledby="up-h">

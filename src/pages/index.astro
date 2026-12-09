@@ -44,7 +44,7 @@ const ld = {
   '@type': 'Organization',
   name: `${SITE.shortName} (${SITE.name})`,
   url: SITE.url,
-  description: 'A student-led equity research and capital markets club at the University of Alberta.',
+  description: 'A student-led capital markets society at the University of Alberta.',
 };
 
 Astro.response.headers.set('Cache-Control', 'public, max-age=300');
@@ -57,7 +57,7 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
   <section class="grid items-center gap-10 border-b border-rule pb-12 pt-12 sm:pt-20 lg:grid-cols-[1.1fr_1fr]">
     <div>
       <p class="label mb-4">{SITE.name}</p>
-      <h1 class="max-w-[20ch] text-4xl sm:text-6xl">Student-led Equity Research and Capital Markets Club</h1>
+      <h1 class="max-w-[20ch] text-4xl sm:text-6xl">Student-led Capital Markets Society</h1>
       <p class="mt-6 max-w-[52ch] text-lg text-ink-2">Equity research written by students, held to a professional standard, and published with a public track record.</p>
       <p class="mt-8 flex flex-wrap gap-x-6 gap-y-2">
         <a href="/research">Read the research</a>
@@ -95,7 +95,7 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
       <a href="/research" class="text-sm">All reports</a>
     </div>
     {latest.length === 0 ? (
-      <p class="mt-6 text-ink-2">The first ERCM reports are in progress.</p>
+      <p class="mt-6 text-ink-2">The first UACMS reports are in progress.</p>
     ) : (
       <ul class="mt-6 grid gap-4 md:grid-cols-3">
         {latest.map(({ id, data: d }) => (

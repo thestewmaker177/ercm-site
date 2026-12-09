@@ -39,7 +39,7 @@ const catalysts = await upcomingCatalysts(snapshot, { now });
 
 Astro.response.headers.set('Cache-Control', 'public, max-age=120');
 ---
-<BaseLayout title="Macro dashboard" description="Canadian and US macro data that updates itself, with ERCM's growth and inflation regime reading.">
+<BaseLayout title="Macro dashboard" description="Canadian and US macro data that updates itself, with UACMS's growth and inflation regime reading.">
   <PageHeader eyebrow="Markets" title="Macro dashboard" standfirst="Canadian and US macro data, updated automatically from the Bank of Canada and the Federal Reserve Bank of St. Louis, with our growth and inflation regime reading." />
 
   <div class:list={['mt-6 text-sm', fresh ? 'text-ink-2' : 'border-l-2 border-gold bg-surface px-4 py-3 text-ink']} role={fresh ? undefined : 'status'}>

@@ -32,7 +32,7 @@ export const SECTIONS: Section[] = [
     group: 'public',
     phase: 2,
     built: true, // src/pages/research/index.astro
-    intro: 'Equity research written by ERCM analysts, free to read. Search and filter every report we have published.',
+    intro: 'Equity research written by UACMS analysts, free to read. Search and filter every report we have published.',
     pages: [
       { label: 'Track record', href: '/research/track-record', phase: 2, built: true, blurb: 'How each published call has played out, with a small-sample caveat.' },
     ],
@@ -57,7 +57,7 @@ export const SECTIONS: Section[] = [
     group: 'public',
     phase: 5,
     built: true,
-    intro: 'Technical-analysis indicators built and tested by ERCM, published with their logic and robustness results.',
+    intro: 'Technical-analysis indicators built and tested by UACMS, published with their logic and robustness results.',
     pages: [
       { label: 'Methodology', href: '/quant/methodology', phase: 5, built: true, blurb: 'How every indicator is built, tested and reported.' },
     ],
@@ -79,7 +79,7 @@ export const SECTIONS: Section[] = [
     group: 'club',
     phase: 4,
     built: true,
-    intro: 'Who ERCM is and where our people go.',
+    intro: 'Who UACMS is and where our people go.',
     pages: [
       { label: 'People', href: '/about/team', phase: 4, built: true, blurb: 'Directors and analysts.' },
       { label: 'Outcomes', href: '/about/outcomes', phase: 4, built: true, blurb: 'Role held here, next to role held now.' },
@@ -94,7 +94,7 @@ export const SECTIONS: Section[] = [
     intro: 'Events, partners and sponsorship, and how to reach us.',
     pages: [
       { label: 'Events', href: '/connect/events', phase: 4, built: true, blurb: 'Upcoming and past events.' },
-      { label: 'Partners', href: '/connect/partners', phase: 4, built: true, blurb: 'Organisations we work with, and how to sponsor ERCM.' },
+      { label: 'Partners', href: '/connect/partners', phase: 4, built: true, blurb: 'Organisations we work with, and how to sponsor UACMS.' },
       { label: 'Contact', href: '/connect/contact', phase: 4, built: true, blurb: 'Get in touch.' },
     ],
   },

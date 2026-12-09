@@ -10,7 +10,7 @@ const notes = (await getCollection('notes', ({ data }) => !data.draft))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 const withAuthors = await Promise.all(notes.map(async (n) => ({ n, authors: (await getEntries(n.data.authors)).map((a) => a.data.name) })));
 ---
-<BaseLayout title="Weekly notes" description="A dated weekly read on markets from ERCM.">
+<BaseLayout title="Weekly notes" description="A dated weekly read on markets from UACMS.">
   <PageHeader eyebrow="Markets" title="Weekly notes" standfirst="A short, dated read on the week in markets: what moved, what we're watching, and where the regime sits." />
   {notes.length === 0 ? (
     <div class="my-10 border-y border-rule py-10">

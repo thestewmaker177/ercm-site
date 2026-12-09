@@ -32,11 +32,11 @@ for (const c of catalysts) {
   byMonth.set(k, [...(byMonth.get(k) ?? []), c]);
 }
 const kindLabel: Record<string, string> = { earnings: 'Earnings', 'us-cpi': 'US data', 'us-jobs': 'US data', 'us-gdp': 'US data', 'us-pce': 'US data', fomc: 'Central bank', boc: 'Central bank', other: 'Event' };
-const sourceLabel: Record<Catalyst['source'], string> = { finnhub: 'Finnhub', cms: 'ERCM', fred: 'FRED', calendar: 'Official schedule' };
+const sourceLabel: Record<Catalyst['source'], string> = { finnhub: 'Finnhub', cms: 'UACMS', fred: 'FRED', calendar: 'Official schedule' };
 
 Astro.response.headers.set('Cache-Control', 'public, max-age=300');
 ---
-<BaseLayout title="Calendar" description="Upcoming earnings for ERCM's covered names, US data releases and central bank decisions.">
+<BaseLayout title="Calendar" description="Upcoming earnings for UACMS's covered names, US data releases and central bank decisions.">
   <PageHeader eyebrow="Markets" title="Calendar" standfirst="What's coming up: earnings for the companies we cover, major US data releases, and Fed and Bank of Canada decisions." />
 
   <div class="mt-8"><CatalystStrip catalysts={catalysts} now={now} /></div>
@@ -73,7 +73,7 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
         </div>
       ))
     )}
-    <p class="mt-3 text-xs text-ink-2">Earnings dates come from Finnhub for US-listed and cross-listed names, and from ERCM for Canadian-only names. Release dates come from FRED; central bank dates from the Fed's and the Bank of Canada's published schedules. Dates can move; check the company or agency before relying on one.</p>
+    <p class="mt-3 text-xs text-ink-2">Earnings dates come from Finnhub for US-listed and cross-listed names, and from UACMS for Canadian-only names. Release dates come from FRED; central bank dates from the Fed's and the Bank of Canada's published schedules. Dates can move; check the company or agency before relying on one.</p>
   </section>
 
   <section id="past" class="mt-14 scroll-mt-6" aria-labelledby="past-h">

@@ -1,12 +1,12 @@
 // ─────────────────────────────────────────────────────────────
-// ERCM site config: the ONE place for values that change when
+// UACMS site config: the ONE place for values that change when
 // the repo moves to a club account, the domain is bought, or
 // reviewers change. Everything else in the codebase reads from here.
 // ─────────────────────────────────────────────────────────────
 
 export const SITE = {
-  shortName: 'ERCM',
-  name: 'Equity Research & Capital Markets',
+  shortName: 'UACMS',
+  name: 'University of Alberta Capital Markets Society',
   affiliation: 'A student group at the University of Alberta',
 
   // Live URL. Used for canonical URLs and as the CMS "view live site" link.
