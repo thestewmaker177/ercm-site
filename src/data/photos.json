@@ -1,0 +1,31 @@
+{
+  "arts-building": {
+    "width": 1024,
+    "height": 500,
+    "widths": [
+      480,
+      800,
+      1024
+    ]
+  },
+  "business-building": {
+    "width": 1200,
+    "height": 675,
+    "widths": [
+      480,
+      800,
+      1200
+    ]
+  },
+  "edmonton-skyline": {
+    "width": 3000,
+    "height": 2000,
+    "widths": [
+      480,
+      800,
+      1200,
+      1600,
+      2400
+    ]
+  }
+}

@@ -1,10 +1,10 @@
 ---
-// Standard page opening: section eyebrow, serif H1, optional standfirst.
+// Standard page opening: G2 eyebrow (rule + label), serif H1, optional standfirst.
 interface Props { eyebrow?: string; title: string; standfirst?: string }
 const { eyebrow, title, standfirst } = Astro.props;
 ---
 <header class="border-b border-rule pb-8 pt-10 sm:pt-16">
-  {eyebrow && <p class="label mb-3">{eyebrow}</p>}
+  {eyebrow && <p class="label eyebrow mb-3">{eyebrow}</p>}
   <h1 class="text-4xl sm:text-5xl">{title}</h1>
   {standfirst && <p class="mt-4 max-w-[60ch] text-lg text-ink-2">{standfirst}</p>}
 </header>

@@ -1,18 +1,21 @@
 ---
-// Home: the shop window. Everything below the statement is pulled live
-// from the other sections, and the page renders on each request so the
-// catalyst countdowns and the recruiting banner are always current.
-//   1. One-line statement + decorative candlestick hero
-//   2. Analyst Program banner (only while applications are open or about to open)
-//   3. Next three catalysts (live)
+// Home: the shop window, laid out as design G2. Everything below the
+// statement is pulled live from the other sections, and the page renders
+// on each request so the catalyst countdowns and the recruiting banner
+// are always current.
+//   1. Statement over a full-width tinted photo
+//   2. Figures row
+//   3. Coverage groups (from Site settings > Analyst Program)
 //   4. Three most recent reports
-//   5. Newest indicator
-//   6. Partner logos (only if there are partners)
+//   5. Analyst Program photo band (only while applications are open or about to open)
+//   6. Newest indicator
+//   7. Next three catalysts (live)
+//   8. Partner logos (only if there are partners)
 export const prerender = false;
 
 import { env } from 'cloudflare:workers';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import HeroCandles from '../components/home/HeroCandles.astro';
+import Photo from '../components/Photo.astro';
 import TickerTape from '../components/home/TickerTape.astro';
 import CatalystStrip from '../components/markets/CatalystStrip.astro';
 import CallBadge from '../components/CallBadge.astro';
@@ -39,6 +42,15 @@ const phase = programPhase(PROGRAM, now);
 const opensSoon = phase === 'upcoming' && PROGRAM.opens.valueOf() - now.valueOf() < 14 * 86_400_000;
 partners.sort((a, b) => a.data.order - b.data.order);
 
+// G2 figures row. The coverage-group count follows the CMS; the other two
+// figures restate the Quant Lab line ("about 300 instruments in six asset
+// classes") and change with it.
+const figures = [
+  { value: String(PROGRAM.coverageGroups.length), label: 'Coverage groups' },
+  { value: '~300', label: 'Instruments per test' },
+  { value: '6', label: 'Asset classes screened' },
+];
+
 const ld = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
@@ -53,43 +65,55 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
   <TickerTape slot="below-header" snapshot={snapshot} now={now} />
   <script type="application/ld+json" set:html={JSON.stringify(ld)} />
 
-  <!-- 1. Statement -->
-  <section class="grid items-center gap-10 border-b border-rule pb-12 pt-12 sm:pt-20 lg:grid-cols-[1.1fr_1fr]">
-    <div>
-      <p class="label mb-4">{SITE.name}</p>
-      <h1 class="max-w-[20ch] text-4xl sm:text-6xl">Student-led Capital Markets Society</h1>
-      <p class="mt-6 max-w-[52ch] text-lg text-ink-2">Equity research written by students, held to a professional standard, and published with a public track record.</p>
-      <p class="mt-8 flex flex-wrap gap-x-6 gap-y-2">
-        <a href="/research">Read the research</a>
-        <a href="/markets/dashboard">Open the macro dashboard</a>
-      </p>
-    </div>
-    <div class="hidden sm:block"><HeroCandles /></div>
+  <!-- 1. Statement over the photo -->
+  <section slot="hero" class="on-pine" aria-labelledby="hero-h">
+    <Photo
+      name="edmonton-skyline"
+      alt="Downtown Edmonton and the Walterdale Bridge over the North Saskatchewan River at dusk"
+      eager
+      scrim
+      position="50% 62%"
+      class="h-[32rem] sm:h-[30rem] lg:h-[32rem]"
+    >
+      <div class="photo-content mx-auto flex h-full max-w-6xl flex-col justify-end px-4 pb-12 sm:px-6 sm:pb-14">
+        <p class="label eyebrow on-photo mb-4">{SITE.name}</p>
+        <h1 id="hero-h" class="max-w-[20ch] text-4xl leading-[1.04] sm:text-6xl">Student-led Capital Markets Society</h1>
+        <p class="mt-6 max-w-[52ch] text-lg text-pine-ink">Equity research written by students, held to a professional standard, and published with a public track record.</p>
+        <p class="mt-8 flex flex-wrap gap-x-7 gap-y-2">
+          <a href="/research">Read the research</a>
+          <a href="/markets/dashboard">Open the macro dashboard</a>
+        </p>
+      </div>
+    </Photo>
   </section>
 
-  <!-- 2. Analyst Program banner -->
-  {phase === 'open' && (
-    <section class="mt-10 flex flex-wrap items-center justify-between gap-4 border-l-4 border-gold bg-surface px-6 py-5" aria-label="Analyst Program applications">
-      <div>
-        <p class="label text-ink">Analyst Program · {PROGRAM.cohort}</p>
-        <p class="mt-1 font-serif text-2xl">Applications are open until {fmtWhen(PROGRAM.closes, false)}.</p>
-        <p class="mt-1 text-ink-2">Open to students with some finance or accounting experience. The top reports are published on this site.</p>
+  <!-- 2. Figures -->
+  <section aria-label={`${SITE.shortName} in figures`} class="grid grid-cols-3 border-b border-rule">
+    {figures.map((f, i) => (
+      <div class:list={['py-6 sm:py-8', i > 0 && 'border-l border-rule pl-4 sm:pl-7']}>
+        <p class="num text-3xl leading-none text-ink sm:text-5xl">{f.value}</p>
+        <p class="label mt-3">{f.label}</p>
       </div>
-      <a href="/program/apply" class="rounded-sm bg-gold px-5 py-2.5 font-medium text-ink no-underline hover:bg-ink hover:text-ground">Apply now</a>
-    </section>
-  )}
-  {opensSoon && (
-    <p class="mt-10 border-l-2 border-gold bg-surface px-5 py-3">
-      <span class="label mr-2 text-ink">Analyst Program</span>Applications for {PROGRAM.cohort} open {fmtWhen(PROGRAM.opens, false)}. <a href="/program">Read about it</a>
-    </p>
-  )}
+    ))}
+  </section>
 
-  <!-- 3. Next three catalysts -->
-  <div class="mt-10"><CatalystStrip catalysts={catalysts} now={now} /></div>
-  <p class="mt-2 text-right text-sm"><a href="/markets/calendar">Full calendar</a></p>
+  <!-- 3. Coverage groups -->
+  <section aria-labelledby="groups-h" class="border-b border-rule">
+    <h2 id="groups-h" class="label pt-7">Coverage groups</h2>
+    <ul class="grid sm:grid-cols-3">
+      {PROGRAM.coverageGroups.map((g, i) => (
+        <li class:list={['border-rule', i > 0 && 'border-t sm:border-l sm:border-t-0 sm:pl-6']}>
+          <a href="/program#how" class="flex items-center justify-between gap-3 py-5 font-serif text-xl text-ink no-underline hover:text-gold-ink sm:py-6 sm:text-[1.375rem]">
+            <span>{g}</span>
+            <span aria-hidden="true" class="font-sans text-lg text-gold">&rarr;</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
 
   <!-- 4. Latest research -->
-  <section class="mt-12" aria-labelledby="latest-h">
+  <section class="mt-14" aria-labelledby="latest-h">
     <div class="flex items-baseline justify-between gap-4 border-b border-rule pb-2">
       <h2 id="latest-h" class="text-3xl">Latest research</h2>
       <a href="/research" class="text-sm">All reports</a>
@@ -119,8 +143,40 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
     )}
   </section>
 
-  <!-- 5. Newest indicator -->
-  <section class="mt-12 grid gap-6 lg:grid-cols-[1fr_2fr]" aria-labelledby="quant-h">
+  <!-- 5. Analyst Program photo band -->
+  {(phase === 'open' || opensSoon) && (
+    <section class="on-pine mt-14" aria-label="Analyst Program applications">
+      <Photo
+        name="arts-building"
+        alt="The ivy-covered brick front of the Arts Building at the University of Alberta in autumn"
+        sizes="(min-width: 1152px) 1104px, 100vw"
+        scrim
+        position="50% 40%"
+      >
+        <div class="photo-content flex flex-wrap items-center justify-between gap-5 px-6 py-9 sm:px-10 sm:py-11">
+          {phase === 'open' ? (
+            <>
+              <div>
+                <p class="label eyebrow on-photo mb-3">Analyst Program · {PROGRAM.cohort}</p>
+                <p class="font-serif text-2xl text-pine-ink sm:text-[2rem] sm:leading-tight">Applications are open until {fmtWhen(PROGRAM.closes, false)}.</p>
+                <p class="mt-2 max-w-[54ch] text-pine-ink-2">Open to students with some finance or accounting experience. The top reports are published on this site.</p>
+              </div>
+              <a href="/program/apply" class="rounded-sm bg-gold px-6 py-3 font-semibold whitespace-nowrap text-ink no-underline hover:bg-pine-ink hover:text-ink">Apply now</a>
+            </>
+          ) : (
+            <div>
+              <p class="label eyebrow on-photo mb-3">Analyst Program</p>
+              <p class="font-serif text-2xl text-pine-ink sm:text-[2rem] sm:leading-tight">Applications for {PROGRAM.cohort} open {fmtWhen(PROGRAM.opens, false)}.</p>
+              <p class="mt-3"><a href="/program">Read about it</a></p>
+            </div>
+          )}
+        </div>
+      </Photo>
+    </section>
+  )}
+
+  <!-- 6. Newest indicator -->
+  <section class="mt-14 grid gap-6 lg:grid-cols-[1fr_2fr]" aria-labelledby="quant-h">
     <div>
       <h2 id="quant-h" class="text-3xl">From the Quant Lab</h2>
       <p class="mt-2 text-ink-2">Indicators tested on about 300 instruments in six asset classes before we publish them.</p>
@@ -143,7 +199,11 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
     )}
   </section>
 
-  <!-- 6. Partners -->
+  <!-- 7. Next three catalysts -->
+  <div class="mt-14"><CatalystStrip catalysts={catalysts} now={now} /></div>
+  <p class="mt-2 text-right text-sm"><a href="/markets/calendar">Full calendar</a></p>
+
+  <!-- 8. Partners -->
   {partners.length > 0 && (
     <section class="mt-14 border-t border-rule pt-8" aria-labelledby="partners-h">
       <h2 id="partners-h" class="label mb-5">Partners</h2>

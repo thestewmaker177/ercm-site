@@ -17,18 +17,19 @@ const club = SECTIONS.filter((s) => s.group === 'club');
 const recruiting = programPhase() === 'open';
 const joinHref = recruiting ? '/program/apply' : '/program';
 const joinClass = recruiting
-  ? 'bg-gold text-ink border-gold hover:bg-ink hover:text-ground hover:border-ink'
-  : 'bg-transparent text-ink border-ink/30 hover:border-ink';
+  ? 'bg-gold text-ink border-gold hover:bg-pine-ink hover:border-pine-ink'
+  : 'bg-transparent text-champagne border-champagne/60 hover:border-champagne hover:text-pine-ink';
 
-const linkBase = 'text-sm no-underline py-1 border-b-2 transition-colors';
+// G2: uppercase, tracked nav in light ink on the pine bar.
+const linkBase = 'text-xs font-semibold uppercase tracking-[0.07em] no-underline py-1 border-b-2 transition-colors';
 const linkState = (href: string) =>
   isActive(path, href)
-    ? 'text-ink border-gold font-medium'
-    : 'text-ink-2 border-transparent hover:text-ink';
+    ? 'text-pine-ink border-champagne'
+    : 'text-pine-ink-2 border-transparent hover:text-pine-ink';
 ---
-<header class="relative z-20 border-b border-rule bg-ground print:hidden">
+<header class="on-pine relative z-20 bg-pine print:hidden">
   <div class="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 sm:px-6">
-    <Wordmark />
+    <Wordmark tone="light" />
 
     <nav aria-label="Primary" class="ml-8 hidden flex-1 items-center lg:flex">
       <ul class="flex items-center gap-6">
@@ -36,7 +37,7 @@ const linkState = (href: string) =>
           <li><a href={s.href} class:list={[linkBase, linkState(s.href)]} aria-current={isActive(path, s.href) ? 'page' : undefined}>{s.label}</a></li>
         ))}
       </ul>
-      <span class="mx-6 h-4 w-px bg-rule" aria-hidden="true"></span>
+      <span class="mx-6 h-3.5 w-px bg-pine-ink-2/50" aria-hidden="true"></span>
       <ul class="flex items-center gap-6">
         {club.map((s) => (
           <li><a href={s.href} class:list={[linkBase, linkState(s.href)]} aria-current={isActive(path, s.href) ? 'page' : undefined}>{s.label}</a></li>
@@ -46,11 +47,11 @@ const linkState = (href: string) =>
 
     <a
       href={joinHref}
-      class:list={['ml-auto rounded-sm border px-3.5 py-1.5 text-sm font-medium no-underline transition-colors lg:ml-0', joinClass]}
+      class:list={['ml-auto rounded-sm border px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.07em] no-underline transition-colors lg:ml-0', joinClass]}
     >Join</a>
 
     <details class="group lg:hidden">
-      <summary class="flex cursor-pointer list-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-ink [&::-webkit-details-marker]:hidden">
+      <summary class="flex cursor-pointer list-none items-center gap-2 rounded-sm px-2 py-1.5 text-xs font-semibold uppercase tracking-[0.07em] text-pine-ink focus-visible:outline-pine-ink [&::-webkit-details-marker]:hidden">
         <span class="group-open:hidden">Menu</span>
         <span class="hidden group-open:inline">Close</span>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" class="group-open:hidden">
@@ -60,12 +61,12 @@ const linkState = (href: string) =>
           <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.5" />
         </svg>
       </summary>
-      <nav aria-label="Primary" class="absolute inset-x-0 top-full border-b border-rule bg-ground px-4 pb-6 pt-2 shadow-sm sm:px-6">
+      <nav aria-label="Primary" class="absolute inset-x-0 top-full border-b border-pine-ink-2/30 bg-pine px-4 pb-6 pt-2 shadow-sm sm:px-6">
         {[pub, club].map((group, i) => (
-          <ul class:list={['grid gap-1', i === 1 && 'mt-4 border-t border-rule pt-4']}>
+          <ul class:list={['grid gap-1', i === 1 && 'mt-4 border-t border-pine-ink-2/30 pt-4']}>
             {group.map((s) => (
               <li>
-                <a href={s.href} class:list={['block py-2 text-base no-underline', isActive(path, s.href) ? 'font-medium text-ink' : 'text-ink-2']} aria-current={isActive(path, s.href) ? 'page' : undefined}>
+                <a href={s.href} class:list={['block py-2 text-base no-underline', isActive(path, s.href) ? 'font-medium text-pine-ink' : 'text-pine-ink-2 hover:text-pine-ink']} aria-current={isActive(path, s.href) ? 'page' : undefined}>
                   {s.label}
                 </a>
               </li>

@@ -1,0 +1,47 @@
+---
+// A photograph with the green tint multiplied over it (the tint is CSS:
+// .photo in src/styles/global.css). Sizes come from src/data/photos.json,
+// written by `npm run photos`. To change a photo, replace its original in
+// src/assets/photos and rerun that script: no editing, no tinting.
+//
+//   name      file name of the original, without extension
+//   alt       what the photo shows; "" only if it is purely decorative
+//   sizes     how wide it renders, for the browser to pick a file
+//   eager     true for the first photo on a page (loads immediately)
+//   position  object-position, to keep the subject in frame when cropped
+//   scrim     true when text sits on top (darker band at the bottom)
+import PHOTOS from '../data/photos.json';
+
+interface Props {
+  name: keyof typeof PHOTOS;
+  alt: string;
+  sizes?: string;
+  eager?: boolean;
+  position?: string;
+  scrim?: boolean;
+  class?: string;
+}
+const { name, alt, sizes = '100vw', eager = false, position = '50% 50%', scrim = false, class: cls } = Astro.props;
+const p = PHOTOS[name];
+const set = (ext: string) => p.widths.map((w) => `/photos/${name}-${w}.${ext} ${w}w`).join(', ');
+const fallback = p.widths.find((w) => w >= 1200) ?? p.widths.at(-1);
+---
+<div class:list={['photo', scrim && 'photo-scrim', cls]}>
+  <picture>
+    <source type="image/avif" srcset={set('avif')} sizes={sizes} />
+    <source type="image/webp" srcset={set('webp')} sizes={sizes} />
+    <img
+      src={`/photos/${name}-${fallback}.jpg`}
+      srcset={set('jpg')}
+      sizes={sizes}
+      alt={alt}
+      width={p.width}
+      height={p.height}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding={eager ? 'sync' : 'async'}
+      fetchpriority={eager ? 'high' : 'auto'}
+      style={`object-position:${position}`}
+    />
+  </picture>
+  <slot />
+</div>

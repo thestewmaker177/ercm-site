@@ -15,7 +15,8 @@
     "deploy": "astro build && wrangler deploy",
     "generate-types": "wrangler types",
     "test": "vitest run",
-    "fixture": "MAKE_FIXTURE=1 vitest run tests/fixture.test.ts"
+    "fixture": "MAKE_FIXTURE=1 vitest run tests/fixture.test.ts",
+    "photos": "node scripts/build-photos.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.10",

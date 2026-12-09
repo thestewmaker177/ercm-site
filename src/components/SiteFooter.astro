@@ -7,22 +7,22 @@ import { SITE } from '../../site.config.mjs';
 import Wordmark from './Wordmark.astro';
 import Disclaimer from './Disclaimer.astro';
 ---
-<footer class="mt-24 border-t border-rule bg-ground print:hidden">
+<footer class="on-pine mt-24 bg-pine print:hidden">
   <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
     <div class="grid gap-10 md:grid-cols-[1fr_3fr]">
       <div>
-        <Wordmark />
-        <p class="mt-3 text-sm text-ink">{SITE.name}</p>
-        <p class="text-sm text-ink-2">{SITE.affiliation}</p>
+        <Wordmark tone="light" />
+        <p class="mt-3 text-sm text-pine-ink">{SITE.name}</p>
+        <p class="text-sm text-pine-ink-2">{SITE.affiliation}</p>
       </div>
 
       <nav aria-label="Site map" class="grid grid-cols-2 gap-8 sm:grid-cols-3">
         {SECTIONS.map((s) => (
           <div>
-            <p class="label mb-2"><a href={s.href} class="text-ink-2 no-underline hover:text-ink">{s.label}</a></p>
+            <p class="mb-2 text-[0.8125rem] font-semibold uppercase tracking-[0.04em]"><a href={s.href} class="text-pine-ink no-underline hover:underline">{s.label}</a></p>
             <ul class="space-y-1.5 text-sm">
               {s.pages.map((p) => (
-                <li><a href={p.href} class="text-ink no-underline hover:underline">{p.label}</a></li>
+                <li><a href={p.href} class="text-pine-ink-2 no-underline hover:text-pine-ink hover:underline">{p.label}</a></li>
               ))}
             </ul>
           </div>
@@ -30,9 +30,9 @@ import Disclaimer from './Disclaimer.astro';
       </nav>
     </div>
 
-    <div class="mt-12 border-t border-rule pt-6">
+    <div class="mt-12 border-t border-pine-ink-2/35 pt-6">
       <Disclaimer variant="footer" />
-      <p class="mt-6 text-xs text-ink-2">© {SITE.name}. Not an official publication of the University of Alberta.</p>
+      <p class="mt-6 text-xs text-pine-ink-2">© {SITE.name}. Not an official publication of the University of Alberta.</p>
     </div>
   </div>
 </footer>
