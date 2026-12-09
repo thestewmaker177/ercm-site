@@ -225,3 +225,19 @@ describe('under construction switch', () => {
     expect(s.maintenanceMessage).toBeUndefined();
   });
 });
+
+describe('research and placements switches', () => {
+  it('are off unless set', async () => {
+    const { siteSettingsSchema } = await import('../src/lib/settings');
+    const s = siteSettingsSchema.parse({ aboutHeadline: 'x', aboutBody: 'y' });
+    expect(s.showResearch).toBe(false);
+    expect(s.showPlacements).toBe(false);
+  });
+  it('keep switched-off pages out of every menu', async () => {
+    const { SECTIONS } = await import('../src/lib/nav');
+    const { FEATURES } = await import('../src/lib/settings');
+    const hrefs = SECTIONS.flatMap((s) => s.pages.map((p) => p.href));
+    expect(hrefs.includes('/research/track-record')).toBe(FEATURES.research);
+    expect(hrefs.includes('/about/outcomes')).toBe(FEATURES.placements);
+  });
+});
