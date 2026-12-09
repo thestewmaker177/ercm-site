@@ -12,6 +12,8 @@ import Change from '../../components/Change.astro';
 import TrackChart from '../../components/TrackChart.astro';
 import { realReports, callStatus, fmtNumber, fmtShortDate } from '../../lib/reports';
 import { METHOD, MIN_CLOSED_FOR_HIT_RATE, directional, targetReached } from '../../lib/track-record';
+import { FEATURES } from '../../lib/settings';
+import ComingSoon from '../../components/research/ComingSoon.astro';
 
 const calls = (await realReports()).map((r) => ({ r, s: callStatus(r, new Date()) }));
 Astro.response.headers.set('Cache-Control', 'public, max-age=600');
@@ -29,6 +31,8 @@ const th = 'label px-3 py-2.5 text-left font-medium';
 ---
 <BaseLayout title="Track record" description="Every UACMS call and how it played out, graded by a published method.">
   <PageHeader eyebrow="Research" title="Track record" standfirst="Every call we have published and how it played out, graded by the method below." />
+
+  {!FEATURES.research ? <ComingSoon /> : (<>
 
   <aside class="mt-8 border-l-2 border-gold bg-surface px-5 py-4 text-sm">
     <p class="label mb-1 text-ink">Small sample</p>
@@ -112,4 +116,5 @@ const th = 'label px-3 py-2.5 text-left font-medium';
       {METHOD.map((m) => <li class="pl-1">{m}</li>)}
     </ol>
   </section>
+  </>)}
 </BaseLayout>

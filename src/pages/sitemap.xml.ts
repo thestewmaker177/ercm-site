@@ -5,6 +5,7 @@ import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { SITE } from '../../site.config.mjs';
 import { SECTIONS } from '../lib/nav';
+import { realReports } from '../lib/reports';
 import { EXPLAINERS } from '../lib/markets/explainers';
 
 export const prerender = true;
@@ -17,7 +18,7 @@ export const GET: APIRoute = async () => {
     { path: '/program/privacy' },
     ...EXPLAINERS.map((e) => ({ path: `/markets/calendar/${e.slug}` })),
   ];
-  for (const r of await getCollection('reports', ({ data }) => !data.draft && !data.placeholder)) urls.push({ path: `/research/${r.id}`, lastmod: iso(r.data.date) });
+  for (const r of await realReports()) urls.push({ path: `/research/${r.id}`, lastmod: iso(r.data.date) });
   for (const i of await getCollection('indicators', ({ data }) => !data.draft && !data.placeholder)) urls.push({ path: `/quant/${i.id}`, lastmod: iso(i.data.testedOn ?? i.data.date) });
   for (const n of await getCollection('notes', ({ data }) => !data.draft && !data.placeholder)) urls.push({ path: `/markets/notes/${n.id}`, lastmod: iso(n.data.date) });
   for (const e of await getCollection('events', ({ data }) => !data.draft && !data.placeholder)) urls.push({ path: `/connect/events/${e.id}` });

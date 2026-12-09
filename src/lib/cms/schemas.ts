@@ -4,7 +4,7 @@
 import { z } from 'astro/zod';
 import {
   reportSchema, teamSchema, coverageSchema, indicatorSchema, noteSchema, eventSchema,
-  calendarEventSchema, partnerSchema, pageSchema,
+  calendarEventSchema, partnerSchema, pageSchema, placementSchema,
 } from '../../content.config';
 import { programSchema, siteSettingsSchema } from '../settings';
 
@@ -19,6 +19,7 @@ export const SCHEMAS: Record<string, AnyZod> = {
   notes: noteSchema as any,
   events: eventSchema as any,
   partners: partnerSchema as any,
+  placements: placementSchema as any,
 };
 
 /** Single-file collections: `${collection}/${file}` -> schema of the whole file. */

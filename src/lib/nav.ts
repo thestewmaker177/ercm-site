@@ -5,7 +5,11 @@
 // `built` recorded which pages were still placeholders during the build
 // phases. Every page is now real; a new section added later should get
 // its own page file in src/pages/.
+//
+// `requires` ties a page to a Site settings switch (src/lib/settings.ts):
+// while the switch is off, the page drops out of every menu and the sitemap.
 // ─────────────────────────────────────────────────────────────
+import { FEATURES } from './settings';
 
 export interface Page {
   label: string;
@@ -13,6 +17,7 @@ export interface Page {
   phase: number;
   blurb: string;
   built?: boolean;
+  requires?: keyof typeof FEATURES;
 }
 
 export interface Section {
@@ -25,7 +30,7 @@ export interface Section {
   pages: Page[];
 }
 
-export const SECTIONS: Section[] = [
+const ALL_SECTIONS: Section[] = [
   {
     label: 'Research',
     href: '/research',
@@ -34,7 +39,7 @@ export const SECTIONS: Section[] = [
     built: true, // src/pages/research/index.astro
     intro: 'Equity research written by UACMS analysts, free to read. Search and filter every report we have published.',
     pages: [
-      { label: 'Track record', href: '/research/track-record', phase: 2, built: true, blurb: 'How each published call has played out, with a small-sample caveat.' },
+      { label: 'Track record', href: '/research/track-record', phase: 2, built: true, requires: 'research', blurb: 'How each published call has played out, with a small-sample caveat.' },
     ],
   },
   {
@@ -82,7 +87,7 @@ export const SECTIONS: Section[] = [
     intro: 'Who UACMS is and where our people go.',
     pages: [
       { label: 'People', href: '/about/team', phase: 4, built: true, blurb: 'Directors and analysts.' },
-      { label: 'Outcomes', href: '/about/outcomes', phase: 4, built: true, blurb: 'Role held here, next to role held now.' },
+      { label: 'Outcomes', href: '/about/outcomes', phase: 4, built: true, requires: 'placements', blurb: 'Where our analysts go after the program.' },
     ],
   },
   {
@@ -99,6 +104,12 @@ export const SECTIONS: Section[] = [
     ],
   },
 ];
+
+/** The site map as visitors see it: pages behind a switch that is off are left out. */
+export const SECTIONS: Section[] = ALL_SECTIONS.map((s) => ({
+  ...s,
+  pages: s.pages.filter((p) => !p.requires || FEATURES[p.requires]),
+}));
 
 /** Normalise a pathname so /research, /research.html and /research/ all match. */
 export function normalise(path: string): string {

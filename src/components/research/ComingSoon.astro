@@ -1,0 +1,11 @@
+---
+// Shown wherever research appears while Site settings > "Show published
+// research" is off. One message, one place to change it.
+//   bare: just the line, for a section that already has its own rules.
+interface Props { bare?: boolean }
+const { bare = false } = Astro.props;
+const MESSAGE = 'Our research reports are coming soon.';
+---
+{bare
+  ? <p class="mt-6 font-serif text-2xl">{MESSAGE}</p>
+  : <div class="my-10 border-y border-rule py-10"><p class="font-serif text-2xl">{MESSAGE}</p></div>}

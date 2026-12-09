@@ -46,6 +46,8 @@ export const siteSettingsSchema = z.object({
   // closed notice instead of its content (after the next publish). The
   // CMS (/admin) and reviewer pages keep working so it can be turned off.
   maintenance: z.boolean().default(false),
+  showResearch: z.boolean().default(false),
+  showPlacements: z.boolean().default(false),
   maintenanceMessage: text,
   contactEmail: email,
   instagram: url,
@@ -62,6 +64,19 @@ export const siteSettingsSchema = z.object({
 
 export const PROGRAM = programSchema.parse(parse(programRaw));
 export const SITE_SETTINGS = siteSettingsSchema.parse(parse(siteRaw));
+
+/**
+ * The on/off switches in Site settings. Pages read these at build time, so a
+ * change goes live with the rebuild that every CMS publish triggers.
+ *   research    off: no report pages are built, and every place research
+ *               appears says the reports are coming soon.
+ *   placements  off: "Where our analysts go" (home, /about/outcomes and its
+ *               nav link) is not built at all.
+ */
+export const FEATURES = {
+  research: SITE_SETTINGS.showResearch,
+  placements: SITE_SETTINGS.showPlacements,
+} as const;
 
 // ── Program phase: drives the Join button, program page and the form ──
 export type ProgramPhase = 'tba' | 'upcoming' | 'open' | 'review' | 'decided';

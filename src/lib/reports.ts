@@ -1,11 +1,17 @@
 // Shared report logic, so every page agrees on what "published",
 // "real", "open" and "closed" mean.
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { FEATURES } from './settings';
 
 export type Report = CollectionEntry<'reports'>;
 
-/** Published reports (drafts excluded), newest first. Includes placeholders. */
+/**
+ * Published reports (drafts excluded), newest first. Includes placeholders.
+ * Empty while Site settings > "Show published research" is off, so no page
+ * can list or link to a report.
+ */
 export async function publishedReports(): Promise<Report[]> {
+  if (!FEATURES.research) return [];
   const all = await getCollection('reports', ({ data }) => !data.draft);
   return all.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }

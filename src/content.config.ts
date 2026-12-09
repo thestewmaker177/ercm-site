@@ -176,6 +176,20 @@ export const partnerSchema = z.object({
   ...flags,
 });
 
+// ── Placement ── "Where our analysts go" ─────────────────────
+// One file per analyst placement. Shown on the home page and
+// /about/outcomes while Site settings > "Show 'Where our analysts go'" is on.
+export const placementSchema = z.object({
+  firm: z.string().min(1),
+  role: z.string().min(1),
+  year: z.number().int().min(2026).max(2100),
+  cohort: optionalText,                 // e.g. "Winter 2027"
+  logo: optionalText,                   // uploaded image path
+  analystName: optionalText,
+  showName: z.boolean().default(false), // the name is public only when ticked
+  link: optionalUrl,                    // firm website or a news post
+});
+
 // ── Market calendar ── fixed-date events (FOMC, BoC) ─────────
 // One YAML file (src/data/market-calendar.yml) edited in the CMS.
 export const CALENDAR_KINDS = ['fomc', 'boc', 'other'] as const;
@@ -197,6 +211,7 @@ export const collections = {
   notes: defineCollection({ loader: folder('notes'), schema: noteSchema }),
   events: defineCollection({ loader: folder('events'), schema: eventSchema }),
   partners: defineCollection({ loader: folder('partners', 'yml'), schema: partnerSchema }),
+  placements: defineCollection({ loader: folder('placements', 'yml'), schema: placementSchema }),
   pages: defineCollection({ loader: folder('pages'), schema: pageSchema }),
   marketCalendar: defineCollection({
     loader: file('src/data/market-calendar.yml', {

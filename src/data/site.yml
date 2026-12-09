@@ -1,4 +1,6 @@
 maintenance: false
+showResearch: false
+showPlacements: false
 maintenanceMessage: ""
 contactEmail: ercm@ualberta.ca
 instagram: ""

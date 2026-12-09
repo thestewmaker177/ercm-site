@@ -20,11 +20,13 @@ import Disclaimer from './Disclaimer.astro';
         {SECTIONS.map((s) => (
           <div>
             <p class="mb-2 text-[0.8125rem] font-semibold uppercase tracking-[0.04em]"><a href={s.href} class="text-pine-ink no-underline hover:underline">{s.label}</a></p>
-            <ul class="space-y-1.5 text-sm">
-              {s.pages.map((p) => (
-                <li><a href={p.href} class="text-pine-ink-2 no-underline hover:text-pine-ink hover:underline">{p.label}</a></li>
-              ))}
-            </ul>
+            {s.pages.length > 0 && (
+              <ul class="space-y-1.5 text-sm">
+                {s.pages.map((p) => (
+                  <li><a href={p.href} class="text-pine-ink-2 no-underline hover:text-pine-ink hover:underline">{p.label}</a></li>
+                ))}
+              </ul>
+            )}
           </div>
         ))}
       </nav>

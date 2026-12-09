@@ -12,6 +12,8 @@ import { getEntries } from 'astro:content';
 import { publishedReports } from '../../lib/reports';
 import { SECTIONS } from '../../lib/nav';
 import { CALLS } from '../../lib/taxonomy';
+import { FEATURES } from '../../lib/settings';
+import ComingSoon from '../../components/research/ComingSoon.astro';
 
 const reports = await publishedReports();
 const withAuthors = await Promise.all(
@@ -31,11 +33,15 @@ const selectClass = 'w-full rounded-sm border border-rule bg-surface px-3 py-2 t
 <BaseLayout title="Research" description={section.intro}>
   <PageHeader title="Research" standfirst={section.intro} />
 
-  <p class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-    {section.pages.map((p) => <a href={p.href}>{p.label}</a>)}
-  </p>
+  {section.pages.length > 0 && (
+    <p class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+      {section.pages.map((p) => <a href={p.href}>{p.label}</a>)}
+    </p>
+  )}
 
-  {reports.length === 0 ? (
+  {!FEATURES.research ? (
+    <ComingSoon />
+  ) : reports.length === 0 ? (
     <div class="my-10 border-y border-rule py-10">
       <p class="font-serif text-2xl">No reports published yet.</p>
       <p class="mt-2 max-w-[56ch] text-ink-2">The first UACMS reports are in progress. Each one will appear here the moment it is published.</p>

@@ -1,0 +1,41 @@
+---
+// /about/outcomes: "Where our analysts go", from the Placements collection.
+// Built only while Site settings > "Show 'Where our analysts go'" is on;
+// while it is off the page does not exist (404) and has no menu link.
+// (A dynamic route so the build can leave it out: getStaticPaths below.)
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import { FEATURES } from '../../lib/settings';
+import { placements } from '../../lib/placements';
+
+export function getStaticPaths() {
+  return FEATURES.placements ? [{ params: { outcomes: 'outcomes' } }] : [];
+}
+
+const rows = await placements();
+---
+<BaseLayout title="Outcomes" description="Where UACMS analysts go after the program.">
+  <PageHeader eyebrow="Our Team" title="Outcomes" standfirst="Where our analysts go after the program." />
+  {rows.length === 0 ? (
+    <div class="mt-10 border-y border-rule py-10">
+      <p class="font-serif text-2xl">Our first analysts are still here.</p>
+      <p class="mt-2 max-w-[56ch] text-ink-2">This page lists where each analyst goes after the program. It starts filling in after the first class finishes.</p>
+    </div>
+  ) : (
+    <div class="mt-10 overflow-x-auto border-t-2 border-ink">
+      <table class="w-full min-w-[36rem] text-sm">
+        <thead><tr class="border-b border-ink text-left"><th class="label px-3 py-2">Firm</th><th class="label px-3 py-2">Role</th><th class="label px-3 py-2">Year</th><th class="label px-3 py-2">Analyst</th></tr></thead>
+        <tbody>
+          {rows.map(({ data: p }) => (
+            <tr class="border-b border-rule bg-surface">
+              <th scope="row" class="px-3 py-3 text-left font-medium">{p.link ? <a href={p.link} rel="noopener" target="_blank">{p.firm}</a> : p.firm}</th>
+              <td class="px-3 py-3">{p.role}</td>
+              <td class="num px-3 py-3">{p.year}{p.cohort && <span class="ml-2 font-sans text-ink-2">({p.cohort})</span>}</td>
+              <td class="px-3 py-3">{p.showName && p.analystName ? p.analystName : <span class="text-ink-2">Not shared</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</BaseLayout>

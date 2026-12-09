@@ -8,9 +8,10 @@
 //   3. Coverage groups (from Site settings > Analyst Program)
 //   4. Three most recent reports
 //   5. Analyst Program photo band (only while applications are open or about to open)
-//   6. Newest indicator
-//   7. Next three catalysts (live)
-//   8. Partner logos (only if there are partners)
+//   6. Where our analysts go (only while that switch is on and there are entries)
+//   7. Newest indicator
+//   8. Next three catalysts (live)
+//   9. Partner logos (only if there are partners)
 export const prerender = false;
 
 import { env } from 'cloudflare:workers';
@@ -26,15 +27,18 @@ import { publishedReports, fmtShortDate, pctChange } from '../lib/reports';
 import { gridIndicators, STATUS_STYLE, VERDICT_STYLE } from '../lib/indicators';
 import { readSnapshot } from '../lib/markets/store';
 import { upcomingCatalysts } from '../lib/markets/catalysts';
-import { PROGRAM, programPhase, fmtWhen } from '../lib/settings';
+import { PROGRAM, programPhase, fmtWhen, FEATURES } from '../lib/settings';
+import { placements } from '../lib/placements';
+import ComingSoon from '../components/research/ComingSoon.astro';
 
 const now = new Date();
 const snapshot = await readSnapshot((env as unknown as Env).MARKET_DATA);
-const [catalysts, reports, indicators, partners] = await Promise.all([
+const [catalysts, reports, indicators, partners, placed] = await Promise.all([
   upcomingCatalysts(snapshot, { now }),
   publishedReports(),
   gridIndicators(),
   getCollection('partners', ({ data }) => data.active && !data.placeholder),
+  placements(),
 ]);
 const latest = reports.slice(0, 3);
 const newestIndicator = indicators.find((i) => i.data.status === 'Published') ?? indicators[0];
@@ -80,7 +84,7 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
         <h1 id="hero-h" class="max-w-[20ch] text-4xl leading-[1.04] sm:text-6xl">Student-led Capital Markets Society</h1>
         <p class="mt-6 max-w-[52ch] text-lg text-pine-ink">Equity research written by students, held to a professional standard, and published with a public track record.</p>
         <p class="mt-8 flex flex-wrap gap-x-7 gap-y-2">
-          <a href="/research">Read the research</a>
+          {FEATURES.research && <a href="/research">Read the research</a>}
           <a href="/markets/dashboard">Open the macro dashboard</a>
         </p>
       </div>
@@ -116,9 +120,11 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
   <section class="mt-14" aria-labelledby="latest-h">
     <div class="flex items-baseline justify-between gap-4 border-b border-rule pb-2">
       <h2 id="latest-h" class="text-3xl">Latest research</h2>
-      <a href="/research" class="text-sm">All reports</a>
+      {FEATURES.research && <a href="/research" class="text-sm">All reports</a>}
     </div>
-    {latest.length === 0 ? (
+    {!FEATURES.research ? (
+      <ComingSoon bare />
+    ) : latest.length === 0 ? (
       <p class="mt-6 text-ink-2">The first UACMS reports are in progress.</p>
     ) : (
       <ul class="mt-6 grid gap-4 md:grid-cols-3">
@@ -175,7 +181,39 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
     </section>
   )}
 
-  <!-- 6. Newest indicator -->
+  <!-- 6. Where our analysts go -->
+  {placed.length > 0 && (
+    <section class="mt-16" aria-labelledby="network-h">
+      <p class="label eyebrow mb-4">Network</p>
+      <div class="grid overflow-hidden border border-rule md:grid-cols-2">
+        <Photo
+          name="business-building"
+          alt="Brick building among trees on the University of Alberta campus"
+          sizes="(min-width: 768px) 552px, 100vw"
+          position="50% 45%"
+          class="min-h-[14rem] md:min-h-[20rem]"
+        />
+        <div class="on-pine flex flex-col justify-center bg-pine p-8 sm:p-11">
+          <h2 id="network-h" class="text-3xl sm:text-[2.125rem]">A network that outlasts the degree.</h2>
+          <p class="mt-3 max-w-[42ch] text-pine-ink-2">Where our analysts go after the program.</p>
+          <p class="mt-6"><a href="/about/outcomes">See every placement</a></p>
+        </div>
+      </div>
+      <h3 class="label mt-7">Where our analysts go</h3>
+      <ul class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {placed.slice(0, 12).map(({ data: p }) => (
+          <li class="tile flex min-h-[4.5rem] flex-col items-center justify-center px-3 py-3 text-center">
+            {p.logo
+              ? <img src={p.logo} alt={p.firm} class="h-8 w-auto max-w-full object-contain" loading="lazy" />
+              : <span class="font-serif text-lg leading-tight text-ink">{p.firm}</span>}
+            <span class="mt-1 text-xs text-ink-2">{p.role} · <span class="num">{p.year}</span></span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <!-- 7. Newest indicator -->
   <section class="mt-14 grid gap-6 lg:grid-cols-[1fr_2fr]" aria-labelledby="quant-h">
     <div>
       <h2 id="quant-h" class="text-3xl">From the Quant Lab</h2>
@@ -199,11 +237,11 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
     )}
   </section>
 
-  <!-- 7. Next three catalysts -->
+  <!-- 8. Next three catalysts -->
   <div class="mt-14"><CatalystStrip catalysts={catalysts} now={now} /></div>
   <p class="mt-2 text-right text-sm"><a href="/markets/calendar">Full calendar</a></p>
 
-  <!-- 8. Partners -->
+  <!-- 9. Partners -->
   {partners.length > 0 && (
     <section class="mt-14 border-t border-rule pt-8" aria-labelledby="partners-h">
       <h2 id="partners-h" class="label mb-5">Partners</h2>
