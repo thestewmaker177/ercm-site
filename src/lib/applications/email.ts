@@ -1,12 +1,12 @@
 // Confirmation email to an applicant. Two ways to send, first match wins:
 //   1. Cloudflare Email Service, through the EMAIL binding in
-//      wrangler.jsonc (ercm.ca onboarded under Compute > Email Service).
+//      wrangler.jsonc (uacms.ca onboarded under Compute > Email Service).
 //      Sending to applicants needs the Workers Paid plan.
 //   2. Resend (https://resend.com), if the RESEND_API_KEY secret is set.
 // With neither ready the form still works. A failed send never loses an
 // application: the result is stored with it and shown to reviewers.
 //
-// Sent from applications@ercm.ca. Replies go to the club inbox
+// Sent from applications@uacms.ca. Replies go to the club inbox
 // (Site settings > Contact email).
 
 export interface ConfirmationInput {
@@ -34,7 +34,7 @@ export interface SendEmailBinding {
 
 export interface MailConfig { binding?: SendEmailBinding; apiKey?: string; from?: string }
 
-export const DEFAULT_FROM = 'UACMS Applications <applications@ercm.ca>';
+export const DEFAULT_FROM = 'UACMS Applications <applications@uacms.ca>';
 
 /** "Name <a@b.c>" -> { name, email }; a bare address -> the address. */
 export function parseFrom(from: string): string | { email: string; name: string } {
@@ -45,10 +45,10 @@ export function parseFrom(from: string): string | { email: string; name: string 
 // Cloudflare error codes worth explaining on the reviewer page.
 const CF_REASONS: Record<string, string> = {
   E_RECIPIENT_PLAN_RESTRICTED: 'the Cloudflare plan only allows sending to verified addresses; applicants need Workers Paid',
-  E_RECIPIENT_NOT_ALLOWED: 'ercm.ca is not onboarded for sending yet',
-  E_SENDER_DOMAIN_NOT_AVAILABLE: 'ercm.ca is not onboarded for sending yet',
+  E_RECIPIENT_NOT_ALLOWED: 'uacms.ca is not onboarded for sending yet',
+  E_SENDER_DOMAIN_NOT_AVAILABLE: 'uacms.ca is not onboarded for sending yet',
   E_SENDER_DOMAIN_NOT_CONFIGURED: 'Email Sending is not set up on this account yet',
-  E_EMAIL_SENDING_NOT_READY: 'ercm.ca onboarding is still in progress',
+  E_EMAIL_SENDING_NOT_READY: 'uacms.ca onboarding is still in progress',
   E_RECIPIENT_SUPPRESSED: 'this address bounced before, so Cloudflare suppressed it',
   E_DAILY_LIMIT_EXCEEDED: 'daily sending limit reached',
   E_RATE_LIMIT_EXCEEDED: 'sending too fast; try again shortly',

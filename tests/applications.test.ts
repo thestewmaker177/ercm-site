@@ -99,7 +99,7 @@ describe('validateApplication', () => {
 });
 
 describe('confirmation email', () => {
-  const c = { to: 'test@ualberta.ca', name: 'Test Applicant', id: 'ABC123XYZ', cohort: 'Winter 2027', decisionsBy: 'Monday, January 4, 2027', updated: false, replyTo: 'ercm@ualberta.ca', siteUrl: 'https://ercm.ca' };
+  const c = { to: 'test@ualberta.ca', name: 'Test Applicant', id: 'ABC123XYZ', cohort: 'Winter 2027', decisionsBy: 'Monday, January 4, 2027', updated: false, replyTo: 'ercm@ualberta.ca', siteUrl: 'https://uacms.ca' };
   it('is off until the key is set', async () => {
     const { sendConfirmation } = await import('../src/lib/applications/email');
     let called = false;
@@ -112,7 +112,7 @@ describe('confirmation email', () => {
     let body: any, headers: any;
     const ok = await sendConfirmation({ apiKey: 're_test' }, c, (async (_u: string, init: RequestInit) => { body = JSON.parse(String(init.body)); headers = init.headers; return new Response('{"id":"1"}'); }) as any);
     expect(ok).toBe('sent');
-    expect(body).toMatchObject({ to: ['test@ualberta.ca'], reply_to: 'ercm@ualberta.ca', from: 'UACMS Applications <applications@ercm.ca>' });
+    expect(body).toMatchObject({ to: ['test@ualberta.ca'], reply_to: 'ercm@ualberta.ca', from: 'UACMS Applications <applications@uacms.ca>' });
     expect(body.text).not.toContain('ABC123XYZ');
     expect(body.text).toContain('This email is your confirmation');
     expect(headers.Authorization).toBe('Bearer re_test');
@@ -127,7 +127,7 @@ describe('confirmation email', () => {
     const status = await sendConfirmation({ binding, apiKey: 're_test' }, c, (async () => { resendCalled = true; return new Response('{}'); }) as any);
     expect(status).toBe('sent');
     expect(resendCalled).toBe(false);
-    expect(sent).toMatchObject({ to: 'test@ualberta.ca', from: { name: 'UACMS Applications', email: 'applications@ercm.ca' }, replyTo: 'ercm@ualberta.ca' });
+    expect(sent).toMatchObject({ to: 'test@ualberta.ca', from: { name: 'UACMS Applications', email: 'applications@uacms.ca' }, replyTo: 'ercm@ualberta.ca' });
     expect(sent.text).not.toContain('ABC123XYZ');
   });
   it('explains Cloudflare plan and setup errors in plain words', async () => {
@@ -199,14 +199,14 @@ describe('reviewer sessions', () => {
 });
 
 describe('canonical address', () => {
-  it('sends workers.dev to ercm.ca, keeping the path and query', async () => {
+  it('sends workers.dev to uacms.ca, keeping the path and query', async () => {
     const { canonicalRedirect } = await import('../src/lib/canonical');
-    expect(canonicalRedirect(new URL('https://ercm-site.ngoosen.workers.dev/admin?x=1'))).toBe('https://ercm.ca/admin?x=1');
-    expect(canonicalRedirect(new URL('https://ercm-site.ngoosen.workers.dev/oauth/admin'))).toBe('https://ercm.ca/oauth/admin');
+    expect(canonicalRedirect(new URL('https://ercm-site.ngoosen.workers.dev/admin?x=1'))).toBe('https://uacms.ca/admin?x=1');
+    expect(canonicalRedirect(new URL('https://ercm-site.ngoosen.workers.dev/oauth/admin'))).toBe('https://uacms.ca/oauth/admin');
   });
   it('leaves the real domain and local development alone', async () => {
     const { canonicalRedirect } = await import('../src/lib/canonical');
-    expect(canonicalRedirect(new URL('https://ercm.ca/admin'))).toBeNull();
+    expect(canonicalRedirect(new URL('https://uacms.ca/admin'))).toBeNull();
     expect(canonicalRedirect(new URL('http://127.0.0.1:8787/admin'))).toBeNull();
     expect(canonicalRedirect(new URL('http://localhost:4321/'))).toBeNull();
   });
@@ -214,6 +214,15 @@ describe('canonical address', () => {
     const { canonicalRedirect } = await import('../src/lib/canonical');
     expect(canonicalRedirect(new URL('https://rebrand-g2-ercm-site.ngoosen.workers.dev/'))).toBeNull();
     expect(canonicalRedirect(new URL('https://3f2a91bc-ercm-site.ngoosen.workers.dev/research'))).toBeNull();
+  });
+});
+
+describe('domain move', () => {
+  it('sends ercm.ca and www addresses to uacms.ca, keeping the path and query', async () => {
+    const { canonicalRedirect } = await import('../src/lib/canonical');
+    expect(canonicalRedirect(new URL('https://ercm.ca/research?q=cnq'))).toBe('https://uacms.ca/research?q=cnq');
+    expect(canonicalRedirect(new URL('https://www.ercm.ca/admin'))).toBe('https://uacms.ca/admin');
+    expect(canonicalRedirect(new URL('https://www.uacms.ca/program'))).toBe('https://uacms.ca/program');
   });
 });
 

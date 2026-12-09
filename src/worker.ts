@@ -22,7 +22,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const { pathname } = url;
-    // Old workers.dev address: send to ercm.ca (sign-in only works there).
+    // Old or secondary address (ercm.ca, www, workers.dev): send to uacms.ca.
     const moved = canonicalRedirect(url);
     if (moved) return Response.redirect(moved, 301);
     if (LIVE_PATHS.includes(pathname) && env.MARKET_DATA) {

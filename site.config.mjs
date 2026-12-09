@@ -10,7 +10,10 @@ export const SITE = {
   affiliation: 'A student group at the University of Alberta',
 
   // Live URL. Used for canonical URLs and as the CMS "view live site" link.
-  url: 'https://ercm.ca',
+  url: 'https://uacms.ca',
+
+  // Earlier addresses. Any visit to one is redirected to `url`, path intact.
+  oldDomains: ['ercm.ca', 'www.ercm.ca'],
 
   // Repo location. On transfer to a club GitHub account, change `owner`
   // here (and reconnect the Cloudflare build). Decap CMS reads this in Phase 1.

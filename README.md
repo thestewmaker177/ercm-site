@@ -106,11 +106,11 @@ The program's **phase** (`tba`, `upcoming`, `open`, `review`, `decided`) comes f
 **Applications** are stored in Cloudflare D1 (binding `APPLICATIONS`, created automatically on deploy; tables created on first use). Answers are one JSON record per application, so questions can change without a database change; the questions themselves live in `src/lib/applications/validate.ts`. The resume and cover letter are PDFs up to 1.5 MB each, stored in the same database, one row per file. Coverage groups (which applicants rank) are edited in the CMS under the Analyst Program settings.
 
 **Confirmation email** (sent to each applicant after they apply, through Cloudflare Email Service; the `EMAIL` binding in `wrangler.jsonc`):
-1. Cloudflare dashboard > Compute > Email Service > Email Sending > **Onboard Domain** > choose `ercm.ca` > Done. Cloudflare adds the DNS records itself (MX, SPF and DKIM on `cf-bounce.ercm.ca`, plus DMARC if none exists). Usually ready in 5 to 15 minutes.
+1. Cloudflare dashboard > Compute > Email Service > Email Sending > **Onboard Domain** > choose `uacms.ca` > Done. Cloudflare adds the DNS records itself (MX, SPF and DKIM on `cf-bounce.uacms.ca`, plus DMARC if none exists). Usually ready in 5 to 15 minutes.
 2. Sending to applicants requires the **Workers Paid** plan (US$5 a month, 3,000 emails included). On the free plan Cloudflare only sends to addresses verified in your own account, so applicant emails fail and reviewers see why.
-3. Optional: a variable `CONFIRMATION_FROM` to change the sender (default `UACMS Applications <applications@ercm.ca>`). Replies go to the contact email in Site settings.
+3. Optional: a variable `CONFIRMATION_FROM` to change the sender (default `UACMS Applications <applications@uacms.ca>`). Replies go to the contact email in Site settings.
 
-Alternative without the paid plan: Resend's free plan (100 a day, 3,000 a month). Verify `ercm.ca` in Resend, add its DNS records in Cloudflare, and add the secret `RESEND_API_KEY`. If you also remove the `send_email` binding from `wrangler.jsonc`, the code uses Resend.
+Alternative without the paid plan: Resend's free plan (100 a day, 3,000 a month). Verify `uacms.ca` in Resend, add its DNS records in Cloudflare, and add the secret `RESEND_API_KEY`. If you also remove the `send_email` binding from `wrangler.jsonc`, the code uses Resend.
 
 Until sending works, applications still go through: applicants see their reference on screen and the reviewer page shows why no email went out. A failed send never loses an application.
 
