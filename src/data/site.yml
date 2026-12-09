@@ -1,4 +1,4 @@
-maintenance: true
+maintenance: false
 showResearch: false
 showPlacements: false
 maintenanceMessage: ""
@@ -8,9 +8,9 @@ linkedin: ""
 aboutHeadline: A student-led capital markets society.
 aboutBody: >-
   UACMS (the University of Alberta Capital Markets Society) is a student group
-  at the University of Alberta. We publish equity research anyone can read, build market tools
-  anyone can use, and run an analyst program for students with some finance or
-  accounting experience.
+  at the University of Alberta. We publish equity research anyone can read,
+  build market tools anyone can use, and run an analyst program for students
+  with some finance or accounting experience.
 
 
   We are not a fund and we do not manage money. What we have to show is our published work: the reports, the tools, and the track record of every call we make.
