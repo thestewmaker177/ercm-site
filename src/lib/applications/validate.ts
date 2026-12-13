@@ -33,6 +33,9 @@ export const SCALE = [
 export const HOURS = { min: 1, max: 20, start: 5 } as const;
 
 export const FILES = { resume: 'Resume', coverLetter: 'Cover letter' } as const;
+
+/** How many preferred sectors an applicant picks, in order. */
+export const SECTOR_CHOICES = 3;
 export type FileKind = keyof typeof FILES;
 
 export interface Answers {
@@ -42,7 +45,7 @@ export interface Answers {
   year: string;
   graduation: string;          // e.g. "April 2028"
   position?: string;           // current position in UACMS
-  groupRanking: string[];      // coverage groups, first choice first
+  sectorRanking: string[];     // preferred sectors, first choice first (SECTOR_CHOICES of them)
   modellingExperience: number; // 1-5
   marketsExperience: number;   // 1-5
   coursework: string;
@@ -104,7 +107,7 @@ async function readPdf(file: FormDataEntryValue | null, label: string): Promise<
 
 export async function validateApplication(
   form: FormData,
-  opts: { allowedDomains: string[]; groups: string[]; now?: Date },
+  opts: { allowedDomains: string[]; sectors: readonly string[]; now?: Date },
 ): Promise<Validated | Invalid> {
   const g = (k: string) => clean(form.get(k));
   const values: Record<string, string> = {};
@@ -112,7 +115,8 @@ export async function validateApplication(
     values[k] = g(k);
   }
   values.email = values.email.toLowerCase();
-  opts.groups.forEach((_, i) => (values[`rank${i + 1}`] = g(`rank${i + 1}`)));
+  const choices = Math.min(SECTOR_CHOICES, opts.sectors.length);
+  for (let i = 0; i < choices; i++) values[`rank${i + 1}`] = g(`rank${i + 1}`);
   const errors: Errors = {};
 
   // Bots fill every field, including this one, which people never see.
@@ -140,11 +144,11 @@ export async function validateApplication(
   if (!(MONTHS as readonly string[]).includes(values.gradMonth)) errors.gradMonth = 'Choose your expected graduation month.';
   if (!intIn(values.gradYear, years[0], years.at(-1)!)) errors.gradYear = 'Choose your expected graduation year.';
 
-  // Coverage group ranking: every group exactly once.
-  const ranking = opts.groups.map((_, i) => values[`rank${i + 1}`]);
-  if (ranking.some((r) => !r)) errors.rank = 'Rank every coverage group.';
-  else if (ranking.some((r) => !opts.groups.includes(r)) || new Set(ranking).size !== opts.groups.length) {
-    errors.rank = 'Use each coverage group once.';
+  // Preferred sectors: the top choices, each a real sector, no repeats.
+  const ranking = Array.from({ length: choices }, (_, i) => values[`rank${i + 1}`]);
+  if (ranking.some((r) => !r)) errors.rank = `Choose your top ${choices} sectors.`;
+  else if (ranking.some((r) => !opts.sectors.includes(r)) || new Set(ranking).size !== ranking.length) {
+    errors.rank = 'Choose a different sector for each choice.';
   }
 
   const modelling = intIn(values.modellingExperience, 1, 5);
@@ -183,7 +187,7 @@ export async function validateApplication(
         year: values.year,
         graduation: `${values.gradMonth} ${values.gradYear}`,
         position: values.position || undefined,
-        groupRanking: ranking,
+        sectorRanking: ranking,
         modellingExperience: modelling!,
         marketsExperience: markets!,
         coursework: values.coursework,

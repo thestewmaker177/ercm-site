@@ -6,20 +6,23 @@
 
 export const EXCHANGES = ['TSX', 'TSXV', 'CSE', 'NYSE', 'NASDAQ', 'Other'] as const;
 
-// GICS sectors.
+// UACMS sectors, in display order (Dec 2026). One list for the whole
+// site: coverage, reports, research filters, team (analysts), the
+// program page and the application form all read it.
 export const SECTORS = [
-  'Energy',
-  'Materials',
+  'Technology, Media & Telecom',
+  'Financial Institutions',
+  'Metals & Mining',
   'Industrials',
-  'Consumer Discretionary',
-  'Consumer Staples',
-  'Health Care',
-  'Financials',
-  'Information Technology',
-  'Communication Services',
-  'Utilities',
-  'Real Estate',
+  'Consumers',
+  'Healthcare',
+  'Energy & Utilities',
 ] as const;
+export type Sector = (typeof SECTORS)[number];
+
+// The role title that puts a team member at the top of the program
+// structure (/about/team). Presidents show no sector.
+export const PRESIDENT_ROLE = 'President';
 
 // Absolute calls (decided Dec 2026). Graded per src/lib/track-record.ts.
 export const CALLS = ['Buy', 'Hold', 'Sell'] as const;

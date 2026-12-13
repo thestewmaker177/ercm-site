@@ -6,9 +6,9 @@ import { describe, it, expect } from 'vitest';
 import { validateApplication, LIMITS } from '../src/lib/applications/validate';
 import { createSession, readSession, actionToken } from '../src/lib/server/session';
 import { programPhase, purgeAfter, isAllowedEmail } from '../src/lib/settings';
+import { SECTORS as SECTOR_LIST } from '../src/lib/taxonomy';
 
 const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37, 0x0a]); // "%PDF-1.7\n"
-const GROUPS = ['TMT & Industrials', 'Financials, Healthcare & Consumer', 'Energy & Infrastructure'];
 const NOW = new Date('2026-12-05T12:00:00Z');
 const pdf = (name: string) => new File([PDF], name, { type: 'application/pdf' });
 
@@ -16,7 +16,7 @@ function form(overrides: Record<string, string | File | null> = {}) {
   const base: Record<string, string | File | null> = {
     email: 'test@ualberta.ca', fullName: 'Test Applicant', faculty: 'Business', major: 'Finance', minor: '',
     year: '2nd year', gradMonth: 'April', gradYear: '2028', position: '',
-    rank1: GROUPS[2], rank2: GROUPS[0], rank3: GROUPS[1],
+    rank1: SECTOR_LIST[2], rank2: SECTOR_LIST[0], rank3: SECTOR_LIST[1],
     modellingExperience: '3', marketsExperience: '2', hours: '6',
     coursework: 'FIN 301, ACCTG 311', pitch: 'Example Co. is a hold because its margins puzzle me.',
     why: 'Because I like reading annual reports.', outlook: 'Range-bound, with rates doing the work.', extra: '',
@@ -27,7 +27,7 @@ function form(overrides: Record<string, string | File | null> = {}) {
   for (const [k, v] of Object.entries({ ...base, ...overrides })) if (v !== null) f.append(k, v as any);
   return f;
 }
-const opts = { allowedDomains: ['ualberta.ca'], groups: GROUPS, now: NOW };
+const opts = { allowedDomains: ['ualberta.ca'], sectors: SECTOR_LIST, now: NOW };
 
 describe('validateApplication', () => {
   it('accepts a complete application and shapes the answers', async () => {
@@ -35,7 +35,7 @@ describe('validateApplication', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.value.answers).toMatchObject({
-      graduation: 'April 2028', groupRanking: [GROUPS[2], GROUPS[0], GROUPS[1]],
+      graduation: 'April 2028', sectorRanking: [SECTOR_LIST[2], SECTOR_LIST[0], SECTOR_LIST[1]],
       modellingExperience: 3, marketsExperience: 2, hours: 6,
     });
     expect(r.value.answers.minor).toBeUndefined();
@@ -58,11 +58,11 @@ describe('validateApplication', () => {
     expect(!tooBig.ok && tooBig.errors.resume).toMatch(/1\.5 MB/);
   });
 
-  it('needs every coverage group ranked exactly once', async () => {
-    const dup = await validateApplication(form({ rank2: GROUPS[2] }), opts);
-    expect(!dup.ok && dup.errors.rank).toMatch(/once/);
+  it('needs three different preferred sectors', async () => {
+    const dup = await validateApplication(form({ rank2: SECTOR_LIST[2] }), opts);
+    expect(!dup.ok && dup.errors.rank).toMatch(/different sector/);
     const missing = await validateApplication(form({ rank3: '' }), opts);
-    expect(!missing.ok && missing.errors.rank).toMatch(/every/);
+    expect(!missing.ok && missing.errors.rank).toMatch(/top 3/);
     const unknown = await validateApplication(form({ rank1: 'Crypto' }), opts);
     expect(!unknown.ok && unknown.errors.rank).toBeTruthy();
   });
@@ -94,7 +94,7 @@ describe('validateApplication', () => {
   it('returns typed values so the form can re-render', async () => {
     const r = await validateApplication(form({ year: 'nonsense' }), opts);
     expect(!r.ok && r.values.fullName).toBe('Test Applicant');
-    expect(!r.ok && r.values.rank1).toBe(GROUPS[2]);
+    expect(!r.ok && r.values.rank1).toBe(SECTOR_LIST[2]);
   });
 });
 
@@ -151,7 +151,7 @@ describe('programPhase', () => {
     cohort: 'Test', placeholder: false,
     opens: new Date('2027-01-05T15:00:00Z'), closes: new Date('2027-01-20T06:00:00Z'),
     decisionsBy: new Date('2027-01-25T00:00:00Z'), programStart: new Date('2027-02-01'), programEnd: new Date('2027-04-01'),
-    hoursPerWeek: '4', intro: 'x', coverageGroups: ['a', 'b'], groupSize: 'x', groupsIntro: 'x', curriculum: [], criteria: [], faq: [],
+    hoursPerWeek: '4', intro: 'x', programSize: 'x', analystsPerSector: 'x', structureIntro: 'x', curriculum: [], criteria: [], faq: [],
     allowedEmailDomains: ['ualberta.ca'], retentionDays: 180,
   } as any;
   it('walks through each phase', () => {

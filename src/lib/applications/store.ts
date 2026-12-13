@@ -30,7 +30,12 @@ export interface ApplicationRow {
 export interface FileMeta { kind: FileKind; name: string; size: number }
 
 export function answersOf(row: ApplicationRow): Answers {
-  return JSON.parse(row.answers) as Answers;
+  const x = JSON.parse(row.answers) as Answers & { groupRanking?: string[] };
+  // Applications saved before the Dec 2026 switch to sectors stored the
+  // ranking as groupRanking.
+  x.sectorRanking ??= x.groupRanking ?? [];
+  delete x.groupRanking;
+  return x;
 }
 
 const SCHEMA = [

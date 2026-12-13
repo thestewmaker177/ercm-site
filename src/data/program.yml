@@ -13,15 +13,14 @@ intro: The UACMS Analyst Program teaches you to research a public company the
 recruitingNote: Winter 2027 is UACMS's first analyst class. From the 2027-2028
   school year on, we recruit analysts once a year, for a year-long fall and
   winter class.
-coverageGroups:
-  - TMT & Industrials
-  - Financials, Healthcare & Consumer
-  - Energy & Infrastructure
-groupSize: 3 to 5 analysts
-groupsIntro: Analysts join one of three coverage groups, each led by one of
-  UACMS's Directors of Equity Research. Each group takes companies in its
-  sectors from first look to finished report over the semester, meeting weekly.
-  Every analyst writes a section and owns it through review.
+programSize: 8 to 10 analysts
+analystsPerSector: 1 or 2 analysts
+structureIntro: The program has 8 to 10 analysts in total. Each analyst joins
+  one of seven sectors, so a sector has 1 or 2 analysts depending on its size.
+  Two presidents with equal authority lead the program, and each oversees 3 to
+  4 of the sectors. Each analyst takes a company in their sector from first
+  look to finished report over the semester and owns that report through
+  review.
 curriculum:
   - when: Weeks 1-2
     title: Reading a business
@@ -41,7 +40,7 @@ curriculum:
     description: Writing the call, the risks, and what would prove the thesis wrong.
   - when: Week 12
     title: Present
-    description: Present to the directors and revise. The top reports are published
+    description: Present to the presidents and revise. The top reports are published
       on this site.
 criteria:
   - Some finance or accounting experience, from coursework, a job, a club or
@@ -57,6 +56,11 @@ faq:
     answer: Yes, some. Finance or accounting coursework, a related job, a club or
       serious personal investing all count. The program builds on that
       foundation rather than starting from zero.
+  - question: How do sectors work?
+    answer: You join one of seven sectors as an individual analyst and cover
+      companies in that sector for the semester. On the form you choose your top
+      three sectors in order of preference. Each sector has 1 or 2 analysts,
+      and each is overseen by one of the two presidents.
   - question: Will my report be published?
     answer: Every analyst completes a full report. The strongest reports each term
       are published on this site under the analysts' names and enter our track
@@ -66,9 +70,9 @@ faq:
       on, we recruit once a year, for a year-long class running through the fall
       and winter terms.
   - question: What happens after I apply?
-    answer: You get a confirmation email at your university address. The directors
-      review every application after the closing date and reply by the decision
-      date shown above.
+    answer: You get a confirmation email at your university address. The
+      presidents review every application after the closing date and reply by
+      the decision date shown above.
 allowedEmailDomains:
   - ualberta.ca
 retentionDays: 180

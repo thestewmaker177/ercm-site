@@ -70,7 +70,7 @@ export function confirmationMessage(c: ConfirmationInput): { subject: string; te
     '',
     'This email is your confirmation. You do not need to do anything else.',
     '',
-    `The directors review every application after the closing date and will reply to this address by ${c.decisionsBy}.`,
+    `The presidents review every application after the closing date and will reply to this address by ${c.decisionsBy}.`,
     '',
     'Need to change something before the deadline? Submit the form again with the same email address. Your new application replaces this one.',
     '',

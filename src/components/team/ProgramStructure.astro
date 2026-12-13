@@ -1,0 +1,62 @@
+---
+// Program structure, as shown on /about/team:
+//   two presidents on top (equal cards, no ranking, no sector shown),
+//   the seven sectors beneath, each listing its one or two analysts.
+// Presidents are team members titled "President"; analysts are members
+// with a sector set. Both come from the Team collection in the CMS.
+import type { CollectionEntry } from 'astro:content';
+import Person from '../Person.astro';
+import { SECTORS } from '../../lib/taxonomy';
+
+interface Props {
+  presidents: CollectionEntry<'team'>[];
+  analysts: CollectionEntry<'team'>[];
+}
+const { presidents, analysts } = Astro.props;
+const bySector = SECTORS.map((sector) => ({
+  sector,
+  members: analysts.filter((a) => a.data.sector === sector),
+}));
+---
+<section class="mt-10" aria-labelledby="structure-h">
+  <h2 id="structure-h" class="sr-only">Program structure</h2>
+
+  {presidents.length > 0 && (
+    <div>
+      <h3 class="label">Presidents</h3>
+      <p class="mt-1 max-w-[60ch] text-sm text-ink-2">Two presidents with equal authority lead the program. Each oversees 3 to 4 of the sectors.</p>
+      <div class="mt-4 grid gap-4 md:grid-cols-2">
+        {presidents.map((m) => <Person member={m} compact />)}
+      </div>
+    </div>
+  )}
+
+  <div class="mt-4 flex justify-center" aria-hidden="true">
+    <span class="block h-8 w-px bg-rule"></span>
+  </div>
+
+  <div class="border-t-2 border-gold pt-6">
+    <h3 class="label">Sectors</h3>
+    <p class="mt-1 max-w-[60ch] text-sm text-ink-2">Each analyst covers one of seven sectors. A sector has 1 or 2 analysts, depending on its size.</p>
+    <ol class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {bySector.map(({ sector, members }, i) => (
+        <li class="tile flex flex-col p-5">
+          <p class="num text-xs text-gold-ink">{String(i + 1).padStart(2, '0')}</p>
+          <h4 class="mt-1 font-serif text-xl leading-snug text-ink">{sector}</h4>
+          {members.length > 0 ? (
+            <ul class="mt-3 space-y-2 border-t border-rule pt-3">
+              {members.map((m) => (
+                <li>
+                  <p class="font-medium text-ink">{m.data.name}</p>
+                  <p class="text-sm text-ink-2">{[m.data.ercmRole, m.data.faculty].filter(Boolean).join(', ')}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="mt-3 border-t border-rule pt-3 text-sm text-ink-2">Analyst to be announced</p>
+          )}
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>

@@ -4,6 +4,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import KeyDates from '../../components/program/KeyDates.astro';
 import { PROGRAM as p, programPhase } from '../../lib/settings';
+import { SECTORS } from '../../lib/taxonomy';
 
 const phase = programPhase();
 ---
@@ -29,16 +30,18 @@ const phase = programPhase();
 
   <div class="mt-10"><KeyDates phase={phase} /></div>
 
-  <section id="how" class="mt-16 grid gap-10 lg:grid-cols-[1fr_1fr]" aria-labelledby="groups-h">
+  <section id="how" class="mt-16 grid gap-10 lg:grid-cols-[1fr_1fr]" aria-labelledby="how-h">
     <div>
-      <h2 id="groups-h" class="text-3xl">How it works</h2>
-      <p class="mt-4 max-w-[60ch]">{p.groupsIntro}</p>
-      <h3 class="label mt-6">Coverage groups</h3>
-      <ul class="mt-2 space-y-1">{p.coverageGroups.map((g) => <li class="font-serif text-lg">{g}</li>)}</ul>
-      <dl class="mt-6 grid grid-cols-2 gap-4">
-        <div class="tile p-4"><dt class="label">Group size</dt><dd class="mt-1 text-lg">{p.groupSize}</dd></div>
+      <h2 id="how-h" class="text-3xl">How it works</h2>
+      <p class="mt-4 max-w-[60ch]">{p.structureIntro}</p>
+      <h3 class="label mt-6">Sectors</h3>
+      <ol class="mt-2 space-y-1">{SECTORS.map((s, i) => <li class="font-serif text-lg"><span class="num mr-3 text-xs text-gold-ink">{String(i + 1).padStart(2, '0')}</span>{s}</li>)}</ol>
+      <dl class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <div class="tile p-4"><dt class="label">Analysts</dt><dd class="mt-1 text-lg">{p.programSize}</dd></div>
+        <div class="tile p-4"><dt class="label">Per sector</dt><dd class="mt-1 text-lg">{p.analystsPerSector}</dd></div>
         <div class="tile p-4"><dt class="label">Time</dt><dd class="mt-1 text-lg">{p.hoursPerWeek} a week</dd></div>
       </dl>
+      <p class="mt-4 text-sm text-ink-2">See the presidents and every sector on the <a href="/about/team">People page</a>.</p>
     </div>
     <div class="border-l-2 border-gold bg-surface p-6">
       <p class="label text-ink">Where it ends</p>

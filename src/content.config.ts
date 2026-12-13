@@ -64,9 +64,13 @@ export const reportSchema = z.object({
 });
 
 // ── Team member ── /about/team, /about/outcomes ──────────────
+// Members titled "President" head the program structure; members with a
+// sector appear under that sector; everyone else is listed as before.
 export const teamSchema = z.object({
   name: z.string().min(1),
-  ercmRole: z.string().min(1), // e.g. "Director of Equity Research"
+  ercmRole: z.string().min(1), // e.g. "President" or "Analyst"
+  // Analysts only: the one sector they cover. Presidents leave it blank.
+  sector: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.enum(SECTORS).optional()),
   status: z.enum(MEMBER_STATUS),
   term: z.string().min(1), // e.g. "2026-27"
   faculty: optionalText,

@@ -5,7 +5,7 @@
 // are always current.
 //   1. Statement over a full-width tinted photo
 //   2. Figures row
-//   3. Coverage groups (from Site settings > Analyst Program)
+//   3. Sectors (the seven in src/lib/taxonomy.ts)
 //   4. Three most recent reports
 //   5. Analyst Program photo band (only while applications are open or about to open)
 //   6. Where our analysts go (only while that switch is on and there are entries)
@@ -30,6 +30,7 @@ import { upcomingCatalysts } from '../lib/markets/catalysts';
 import { PROGRAM, programPhase, fmtWhen, FEATURES } from '../lib/settings';
 import { placements } from '../lib/placements';
 import ComingSoon from '../components/research/ComingSoon.astro';
+import { SECTORS } from '../lib/taxonomy';
 
 const now = new Date();
 const snapshot = await readSnapshot((env as unknown as Env).MARKET_DATA);
@@ -46,11 +47,11 @@ const phase = programPhase(PROGRAM, now);
 const opensSoon = phase === 'upcoming' && PROGRAM.opens.valueOf() - now.valueOf() < 14 * 86_400_000;
 partners.sort((a, b) => a.data.order - b.data.order);
 
-// G2 figures row. The coverage-group count follows the CMS; the other two
+// G2 figures row. The sector count follows src/lib/taxonomy.ts; the other two
 // figures restate the Quant Lab line ("about 300 instruments in six asset
 // classes") and change with it.
 const figures = [
-  { value: String(PROGRAM.coverageGroups.length), label: 'Coverage groups' },
+  { value: String(SECTORS.length), label: 'Sectors' },
   { value: '~300', label: 'Instruments per test' },
   { value: '6', label: 'Asset classes screened' },
 ];
@@ -101,14 +102,14 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=300');
     ))}
   </section>
 
-  <!-- 3. Coverage groups -->
-  <section aria-labelledby="groups-h" class="border-b border-rule">
-    <h2 id="groups-h" class="label pt-7">Coverage groups</h2>
-    <ul class="grid sm:grid-cols-3">
-      {PROGRAM.coverageGroups.map((g, i) => (
-        <li class:list={['border-rule', i > 0 && 'border-t sm:border-l sm:border-t-0 sm:pl-6']}>
-          <a href="/program#how" class="flex items-center justify-between gap-3 py-5 font-serif text-xl text-ink no-underline hover:text-gold-ink sm:py-6 sm:text-[1.375rem]">
-            <span>{g}</span>
+  <!-- 3. Sectors -->
+  <section aria-labelledby="sectors-h" class="border-b border-rule pb-2">
+    <h2 id="sectors-h" class="label pt-7">Sectors</h2>
+    <ul class="mt-2 grid sm:grid-cols-2 lg:grid-cols-4">
+      {SECTORS.map((s) => (
+        <li class="border-t border-rule sm:pr-6">
+          <a href="/program#how" class="flex items-center justify-between gap-3 py-4 font-serif text-xl text-ink no-underline hover:text-gold-ink sm:text-[1.25rem]">
+            <span>{s}</span>
             <span aria-hidden="true" class="font-sans text-lg text-gold">&rarr;</span>
           </a>
         </li>

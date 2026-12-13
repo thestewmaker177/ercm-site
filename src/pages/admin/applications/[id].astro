@@ -47,8 +47,8 @@ const mail = a.confirmation === 'sent' ? 'Sent' : a.confirmation === 'not config
     <div><dt class="label">Capital markets experience</dt><dd class="num">{scale(x.marketsExperience)}</dd></div>
     <div><dt class="label">Hours a week</dt><dd class="num">{x.hours}</dd></div>
     <div>
-      <dt class="label">Coverage group ranking</dt>
-      <dd><ol class="list-decimal pl-5">{x.groupRanking.map((g) => <li>{g}</li>)}</ol></dd>
+      <dt class="label">Preferred sectors</dt>
+      <dd><ol class="list-decimal pl-5">{x.sectorRanking.map((s) => <li>{s}</li>)}</ol></dd>
     </div>
     <div>
       <dt class="label">Files</dt>

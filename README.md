@@ -99,11 +99,11 @@ For real data locally, add `FRED_API_KEY` and `FINNHUB_API_KEY` to `.dev.vars` (
 
 ## Analyst Program and applications
 
-Everything about the program (cohort, dates, pods, curriculum, criteria, FAQ, allowed email domains, retention) is edited in the CMS under **Site settings > Analyst Program** (`src/data/program.yml`). While *Details not final yet* is ticked, applications stay closed regardless of the dates.
+Everything about the program (cohort, dates, program size, analysts per sector, curriculum, criteria, FAQ, allowed email domains, retention) is edited in the CMS under **Site settings > Analyst Program** (`src/data/program.yml`). While *Details not final yet* is ticked, applications stay closed regardless of the dates.
 
 The program's **phase** (`tba`, `upcoming`, `open`, `review`, `decided`) comes from those dates and drives the Join button, the program page and the form (`src/lib/settings.ts`).
 
-**Applications** are stored in Cloudflare D1 (binding `APPLICATIONS`, created automatically on deploy; tables created on first use). Answers are one JSON record per application, so questions can change without a database change; the questions themselves live in `src/lib/applications/validate.ts`. The resume and cover letter are PDFs up to 1.5 MB each, stored in the same database, one row per file. Coverage groups (which applicants rank) are edited in the CMS under the Analyst Program settings.
+**Applications** are stored in Cloudflare D1 (binding `APPLICATIONS`, created automatically on deploy; tables created on first use). Answers are one JSON record per application, so questions can change without a database change; the questions themselves live in `src/lib/applications/validate.ts`. The resume and cover letter are PDFs up to 1.5 MB each, stored in the same database, one row per file. The seven sectors are fixed in `src/lib/taxonomy.ts` and shared by coverage, reports, the People page and the form, where applicants choose their top three. Presidents are team members titled "President"; analysts are team members with a sector set.
 
 **Confirmation email** (sent to each applicant after they apply, through Cloudflare Email Service; the `EMAIL` binding in `wrangler.jsonc`):
 1. Cloudflare dashboard > Compute > Email Service > Email Sending > **Onboard Domain** > choose `uacms.ca` > Done. Cloudflare adds the DNS records itself (MX, SPF and DKIM on `cf-bounce.uacms.ca`, plus DMARC if none exists). Usually ready in 5 to 15 minutes.

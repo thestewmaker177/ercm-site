@@ -59,7 +59,7 @@ const fmt = (iso: string) => fmtWhen(new Date(iso)).replace(' Edmonton time', ''
             <tr class="border-b border-rule bg-surface align-top">
               <td class="px-3 py-3"><a href={`/admin/applications/${a.id}`} class="font-medium">{a.full_name}</a><span class="block text-xs text-ink-2">{a.email}</span></td>
               <td class="px-3 py-3">{a.x.major}{a.x.minor && <span class="text-ink-2"> / {a.x.minor}</span>}<span class="block text-xs text-ink-2">{a.x.faculty} · {a.x.year} · grad {a.x.graduation}</span></td>
-              <td class="px-3 py-3">{a.x.groupRanking[0]}</td>
+              <td class="px-3 py-3">{a.x.sectorRanking[0]}</td>
               <td class="num px-3 py-3" title="Modelling and research / capital markets">{a.x.modellingExperience} / {a.x.marketsExperience}</td>
               <td class="num px-3 py-3 text-right">{a.x.hours}</td>
               <td class="px-3 py-3">

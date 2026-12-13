@@ -86,7 +86,7 @@ const ALL_SECTIONS: Section[] = [
     built: true,
     intro: 'Who UACMS is and where our people go.',
     pages: [
-      { label: 'People', href: '/about/team', phase: 4, built: true, blurb: 'Directors and analysts.' },
+      { label: 'People', href: '/about/team', phase: 4, built: true, blurb: 'Presidents and analysts by sector.' },
       { label: 'Outcomes', href: '/about/outcomes', phase: 4, built: true, requires: 'placements', blurb: 'Where our analysts go after the program.' },
     ],
   },

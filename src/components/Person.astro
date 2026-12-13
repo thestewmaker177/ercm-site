@@ -1,8 +1,9 @@
 ---
 // A team member card: photo if there is one, otherwise initials.
+// `compact` shows name, title and major only (used for the presidents).
 import { render, type CollectionEntry } from 'astro:content';
-interface Props { member: CollectionEntry<'team'> }
-const { member } = Astro.props;
+interface Props { member: CollectionEntry<'team'>; compact?: boolean }
+const { member, compact = false } = Astro.props;
 const d = member.data;
 const initials = d.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 const { Content } = await render(member);
@@ -15,7 +16,7 @@ const { Content } = await render(member);
     <h3 class="text-xl">{d.name}</h3>
     <p class="text-sm font-medium text-ink">{d.ercmRole}</p>
     {d.faculty && <p class="text-sm text-ink-2">{d.faculty}</p>}
-    {member.body?.trim() && <div class="report-body mt-2 text-sm text-ink-2"><Content /></div>}
-    {d.linkedin && <p class="mt-2 text-sm"><a href={d.linkedin} rel="noopener" target="_blank">LinkedIn</a></p>}
+    {!compact && member.body?.trim() && <div class="report-body mt-2 text-sm text-ink-2"><Content /></div>}
+    {!compact && d.linkedin && <p class="mt-2 text-sm"><a href={d.linkedin} rel="noopener" target="_blank">LinkedIn</a></p>}
   </div>
 </article>
