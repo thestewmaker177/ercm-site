@@ -16,7 +16,8 @@ function form(overrides: Record<string, string | File | null> = {}) {
   const base: Record<string, string | File | null> = {
     email: 'test@ualberta.ca', fullName: 'Test Applicant', faculty: 'Business', major: 'Finance', minor: '',
     year: '2nd year', gradMonth: 'April', gradYear: '2028', position: '',
-    rank1: SECTOR_LIST[2], rank2: SECTOR_LIST[0], rank3: SECTOR_LIST[1],
+    rank1: SECTOR_LIST[2], rank2: SECTOR_LIST[0], rank3: SECTOR_LIST[1], rank4: SECTOR_LIST[3],
+    rank5: SECTOR_LIST[4], rank6: SECTOR_LIST[5], rank7: SECTOR_LIST[6],
     modellingExperience: '3', marketsExperience: '2', hours: '6',
     coursework: 'FIN 301, ACCTG 311', pitch: 'Example Co. is a hold because its margins puzzle me.',
     why: 'Because I like reading annual reports.', outlook: 'Range-bound, with rates doing the work.', extra: '',
@@ -35,7 +36,7 @@ describe('validateApplication', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.value.answers).toMatchObject({
-      graduation: 'April 2028', sectorRanking: [SECTOR_LIST[2], SECTOR_LIST[0], SECTOR_LIST[1]],
+      graduation: 'April 2028', sectorRanking: [SECTOR_LIST[2], SECTOR_LIST[0], SECTOR_LIST[1], SECTOR_LIST[3], SECTOR_LIST[4], SECTOR_LIST[5], SECTOR_LIST[6]],
       modellingExperience: 3, marketsExperience: 2, hours: 6,
     });
     expect(r.value.answers.minor).toBeUndefined();
@@ -58,11 +59,11 @@ describe('validateApplication', () => {
     expect(!tooBig.ok && tooBig.errors.resume).toMatch(/1\.5 MB/);
   });
 
-  it('needs three different preferred sectors', async () => {
+  it('needs every sector ranked exactly once', async () => {
     const dup = await validateApplication(form({ rank2: SECTOR_LIST[2] }), opts);
-    expect(!dup.ok && dup.errors.rank).toMatch(/different sector/);
+    expect(!dup.ok && dup.errors.rank).toMatch(/once/);
     const missing = await validateApplication(form({ rank3: '' }), opts);
-    expect(!missing.ok && missing.errors.rank).toMatch(/top 3/);
+    expect(!missing.ok && missing.errors.rank).toMatch(/every/);
     const unknown = await validateApplication(form({ rank1: 'Crypto' }), opts);
     expect(!unknown.ok && unknown.errors.rank).toBeTruthy();
   });

@@ -34,8 +34,6 @@ export const HOURS = { min: 1, max: 20, start: 5 } as const;
 
 export const FILES = { resume: 'Resume', coverLetter: 'Cover letter' } as const;
 
-/** How many preferred sectors an applicant picks, in order. */
-export const SECTOR_CHOICES = 3;
 export type FileKind = keyof typeof FILES;
 
 export interface Answers {
@@ -45,7 +43,7 @@ export interface Answers {
   year: string;
   graduation: string;          // e.g. "April 2028"
   position?: string;           // current position in UACMS
-  sectorRanking: string[];     // preferred sectors, first choice first (SECTOR_CHOICES of them)
+  sectorRanking: string[];     // every sector, ranked, first choice first
   modellingExperience: number; // 1-5
   marketsExperience: number;   // 1-5
   coursework: string;
@@ -115,8 +113,7 @@ export async function validateApplication(
     values[k] = g(k);
   }
   values.email = values.email.toLowerCase();
-  const choices = Math.min(SECTOR_CHOICES, opts.sectors.length);
-  for (let i = 0; i < choices; i++) values[`rank${i + 1}`] = g(`rank${i + 1}`);
+  opts.sectors.forEach((_, i) => (values[`rank${i + 1}`] = g(`rank${i + 1}`)));
   const errors: Errors = {};
 
   // Bots fill every field, including this one, which people never see.
@@ -144,11 +141,11 @@ export async function validateApplication(
   if (!(MONTHS as readonly string[]).includes(values.gradMonth)) errors.gradMonth = 'Choose your expected graduation month.';
   if (!intIn(values.gradYear, years[0], years.at(-1)!)) errors.gradYear = 'Choose your expected graduation year.';
 
-  // Preferred sectors: the top choices, each a real sector, no repeats.
-  const ranking = Array.from({ length: choices }, (_, i) => values[`rank${i + 1}`]);
-  if (ranking.some((r) => !r)) errors.rank = `Choose your top ${choices} sectors.`;
-  else if (ranking.some((r) => !opts.sectors.includes(r)) || new Set(ranking).size !== ranking.length) {
-    errors.rank = 'Choose a different sector for each choice.';
+  // Sector ranking: every sector exactly once.
+  const ranking = opts.sectors.map((_, i) => values[`rank${i + 1}`]);
+  if (ranking.some((r) => !r)) errors.rank = 'Rank every sector.';
+  else if (ranking.some((r) => !opts.sectors.includes(r)) || new Set(ranking).size !== opts.sectors.length) {
+    errors.rank = 'Use each sector once.';
   }
 
   const modelling = intIn(values.modellingExperience, 1, 5);

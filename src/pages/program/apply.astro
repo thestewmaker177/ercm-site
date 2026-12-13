@@ -14,7 +14,7 @@ import KeyDates from '../../components/program/KeyDates.astro';
 import FieldError from '../../components/program/FieldError.astro';
 import { PROGRAM as p, SITE_SETTINGS as site, programPhase, purgeAfter, fmtDateOnly } from '../../lib/settings';
 import { SECTORS } from '../../lib/taxonomy';
-import { validateApplication, SECTOR_CHOICES, LIMITS, YEARS, MONTHS, SCALE, HOURS, ESSAYS, FILES, gradYears, type Errors, type FileKind } from '../../lib/applications/validate';
+import { validateApplication, LIMITS, YEARS, MONTHS, SCALE, HOURS, ESSAYS, FILES, gradYears, type Errors, type FileKind } from '../../lib/applications/validate';
 import { saveApplication, allowSubmission, hashIp, setConfirmation } from '../../lib/applications/store';
 import { sendConfirmation, type SendEmailBinding } from '../../lib/applications/email';
 import { SITE } from '../../../site.config.mjs';
@@ -24,7 +24,6 @@ const db = e.APPLICATIONS;
 const now = new Date();
 const phase = programPhase(p, now);
 const sectors = SECTORS;
-const choices = Math.min(SECTOR_CHOICES, sectors.length);
 
 let errors: Errors = {};
 let values: Record<string, string> = {};
@@ -80,7 +79,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 // Field helpers
 const fieldCls = (k: string) => `mt-1.5 w-full rounded-sm border bg-surface px-3 py-2 text-ink ${errors[k as keyof Errors] ? 'border-neg' : 'border-rule focus:border-ink'}`;
 const described = (k: keyof Errors, hint?: string) => [errors[k] ? `${k}-err` : '', hint ?? ''].filter(Boolean).join(' ') || undefined;
-const ordinal = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'];
+const ordinal = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'];
 const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.hours) : HOURS.start;
 ---
 <BaseLayout title="Apply: Analyst Program" description={`Apply to the UACMS Analyst Program, ${p.cohort}.`}>
@@ -214,10 +213,10 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
       </fieldset>
 
       <fieldset class="mt-12" aria-describedby={described('rank', 'rank-hint')}>
-        <legend class="font-serif text-2xl">Preferred sectors</legend>
-        <p id="rank-hint" class="mt-2 text-sm text-ink-2">Each analyst joins one of seven sectors. Choose your top {choices} in order of preference, a different sector for each choice.</p>
+        <legend class="font-serif text-2xl">Sectors</legend>
+        <p id="rank-hint" class="mt-2 text-sm text-ink-2">Each analyst joins one of seven sectors. Rank all seven in order of preference. Use each sector once.</p>
         <div class="mt-4 space-y-3">
-          {Array.from({ length: choices }, (_, i) => (
+          {sectors.map((_, i) => (
             <div class="grid items-center gap-2 sm:grid-cols-[9rem_1fr]">
               <label for={`rank${i + 1}`} class="font-medium">{ordinal[i]} choice</label>
               <select id={`rank${i + 1}`} name={`rank${i + 1}`} required class={`${fieldCls('rank')} mt-0`} aria-invalid={!!errors.rank}>
