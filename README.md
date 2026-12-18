@@ -42,7 +42,7 @@ npx wrangler dev   # serve the build in Cloudflare's runtime at http://localhost
    - `<site URL>/oauth/callback` (CMS login at `/admin`)
    - `<site URL>/oauth/callback/admin` (application reviewers at `/admin/applications`)
 
-   If your app only allows one callback URL, use `<site URL>/oauth/callback`; GitHub accepts paths beneath it.
+   Enter both exactly as written, with `/callback/` in the second one. Once an OAuth app has more than one redirect URI, GitHub matches each one exactly (no sub-paths), so `<site URL>/oauth/admin` (the sign-in *start* page) will NOT work and gives "The redirect_uri is not associated with this application".
 2. Cloudflare: Workers & Pages > `ercm-site` > Settings > **Variables and Secrets** (the *runtime* variables). Add `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, both as type **Secret**.
    - Not under *Build* variables: those exist only while the site is being built, and the login code runs later, on each request.
    - Not as type *Text*: plain-text variables are wiped by the next deploy; secrets are kept.
@@ -142,7 +142,7 @@ Until sending works, applications still go through: applicants see their referen
 1. **Buy the domain** in the same Cloudflare account: Domain Registration > Register Domains (`.ca` is supported, at registry price). A domain bought elsewhere works too: add it to Cloudflare as a site and switch its nameservers.
 2. **Attach it to the site:** Workers & Pages > `ercm-site` > Settings > Domains & Routes > Add > Custom domain.
 3. **In `site.config.mjs`:** set `url` to the new domain and `indexable` to `true`. Commit. This turns on `robots.txt` allow + sitemap, canonical URLs on the new domain, and removes the site-wide `noindex`.
-4. **GitHub OAuth app:** change the Homepage URL and both callback URLs to the new domain.
+4. **GitHub OAuth app:** change the Homepage URL and both callback URLs to the new domain: exactly `<site URL>/oauth/callback` and `<site URL>/oauth/callback/admin`.
 5. **Check:** `/robots.txt`, `/sitemap.xml`, CMS login at `/admin`, reviewer login at `/admin/applications`.
 6. Optional: submit `/sitemap.xml` in Google Search Console.
 

@@ -18,7 +18,12 @@ const message = s.maintenanceMessage ?? `The ${SITE.shortName} website is being 
     <p class="label mb-4">{SITE.name}</p>
     <h1 class="max-w-[18ch] text-4xl sm:text-6xl">We're making some updates.</h1>
     <p class="mt-6 max-w-[52ch] text-lg text-ink-2">{message}</p>
-    {s.contactEmail && <p class="mt-8 text-ink-2">In the meantime, reach us at <CopyEmail email={s.contactEmail} /></p>}
+    {s.contacts.length > 0 && (
+      <div class="mt-8 text-ink-2">
+        <p>In the meantime, reach us at:</p>
+        <ul class="mt-2 space-y-1">{s.contacts.map((c) => <li>{c.name}: <CopyEmail email={c.email} /></li>)}</ul>
+      </div>
+    )}
   </main>
   <footer class="border-t border-rule">
     <p class="mx-auto max-w-6xl px-4 py-6 text-sm text-ink-2 sm:px-6">{SITE.affiliation}</p>

@@ -2,7 +2,13 @@ maintenance: false
 showResearch: false
 showPlacements: false
 maintenanceMessage: ""
-contactEmail: uacms@ualberta.ca
+contacts:
+  - name: Neil Goosen
+    role: President
+    email: ngoosen@ualberta.ca
+  - name: Malcolm Murray
+    role: President
+    email: mkmurra1@ualberta.ca
 instagram: ""
 linkedin: ""
 aboutHeadline: A student-led capital markets society.

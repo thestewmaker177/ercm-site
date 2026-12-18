@@ -55,7 +55,7 @@ if (Astro.request.method === 'POST') {
         const { id, replaced } = await saveApplication(db, p.cohort, a, purgeAfter(p));
         const status = await sendConfirmation(
           { binding: e.EMAIL, apiKey: e.RESEND_API_KEY, from: e.CONFIRMATION_FROM },
-          { to: a.email, name: a.fullName, id, cohort: p.cohort, decisionsBy: fmtDateOnly(p.decisionsBy), updated: replaced, replyTo: site.contactEmail, siteUrl: SITE.url },
+          { to: a.email, name: a.fullName, id, cohort: p.cohort, decisionsBy: fmtDateOnly(p.decisionsBy), updated: replaced, replyTo: site.contacts[0]?.email, siteUrl: SITE.url },
         );
         await setConfirmation(db, id, status).catch(() => {});
         const q = new URLSearchParams({ submitted: '1' });

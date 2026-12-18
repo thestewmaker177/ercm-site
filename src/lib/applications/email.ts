@@ -6,8 +6,8 @@
 // With neither ready the form still works. A failed send never loses an
 // application: the result is stored with it and shown to reviewers.
 //
-// Sent from applications@uacms.ca. Replies go to the club inbox
-// (Site settings > Contact email).
+// Sent from applications@uacms.ca. Replies go to the first person in
+// Site settings > Contact people.
 
 export interface ConfirmationInput {
   to: string;

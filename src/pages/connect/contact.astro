@@ -16,9 +16,14 @@ const links = [
   <div class="mt-10 grid gap-6 sm:grid-cols-2">
     <div class="tile p-6">
       <p class="label">Email</p>
-      {s.contactEmail
-        ? <p class="mt-2 text-xl"><CopyEmail email={s.contactEmail} /></p>
-        : <p class="mt-2 text-ink-2">Our club email address is coming soon.</p>}
+      {s.contacts.length
+        ? <ul class="mt-2 space-y-4">{s.contacts.map((c) => (
+            <li>
+              <p class="font-medium text-ink">{c.name}{c.role && <span class="font-normal text-ink-2">, {c.role}</span>}</p>
+              <p class="mt-1 text-lg"><CopyEmail email={c.email} /></p>
+            </li>
+          ))}</ul>
+        : <p class="mt-2 text-ink-2">Contact details are coming soon.</p>}
     </div>
     <div class="tile p-6">
       <p class="label">Elsewhere</p>

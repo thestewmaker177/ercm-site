@@ -13,7 +13,7 @@ const partners = (await getCollection('partners', ({ data }) => data.active))
   {partners.length === 0 ? (
     <div class="mt-10 border-y border-rule py-10">
       <p class="font-serif text-2xl">No partners yet.</p>
-      <p class="mt-2 max-w-[56ch] text-ink-2">We're looking for firms and campus groups who want to support student research.{!s.contactEmail && <> See our <a href="/connect/contact">contact page</a>.</>}</p>
+      <p class="mt-2 max-w-[56ch] text-ink-2">We're looking for firms and campus groups who want to support student research.{s.contacts.length === 0 && <> See our <a href="/connect/contact">contact page</a>.</>}</p>
     </div>
   ) : (
     <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

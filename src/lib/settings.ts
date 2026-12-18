@@ -13,7 +13,6 @@ import siteRaw from '../data/site.yml?raw';
 
 const text = z.string().optional().transform((v) => v?.trim() || undefined);
 const url = z.union([z.literal(''), z.url()]).optional().transform((v) => v || undefined);
-const email = z.union([z.literal(''), z.email()]).optional().transform((v) => v || undefined);
 
 export const programSchema = z.object({
   cohort: z.string().min(1),
@@ -49,7 +48,13 @@ export const siteSettingsSchema = z.object({
   showResearch: z.boolean().default(false),
   showPlacements: z.boolean().default(false),
   maintenanceMessage: text,
-  contactEmail: email,
+  // People to contact, in display order (Contact page, Sponsor panel,
+  // privacy page). The first one is the reply-to on applicant emails.
+  contacts: z.array(z.object({
+    name: z.string().min(1),
+    role: text,
+    email: z.email(),
+  })).default([]),
   instagram: url,
   linkedin: url,
   aboutHeadline: z.string().min(1),
