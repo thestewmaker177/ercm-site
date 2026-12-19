@@ -1,17 +1,15 @@
 ---
 // /quant: the Quant Lab. A grid of real indicators by status. Until the
-// first one lands, an honest empty state, plus a link to a clearly
-// labelled example so visitors can see what a page will contain.
+// first one lands, a short "coming soon" message.
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PageHeader from '../../components/PageHeader.astro';
 import Disclaimer from '../../components/Disclaimer.astro';
-import { allIndicators, gridIndicators, STATUS_STYLE, VERDICT_STYLE } from '../../lib/indicators';
+import { gridIndicators, STATUS_STYLE, VERDICT_STYLE } from '../../lib/indicators';
 import { fmtShortDate } from '../../lib/reports';
 import { SECTIONS } from '../../lib/nav';
 
 const section = SECTIONS.find((s) => s.href === '/quant')!;
 const grid = await gridIndicators();
-const example = (await allIndicators()).find((i) => i.data.placeholder);
 ---
 <BaseLayout title="Quant Lab" description={section.intro}>
   <PageHeader title="Quant Lab" standfirst={section.intro} />
@@ -21,22 +19,15 @@ const example = (await allIndicators()).find((i) => i.data.placeholder);
   </div>
 
   {grid.length === 0 ? (
-    <section class="mt-10 grid gap-8 border-y border-rule py-10 lg:grid-cols-[3fr_2fr]">
+    <section class="mt-10 border-y border-rule py-10">
       <div>
-        <p class="font-serif text-3xl">The first indicator is in the works.</p>
+        <p class="font-serif text-3xl">Our first indicator is coming soon.</p>
         <p class="mt-3 max-w-[56ch] text-ink-2">
           Nothing is published here until it has passed a test on about 300 instruments across six asset classes, with every setting we tried counted against it.
           When the first indicator passes that test, it appears here with its logic, parameters and full results.
         </p>
         <p class="mt-6"><a href="/quant/methodology">Read the testing method</a></p>
       </div>
-      {example && (
-        <a href={`/quant/${example.id}`} class="tile block border-dashed p-5 no-underline hover:border-ink">
-          <p class="label text-gold-ink">Placeholder · preview</p>
-          <p class="mt-2 font-serif text-xl text-ink">See what an indicator page will look like</p>
-          <p class="mt-1 text-sm text-ink-2">A textbook example laid out in our format. Not a UACMS indicator, not tested.</p>
-        </a>
-      )}
     </section>
   ) : (
     <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -20,7 +20,7 @@ aboutBody: >-
 
 
   We are not a fund and we do not manage money. What we have to show is our published work: the reports, the tools, and the track record of every call we make.
-aboutPlaceholder: true
+aboutPlaceholder: false
 tickerTape:
   - symbol: TSX:TSX
     title: S&P/TSX
