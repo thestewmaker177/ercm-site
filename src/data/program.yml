@@ -74,6 +74,21 @@ faq:
     answer: You get a confirmation email at your university address. The
       presidents review every application after the closing date and reply by
       the decision date shown above.
+otherRoles:
+  - title: Quantitative Analyst
+    openings: 1
+    description: The Quantitative Analyst works with the presidents on
+      data-driven research projects, using programming and statistics to
+      study markets.
+    lookingFor: Strong programming and quantitative skills, an interest in
+      markets, and the ability to work independently.
+  - title: Economic Analyst
+    openings: 1
+    description: The Economic Analyst researches and writes on macro and micro
+      trends across Canada and the United States, from rates, inflation and
+      employment to the industries and consumers behind them.
+    lookingFor: A strong interest in the economy, a grounding in economics or
+      finance, and clear, concise writing.
 allowedEmailDomains:
   - ualberta.ca
 retentionDays: 180

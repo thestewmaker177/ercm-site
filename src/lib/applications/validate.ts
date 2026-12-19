@@ -17,6 +17,9 @@ export const LIMITS = {
   fileBytes: 1_500_000, // a D1 row holds up to ~2 MB; each file has its own row
 } as const;
 
+/** The first option in the form's Role dropdown. */
+export const ANALYST_ROLE = 'Analyst Program';
+
 export const YEARS = ['1st year', '2nd year', '3rd year', '4th year', '5th year or later', 'Graduate student'] as const;
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
 
@@ -37,13 +40,14 @@ export const FILES = { resume: 'Resume', coverLetter: 'Cover letter' } as const;
 export type FileKind = keyof typeof FILES;
 
 export interface Answers {
+  role: string;                // "Analyst Program" or one of the other openings
   faculty: string;
   major: string;
   minor?: string;
   year: string;
   graduation: string;          // e.g. "April 2028"
   position?: string;           // current position in UACMS
-  sectorRanking: string[];     // every sector, ranked, first choice first
+  sectorRanking: string[];     // every sector, ranked, first choice first (Analyst Program only; empty otherwise)
   modellingExperience: number; // 1-5
   marketsExperience: number;   // 1-5
   coursework: string;
@@ -73,7 +77,7 @@ export interface ApplicationInput {
 }
 
 type FieldName =
-  | 'email' | 'fullName' | 'faculty' | 'major' | 'minor' | 'year' | 'gradMonth' | 'gradYear' | 'position'
+  | 'role' | 'email' | 'fullName' | 'faculty' | 'major' | 'minor' | 'year' | 'gradMonth' | 'gradYear' | 'position'
   | 'rank' | 'modellingExperience' | 'marketsExperience' | 'hours'
   | (typeof ESSAYS)[number]['key'] | FileKind | 'consent' | 'form';
 export type Errors = Partial<Record<FieldName, string>>;
@@ -105,11 +109,11 @@ async function readPdf(file: FormDataEntryValue | null, label: string): Promise<
 
 export async function validateApplication(
   form: FormData,
-  opts: { allowedDomains: string[]; sectors: readonly string[]; now?: Date },
+  opts: { allowedDomains: string[]; sectors: readonly string[]; roles: readonly string[]; now?: Date },
 ): Promise<Validated | Invalid> {
   const g = (k: string) => clean(form.get(k));
   const values: Record<string, string> = {};
-  for (const k of ['email', 'fullName', 'faculty', 'major', 'minor', 'year', 'gradMonth', 'gradYear', 'position', 'modellingExperience', 'marketsExperience', 'hours', ...ESSAYS.map((e) => e.key)]) {
+  for (const k of ['role', 'email', 'fullName', 'faculty', 'major', 'minor', 'year', 'gradMonth', 'gradYear', 'position', 'modellingExperience', 'marketsExperience', 'hours', ...ESSAYS.map((e) => e.key)]) {
     values[k] = g(k);
   }
   values.email = values.email.toLowerCase();
@@ -118,6 +122,9 @@ export async function validateApplication(
 
   // Bots fill every field, including this one, which people never see.
   if (g('website')) errors.form = 'Your submission could not be accepted.';
+
+  if (!opts.roles.includes(values.role)) errors.role = 'Choose the role you are applying for.';
+  const isAnalyst = values.role === ANALYST_ROLE;
 
   const domain = values.email.split('@')[1] ?? '';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.email = 'Enter a valid email address.';
@@ -141,11 +148,13 @@ export async function validateApplication(
   if (!(MONTHS as readonly string[]).includes(values.gradMonth)) errors.gradMonth = 'Choose your expected graduation month.';
   if (!intIn(values.gradYear, years[0], years.at(-1)!)) errors.gradYear = 'Choose your expected graduation year.';
 
-  // Sector ranking: every sector exactly once.
-  const ranking = opts.sectors.map((_, i) => values[`rank${i + 1}`]);
-  if (ranking.some((r) => !r)) errors.rank = 'Rank every sector.';
-  else if (ranking.some((r) => !opts.sectors.includes(r)) || new Set(ranking).size !== opts.sectors.length) {
-    errors.rank = 'Use each sector once.';
+  // Sector ranking (Analyst Program only): every sector exactly once.
+  const ranking = isAnalyst ? opts.sectors.map((_, i) => values[`rank${i + 1}`]) : [];
+  if (isAnalyst) {
+    if (ranking.some((r) => !r)) errors.rank = 'Rank every sector.';
+    else if (ranking.some((r) => !opts.sectors.includes(r)) || new Set(ranking).size !== opts.sectors.length) {
+      errors.rank = 'Use each sector once.';
+    }
   }
 
   const modelling = intIn(values.modellingExperience, 1, 5);
@@ -178,6 +187,7 @@ export async function validateApplication(
       email: values.email,
       fullName: values.fullName,
       answers: {
+        role: values.role,
         faculty: values.faculty,
         major: values.major,
         minor: values.minor || undefined,

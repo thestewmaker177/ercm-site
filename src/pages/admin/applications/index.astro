@@ -14,6 +14,10 @@ const all = await cohorts(r.db);
 const cohort = Astro.url.searchParams.get('cohort') ?? (all.some((c) => c.cohort === PROGRAM.cohort) ? PROGRAM.cohort : all[0]?.cohort ?? PROGRAM.cohort);
 const apps = (await listApplications(r.db, cohort)).map((a) => ({ ...a, x: answersOf(a), files: (a.file_kinds ?? '').split(',').filter(Boolean) }));
 const deleted = Astro.url.searchParams.get('deleted');
+// Filter by role: ?role=Quantitative%20Analyst
+const roleFilter = Astro.url.searchParams.get('role') ?? '';
+const roleNames = [...new Set(apps.map((a) => a.x.role))];
+const shown = roleFilter ? apps.filter((a) => a.x.role === roleFilter) : apps;
 const fmt = (iso: string) => fmtWhen(new Date(iso)).replace(' Edmonton time', '');
 ---
 <ReviewLayout title="Applications" login={r.login}>
@@ -23,6 +27,17 @@ const fmt = (iso: string) => fmtWhen(new Date(iso)).replace(' Edmonton time', ''
       <p class="mt-2 text-ink-2">{apps.length} for {cohort}. Deleted automatically {PROGRAM.retentionDays} days after decisions.</p>
     </div>
     <div class="flex flex-wrap items-center gap-4 text-sm">
+      {roleNames.length > 1 && (
+        <form method="get" class="flex items-center gap-2">
+          <input type="hidden" name="cohort" value={cohort} />
+          <label for="role" class="label">Role</label>
+          <select id="role" name="role" class="rounded-sm border border-rule bg-surface px-2 py-1">
+            <option value="">All roles ({apps.length})</option>
+            {roleNames.map((n) => <option value={n} selected={n === roleFilter}>{n} ({apps.filter((a) => a.x.role === n).length})</option>)}
+          </select>
+          <button class="rounded-sm border border-ink/30 px-2 py-1">Show</button>
+        </form>
+      )}
       {all.length > 1 && (
         <form method="get" class="flex items-center gap-2">
           <label for="cohort" class="label">Cohort</label>
@@ -46,6 +61,7 @@ const fmt = (iso: string) => fmtWhen(new Date(iso)).replace(' Edmonton time', ''
         <thead>
           <tr class="border-b border-ink text-left">
             <th class="label px-3 py-2 font-medium">Name</th>
+            <th class="label px-3 py-2 font-medium">Role</th>
             <th class="label px-3 py-2 font-medium">Program</th>
             <th class="label px-3 py-2 font-medium">First choice</th>
             <th class="label px-3 py-2 font-medium" title="Financial modelling and equity research / capital markets, each 1 to 5">Experience</th>
@@ -55,11 +71,12 @@ const fmt = (iso: string) => fmtWhen(new Date(iso)).replace(' Edmonton time', ''
           </tr>
         </thead>
         <tbody>
-          {apps.map((a) => (
+          {shown.map((a) => (
             <tr class="border-b border-rule bg-surface align-top">
               <td class="px-3 py-3"><a href={`/admin/applications/${a.id}`} class="font-medium">{a.full_name}</a><span class="block text-xs text-ink-2">{a.email}</span></td>
+              <td class="px-3 py-3">{a.x.role}</td>
               <td class="px-3 py-3">{a.x.major}{a.x.minor && <span class="text-ink-2"> / {a.x.minor}</span>}<span class="block text-xs text-ink-2">{a.x.faculty} · {a.x.year} · grad {a.x.graduation}</span></td>
-              <td class="px-3 py-3">{a.x.sectorRanking[0]}</td>
+              <td class="px-3 py-3">{a.x.sectorRanking[0] ?? <span class="text-ink-2">n/a</span>}</td>
               <td class="num px-3 py-3" title="Modelling and research / capital markets">{a.x.modellingExperience} / {a.x.marketsExperience}</td>
               <td class="num px-3 py-3 text-right">{a.x.hours}</td>
               <td class="px-3 py-3">

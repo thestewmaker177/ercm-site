@@ -11,6 +11,7 @@ const COLS: [string, (a: ApplicationRow, x: Answers) => unknown][] = [
   ['id', (a) => a.id],
   ['full_name', (a) => a.full_name],
   ['email', (a) => a.email],
+  ['role', (_, x) => x.role],
   ['faculty', (_, x) => x.faculty],
   ['major', (_, x) => x.major],
   ['minor', (_, x) => x.minor],

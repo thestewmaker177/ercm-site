@@ -1,9 +1,12 @@
 // Analyst Program applications in Cloudflare D1.
 // Tables are created on first use (no migration step to run).
 //
-//   applications_v2    one row per applicant per cohort; the answers are
-//                      one JSON record, so changing a question needs no
-//                      database change
+//   applications_v3    one row per applicant per role per cohort (the same
+//                      person can apply for several roles); the answers
+//                      are one JSON record, so changing a question needs
+//                      no database change. Rows from applications_v2 (one
+//                      per applicant per cohort, before the role dropdown)
+//                      are moved here automatically as Analyst Program.
 //   application_files  resume and cover letter, one row each, so listing
 //                      applications never loads PDFs and no row passes
 //                      D1's ~2 MB limit
@@ -12,13 +15,14 @@
 // it (and its files) after that date. The tables used by the first form
 // (applications, resumes) are still purged by date if they exist.
 
-import type { ApplicationInput, Answers, FileKind } from './validate';
+import { ANALYST_ROLE, type ApplicationInput, type Answers, type FileKind } from './validate';
 
 export interface ApplicationRow {
   id: string;
   cohort: string;
   email: string;
   full_name: string;
+  role?: string;              // applications_v3 only; answersOf() always has it
   answers: string;            // JSON, see answersOf()
   submitted_at: string;
   updated_at: string;
@@ -35,6 +39,8 @@ export function answersOf(row: ApplicationRow): Answers {
   // ranking as groupRanking.
   x.sectorRanking ??= x.groupRanking ?? [];
   delete x.groupRanking;
+  // Applications saved before the role dropdown were all Analyst Program.
+  x.role ??= ANALYST_ROLE;
   return x;
 }
 
@@ -51,6 +57,25 @@ const SCHEMA = [
     confirmation TEXT,
     UNIQUE (cohort, email)
   )`,
+  `CREATE TABLE IF NOT EXISTS applications_v3 (
+    id TEXT PRIMARY KEY,
+    cohort TEXT NOT NULL,
+    email TEXT NOT NULL,
+    role TEXT NOT NULL,
+    full_name TEXT NOT NULL,
+    answers TEXT NOT NULL,
+    submitted_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    purge_after TEXT NOT NULL,
+    confirmation TEXT,
+    UNIQUE (cohort, email, role)
+  )`,
+  // Move any applications_v2 rows across (same IDs, so their files stay
+  // linked). Same batch, so a row is never lost between the two tables.
+  `INSERT OR IGNORE INTO applications_v3 (id, cohort, email, role, full_name, answers, submitted_at, updated_at, purge_after, confirmation)
+   SELECT id, cohort, email, COALESCE(json_extract(answers, '$.role'), 'Analyst Program'), full_name, answers, submitted_at, updated_at, purge_after, confirmation
+   FROM applications_v2`,
+  `DELETE FROM applications_v2`,
   `CREATE TABLE IF NOT EXISTS application_files (
     application_id TEXT NOT NULL,
     kind TEXT NOT NULL,
@@ -77,23 +102,24 @@ export function newId(): string {
 
 /**
  * Save an application. A second submission from the same email for the
- * same cohort REPLACES the first (and keeps its reference), so applicants
+ * same role and cohort REPLACES the first (and keeps its reference), so applicants
  * can fix a mistake before the deadline.
  */
 export async function saveApplication(db: D1Database, cohort: string, a: ApplicationInput, purgeAfter: string): Promise<{ id: string; replaced: boolean }> {
   await ensureSchema(db);
   const now = new Date().toISOString();
-  const existing = await db.prepare('SELECT id FROM applications_v2 WHERE cohort = ? AND email = ?').bind(cohort, a.email).first<{ id: string }>();
+  const role = a.answers.role;
+  const existing = await db.prepare('SELECT id FROM applications_v3 WHERE cohort = ? AND email = ? AND role = ?').bind(cohort, a.email, role).first<{ id: string }>();
   const id = existing?.id ?? newId();
 
   const stmts = [
     db.prepare(
-      `INSERT INTO applications_v2 (id, cohort, email, full_name, answers, submitted_at, updated_at, purge_after, confirmation)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6, ?7, NULL)
-       ON CONFLICT (cohort, email) DO UPDATE SET
+      `INSERT INTO applications_v3 (id, cohort, email, role, full_name, answers, submitted_at, updated_at, purge_after, confirmation)
+       VALUES (?1, ?2, ?3, ?8, ?4, ?5, ?6, ?6, ?7, NULL)
+       ON CONFLICT (cohort, email, role) DO UPDATE SET
          full_name = excluded.full_name, answers = excluded.answers,
          updated_at = excluded.updated_at, purge_after = excluded.purge_after, confirmation = NULL`,
-    ).bind(id, cohort, a.email, a.fullName, JSON.stringify(a.answers), now, purgeAfter),
+    ).bind(id, cohort, a.email, a.fullName, JSON.stringify(a.answers), now, purgeAfter, role),
   ];
   for (const [kind, f] of Object.entries(a.files)) {
     stmts.push(db.prepare(
@@ -107,25 +133,25 @@ export async function saveApplication(db: D1Database, cohort: string, a: Applica
 
 /** Record what happened to the confirmation email. */
 export async function setConfirmation(db: D1Database, id: string, status: string): Promise<void> {
-  await db.prepare('UPDATE applications_v2 SET confirmation = ? WHERE id = ?').bind(status.slice(0, 200), id).run();
+  await db.prepare('UPDATE applications_v3 SET confirmation = ? WHERE id = ?').bind(status.slice(0, 200), id).run();
 }
 
 export async function listApplications(db: D1Database, cohort?: string): Promise<ApplicationRow[]> {
   await ensureSchema(db);
   const sql = `SELECT a.*, (SELECT group_concat(kind) FROM application_files f WHERE f.application_id = a.id) AS file_kinds
-               FROM applications_v2 a ${cohort ? 'WHERE a.cohort = ?' : ''} ORDER BY a.submitted_at DESC`;
+               FROM applications_v3 a ${cohort ? 'WHERE a.cohort = ?' : ''} ORDER BY a.submitted_at DESC`;
   const q = cohort ? db.prepare(sql).bind(cohort) : db.prepare(sql);
   return (await q.all<ApplicationRow>()).results;
 }
 
 export async function cohorts(db: D1Database): Promise<{ cohort: string; n: number }[]> {
   await ensureSchema(db);
-  return (await db.prepare('SELECT cohort, COUNT(*) AS n FROM applications_v2 GROUP BY cohort ORDER BY MAX(submitted_at) DESC').all<{ cohort: string; n: number }>()).results;
+  return (await db.prepare('SELECT cohort, COUNT(*) AS n FROM applications_v3 GROUP BY cohort ORDER BY MAX(submitted_at) DESC').all<{ cohort: string; n: number }>()).results;
 }
 
 export async function getApplication(db: D1Database, id: string): Promise<ApplicationRow | null> {
   await ensureSchema(db);
-  return db.prepare('SELECT * FROM applications_v2 WHERE id = ?').bind(id).first<ApplicationRow>();
+  return db.prepare('SELECT * FROM applications_v3 WHERE id = ?').bind(id).first<ApplicationRow>();
 }
 
 export async function listFiles(db: D1Database, id: string): Promise<FileMeta[]> {
@@ -144,18 +170,18 @@ export async function deleteApplication(db: D1Database, id: string): Promise<voi
   await ensureSchema(db);
   await db.batch([
     db.prepare('DELETE FROM application_files WHERE application_id = ?').bind(id),
-    db.prepare('DELETE FROM applications_v2 WHERE id = ?').bind(id),
+    db.prepare('DELETE FROM applications_v3 WHERE id = ?').bind(id),
   ]);
 }
 
 /** Retention: remove applications past their purge date, and old rate-limit entries. */
 export async function purgeExpired(db: D1Database, today: string): Promise<number> {
   await ensureSchema(db);
-  const expired = (await db.prepare('SELECT id FROM applications_v2 WHERE purge_after < ?').bind(today).all<{ id: string }>()).results;
+  const expired = (await db.prepare('SELECT id FROM applications_v3 WHERE purge_after < ?').bind(today).all<{ id: string }>()).results;
   const dayAgo = new Date(Date.now() - 86_400_000).toISOString();
   await db.batch([
-    db.prepare('DELETE FROM application_files WHERE application_id IN (SELECT id FROM applications_v2 WHERE purge_after < ?)').bind(today),
-    db.prepare('DELETE FROM applications_v2 WHERE purge_after < ?').bind(today),
+    db.prepare('DELETE FROM application_files WHERE application_id IN (SELECT id FROM applications_v3 WHERE purge_after < ?)').bind(today),
+    db.prepare('DELETE FROM applications_v3 WHERE purge_after < ?').bind(today),
     db.prepare('DELETE FROM submit_log WHERE at < ?').bind(dayAgo),
   ]);
   // Tables from the first version of the form, if this database has them.

@@ -37,6 +37,7 @@ const mail = a.confirmation === 'sent' ? 'Sent' : a.confirmation === 'not config
   <p class="pt-8 text-sm"><a href={`/admin/applications?cohort=${encodeURIComponent(a.cohort)}`}>← All {a.cohort} applications</a></p>
   <h1 class="mt-4 text-4xl">{a.full_name}</h1>
   <dl class="mt-6 grid gap-x-10 gap-y-4 sm:grid-cols-3">
+    <div><dt class="label">Role</dt><dd class="font-medium">{x.role}</dd></div>
     <div><dt class="label">Email</dt><dd><a href={`mailto:${a.email}`}>{a.email}</a></dd></div>
     <div><dt class="label">Faculty</dt><dd>{x.faculty}</dd></div>
     <div><dt class="label">Major / minor</dt><dd>{x.major}{x.minor ? ` / ${x.minor}` : ''}</dd></div>
@@ -46,10 +47,12 @@ const mail = a.confirmation === 'sent' ? 'Sent' : a.confirmation === 'not config
     <div><dt class="label">Modelling and research experience</dt><dd class="num">{scale(x.modellingExperience)}</dd></div>
     <div><dt class="label">Capital markets experience</dt><dd class="num">{scale(x.marketsExperience)}</dd></div>
     <div><dt class="label">Hours a week</dt><dd class="num">{x.hours}</dd></div>
-    <div>
-      <dt class="label">Sector ranking</dt>
-      <dd><ol class="list-decimal pl-5">{x.sectorRanking.map((s) => <li>{s}</li>)}</ol></dd>
-    </div>
+    {x.sectorRanking.length > 0 && (
+      <div>
+        <dt class="label">Sector ranking</dt>
+        <dd><ol class="list-decimal pl-5">{x.sectorRanking.map((s) => <li>{s}</li>)}</ol></dd>
+      </div>
+    )}
     <div>
       <dt class="label">Files</dt>
       <dd>{files.length ? files.map((f) => <a href={fileHref(f.kind)} class="block">{FILES[f.kind] ?? f.kind} <span class="text-xs text-ink-2">({Math.round(f.size / 1024)} KB)</span></a>) : <span class="text-ink-2">None</span>}</dd>

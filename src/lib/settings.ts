@@ -9,6 +9,7 @@
 import { z } from 'astro/zod';
 import { parse } from 'yaml';
 import programRaw from '../data/program.yml?raw';
+import { ANALYST_ROLE } from './applications/validate';
 import siteRaw from '../data/site.yml?raw';
 
 const text = z.string().optional().transform((v) => v?.trim() || undefined);
@@ -33,6 +34,15 @@ export const programSchema = z.object({
   curriculum: z.array(z.object({ when: z.string().min(1), title: z.string().min(1), description: z.string().min(1) })).default([]),
   criteria: z.array(z.string().min(1)).default([]),
   faq: z.array(z.object({ question: z.string().min(1), answer: z.string().min(1) })).default([]),
+  // Roles recruited alongside the Analyst Program, through the same form.
+  // Applicants choose one in the "Role" dropdown; each is listed under
+  // "Other openings" on the program page.
+  otherRoles: z.array(z.object({
+    title: z.string().min(1),
+    openings: z.number().int().min(1).default(1),
+    description: z.string().min(1),
+    lookingFor: text,
+  })).default([]),
   allowedEmailDomains: z.array(z.string().min(3)).default(['ualberta.ca']),
   retentionDays: z.number().int().min(30).max(730).default(180),
 }).refine((p) => p.opens < p.closes, { message: 'Applications must open before they close.', path: ['closes'] });
@@ -68,6 +78,15 @@ export const siteSettingsSchema = z.object({
 });
 
 export const PROGRAM = programSchema.parse(parse(programRaw));
+
+// ── Roles on the application form ──
+// The Analyst Program is always the first option; the other roles come
+// from Site settings > Analyst Program > Other openings.
+export { ANALYST_ROLE };
+export const roleSlug = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export function roleOptions(p = PROGRAM): string[] {
+  return [ANALYST_ROLE, ...p.otherRoles.map((r) => r.title).filter((t) => t !== ANALYST_ROLE)];
+}
 export const SITE_SETTINGS = siteSettingsSchema.parse(parse(siteRaw));
 
 /**

@@ -3,7 +3,7 @@
 // Site settings > Analyst Program in the CMS (src/data/program.yml).
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import KeyDates from '../../components/program/KeyDates.astro';
-import { PROGRAM as p, programPhase } from '../../lib/settings';
+import { PROGRAM as p, programPhase, roleSlug } from '../../lib/settings';
 import { SECTORS } from '../../lib/taxonomy';
 
 const phase = programPhase();
@@ -70,6 +70,26 @@ const phase = programPhase();
     <section class="mt-16" aria-labelledby="crit-h">
       <h2 id="crit-h" class="text-3xl">What we look for</h2>
       <ul class="mt-4 max-w-[60ch] list-disc space-y-2 pl-5">{p.criteria.map((c) => <li>{c}</li>)}</ul>
+    </section>
+  )}
+
+  {p.otherRoles.length > 0 && (
+    <section class="mt-16" aria-labelledby="roles-h">
+      <h2 id="roles-h" class="text-3xl">Other openings</h2>
+      <div class="mt-6 grid gap-6 md:grid-cols-2">
+        {p.otherRoles.map((r) => (
+          <article class="tile flex flex-col p-6">
+            <p class="label">{r.openings} {r.openings === 1 ? 'opening' : 'openings'}</p>
+            <h3 class="mt-1 text-2xl">{r.title}</h3>
+            <p class="mt-3 text-ink-2">{r.description}</p>
+            {r.lookingFor && <p class="mt-3 text-sm text-ink-2"><span class="font-medium text-ink">What we look for:</span> {r.lookingFor}</p>}
+            <p class="mt-auto pt-5">
+              <a href={`/program/apply?role=${roleSlug(r.title)}`} class="text-sm font-medium">{phase === 'open' ? 'Apply' : 'Application details'} <span aria-hidden="true">→</span></a>
+            </p>
+          </article>
+        ))}
+      </div>
+      <p class="mt-4 text-sm text-ink-2">These roles use the same application form and dates as the Analyst Program. Choose the role at the top of the form.</p>
     </section>
   )}
 
