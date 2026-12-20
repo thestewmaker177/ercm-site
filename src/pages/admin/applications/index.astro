@@ -2,12 +2,12 @@
 // /admin/applications: private list of Analyst Program applications.
 export const prerender = false;
 import ReviewLayout from '../../../layouts/ReviewLayout.astro';
-import { reviewer, setPrivate } from '../../../lib/server/review';
+import { reviewer, setPrivate, signIn } from '../../../lib/server/review';
 import { listApplications, cohorts, answersOf } from '../../../lib/applications/store';
 import { PROGRAM, fmtWhen } from '../../../lib/settings';
 
 const r = await reviewer(Astro);
-if (!r) return Astro.redirect('/oauth/admin', 302);
+if (!r) return signIn(Astro.request);
 setPrivate(Astro);
 
 const all = await cohorts(r.db);

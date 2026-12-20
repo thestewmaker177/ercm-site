@@ -5,6 +5,8 @@
 import { env } from 'cloudflare:workers';
 
 export const STATE_COOKIE = 'ercm_oauth_state';
+/** Reviewer sign-in started from the editor's Applications view (?next=cms) returns there. */
+export const NEXT_COOKIE = 'ercm_review_next';
 export const ALLOWED_SCOPES = new Set(['public_repo', 'repo']);
 
 export function secrets() {

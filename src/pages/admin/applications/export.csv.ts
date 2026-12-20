@@ -1,7 +1,7 @@
 // GET /admin/applications/export.csv?cohort=...: all applications in a
 // cohort as CSV (no files), for scoring in a spreadsheet. Reviewers only.
 import type { APIRoute } from 'astro';
-import { reviewer, PRIVATE_HEADERS } from '../../../lib/server/review';
+import { reviewer, PRIVATE_HEADERS, signIn } from '../../../lib/server/review';
 import { listApplications, answersOf, type ApplicationRow } from '../../../lib/applications/store';
 import type { Answers } from '../../../lib/applications/validate';
 
@@ -48,7 +48,7 @@ const cell = (v: unknown) => {
 
 export const GET: APIRoute = async (ctx) => {
   const r = await reviewer(ctx);
-  if (!r) return ctx.redirect('/oauth/admin', 302);
+  if (!r) return signIn(ctx.request);
   const cohort = ctx.url.searchParams.get('cohort') ?? '';
   const rows = await listApplications(r.db, cohort);
   const csv = [

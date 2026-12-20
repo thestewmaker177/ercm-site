@@ -3,14 +3,14 @@
 // per-session token, so it can't be triggered from another site.
 export const prerender = false;
 import ReviewLayout from '../../../layouts/ReviewLayout.astro';
-import { reviewer, setPrivate } from '../../../lib/server/review';
+import { reviewer, setPrivate, signIn } from '../../../lib/server/review';
 import { actionToken } from '../../../lib/server/session';
 import { getApplication, deleteApplication, answersOf, listFiles } from '../../../lib/applications/store';
 import { ESSAYS, FILES, SCALE } from '../../../lib/applications/validate';
 import { fmtWhen } from '../../../lib/settings';
 
 const r = await reviewer(Astro);
-if (!r) return Astro.redirect('/oauth/admin', 302);
+if (!r) return signIn(Astro.request);
 setPrivate(Astro);
 
 const id = Astro.params.id!;

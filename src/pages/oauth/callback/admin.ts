@@ -3,7 +3,7 @@
 // reviewer allowlist, then sets a signed session cookie. The GitHub
 // token is used once here and never stored.
 import type { APIRoute } from 'astro';
-import { STATE_COOKIE, readCookie, secrets } from '../../../lib/server/oauth';
+import { NEXT_COOKIE, STATE_COOKIE, readCookie, secrets } from '../../../lib/server/oauth';
 import { createSession, isReviewer, sessionCookie } from '../../../lib/server/session';
 
 export const prerender = false;
@@ -51,7 +51,9 @@ export const GET: APIRoute = async ({ url, request }) => {
     return page(403, 'Not a reviewer', `The GitHub account <strong>${(login ?? 'unknown').replace(/[<>&"]/g, '')}</strong> isn't on UACMS's list of application reviewers. Ask the site admin to add it.`);
   }
 
-  const headers = new Headers({ Location: '/admin/applications', 'Cache-Control': 'no-store' });
+  const toCms = readCookie(request.headers.get('cookie'), NEXT_COOKIE) === 'cms';
+  const headers = new Headers({ Location: toCms ? '/admin?view=applications' : '/admin/applications', 'Cache-Control': 'no-store' });
+  headers.append('Set-Cookie', `${NEXT_COOKIE}=; Path=/oauth; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
   headers.append('Set-Cookie', sessionCookie(await createSession(login, clientSecret)));
   headers.append('Set-Cookie', `${STATE_COOKIE}=; Path=/oauth; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
   return new Response(null, { status: 302, headers });

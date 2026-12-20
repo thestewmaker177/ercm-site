@@ -18,6 +18,17 @@ import { CANONICAL_SCRIPT } from '../lib/canonical';
     <meta name="robots" content="noindex, nofollow" />
     <title>{SITE.shortName} admin</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style is:inline>
+      /* Applications view: shown in place of the collection list, sidebar kept. */
+      #uacms-apps-panel { display: none; }
+      body.uacms-apps #uacms-apps-panel { display: block; }
+      body.uacms-apps aside ~ main:not(#uacms-apps-panel) { display: none !important; }
+      #uacms-apps-panel .uacms-card { background: #fff; border-radius: 5px; box-shadow: 0 2px 6px 0 rgba(68, 74, 87, 0.05), 0 1px 3px 0 rgba(68, 74, 87, 0.1); overflow: hidden; }
+      #uacms-apps-panel iframe { display: block; width: 100%; height: calc(100vh - 140px); min-height: 480px; border: 0; }
+      #uacms-apps-panel .uacms-bar { display: flex; justify-content: flex-end; gap: 16px; padding: 8px 14px; font-size: 13px; border-bottom: 1px solid #eff0f4; }
+      #uacms-apps-panel .uacms-bar a { color: #3a69c7; text-decoration: none; }
+      li.uacms-apps-item { margin-top: 6px; padding-top: 6px; border-top: 1px solid #eff0f4; }
+    </style>
   </head>
   <body>
     <noscript>The {SITE.shortName} editor needs JavaScript. The public site does not.</noscript>
@@ -31,6 +42,97 @@ import { CANONICAL_SCRIPT } from '../lib/canonical';
     <script is:inline define:vars={{ config: CMS_CONFIG }}>
       config.backend.base_url = window.location.origin;
       window.CMS.init({ config });
+    </script>
+    <script is:inline>
+      // "Applications" in the editor sidebar. Decap has no API for extra
+      // sidebar entries, so this adds one beside the collections and, when
+      // clicked, shows the private reviewer list (/admin/applications) in
+      // place of the entry list. The reviewer list keeps its own sign-in.
+      (function () {
+        var SRC = '/admin/applications';
+        var ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path style="fill:none" d="M4 13h4l1.5 2.5h5L16 13h4"/><path style="fill:none" d="M5.5 5h13L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5z"/></svg>';
+        var open = new URLSearchParams(location.search).get('view') === 'applications';
+        var stashed = null; // the collection link whose highlight we borrowed
+
+        function setUrl(on) {
+          var u = new URL(location.href);
+          if (on) u.searchParams.set('view', 'applications'); else u.searchParams.delete('view');
+          history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+        }
+
+        function apply() {
+          document.body.classList.toggle('uacms-apps', open);
+          var mine = document.querySelector('a.uacms-apps-link');
+          if (!mine) return;
+          if (open) {
+            var cur = document.querySelector('aside a.sidebar-active:not(.uacms-apps-link)');
+            if (cur) { cur.classList.remove('sidebar-active'); stashed = cur; }
+            mine.classList.add('sidebar-active');
+            mine.setAttribute('aria-current', 'page');
+            var panel = document.getElementById('uacms-apps-panel');
+            var frame = panel && panel.querySelector('iframe');
+            if (frame && !frame.getAttribute('src')) frame.setAttribute('src', SRC);
+          } else {
+            mine.classList.remove('sidebar-active');
+            mine.removeAttribute('aria-current');
+            if (stashed && stashed.isConnected && !document.querySelector('aside a.sidebar-active')) stashed.classList.add('sidebar-active');
+            stashed = null;
+          }
+        }
+
+        function close() { if (!open) return; open = false; setUrl(false); apply(); }
+
+        function ensure() {
+          var aside = null;
+          var any = document.querySelector('aside a[href^="#/collections/"]');
+          if (any) aside = any.closest('aside');
+          if (!aside) return;
+          var list = any.closest('ul');
+          if (list && !list.querySelector('li.uacms-apps-item')) {
+            var li = document.createElement('li');
+            li.className = 'uacms-apps-item';
+            var a = any.cloneNode(true); // keeps Decap's sidebar link and icon styling
+            a.className = any.className.replace(/\bsidebar-active\b/g, '').trim() + ' uacms-apps-link';
+            a.removeAttribute('data-testid');
+            a.removeAttribute('aria-current');
+            a.setAttribute('href', '?view=applications');
+            var icon = a.querySelector('span');
+            while (a.firstChild) a.removeChild(a.firstChild);
+            if (icon) { icon.innerHTML = ICON; a.appendChild(icon); } else a.insertAdjacentHTML('beforeend', ICON);
+            a.appendChild(document.createTextNode('Applications'));
+            a.addEventListener('click', function (e) {
+              e.preventDefault();
+              open = true; setUrl(true); apply();
+            });
+            li.appendChild(a);
+            list.appendChild(li);
+          }
+          var main = aside.parentElement.querySelector(':scope > main:not(#uacms-apps-panel)');
+          if (main && !document.getElementById('uacms-apps-panel')) {
+            var panel = document.createElement('main');
+            panel.id = 'uacms-apps-panel';
+            panel.className = main.className; // same left offset as the entry list
+            panel.innerHTML = '<div class="uacms-card"><div class="uacms-bar"><a href="' + SRC + '" target="_blank" rel="noopener">Open in new tab</a></div><iframe title="Applications"></iframe></div>';
+            main.insertAdjacentElement('afterend', panel);
+          }
+          apply();
+        }
+
+        // Any other editor link (a collection, Contents, Media) leaves the view.
+        document.addEventListener('click', function (e) {
+          var a = e.target.closest && e.target.closest('a[href^="#/"]');
+          if (a && !a.closest('#uacms-apps-panel')) close();
+        }, true);
+        // Decap redirects /admin to its first collection on load; route
+        // changes after the sidebar exists (search, back button) leave the view.
+        window.addEventListener('hashchange', function (e) {
+          var from = new URL(e.oldURL).hash;
+          if (from.length > 2 && document.querySelector('a.uacms-apps-link')) close();
+        });
+
+        new MutationObserver(ensure).observe(document.body, { childList: true, subtree: true });
+        ensure();
+      })();
     </script>
   </body>
 </html>
