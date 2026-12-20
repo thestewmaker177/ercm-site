@@ -112,6 +112,8 @@ The program's **phase** (`tba`, `upcoming`, `open`, `review`, `decided`) comes f
 
 Alternative without the paid plan: Resend's free plan (100 a day, 3,000 a month). Verify `uacms.ca` in Resend, add its DNS records in Cloudflare, and add the secret `RESEND_API_KEY`. If you also remove the `send_email` binding from `wrangler.jsonc`, the code uses Resend.
 
+To check sending, open `/admin/applications`, expand **Send a test email** at the bottom, and send the confirmation email (sample details) to any address.
+
 Until sending works, applications still go through: applicants see their reference on screen and the reviewer page shows why no email went out. A failed send never loses an application.
 
 - The form at `/program/apply` works without JavaScript. The server checks the dates, the origin, a hidden spam field, a rate limit (5 per hour per connection) and every field (`src/lib/applications/validate.ts`).
