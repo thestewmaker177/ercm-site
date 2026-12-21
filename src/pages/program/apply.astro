@@ -263,7 +263,6 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
         ] as const).map(([k, q]) => (
           <fieldset aria-describedby={described(k)}>
             <legend class="font-medium">{q}</legend>
-            <p class="text-sm text-ink-2">1 is none, 5 is extensive.</p>
             <div class:list={['mt-2 grid grid-cols-5 overflow-hidden rounded-sm border', errors[k] ? 'border-neg' : 'border-rule']}>
               {SCALE.map((o) => (
                 <label class="relative flex cursor-pointer flex-col items-center gap-0.5 border-l border-rule bg-surface px-1 py-2.5 text-center first:border-l-0 hover:bg-ground has-[:checked]:bg-ink has-[:checked]:text-ground has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-4 has-[:focus-visible]:outline-gold">
@@ -319,8 +318,8 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
           )}
           <div id={`${q.key}-block`} class:list={[q.key === 'pitch' && quant && 'hidden']}>
             <label for={q.key} class="font-medium"><span id={`${q.key}-q`}>{q.key === 'pitch' ? pitchQuestion(pitchAbout(role)) : q.label}</span>{!q.required && <span class="font-normal text-ink-2"> (optional)</span>}</label>
-            <p id={`${q.key}-hint`} class="text-sm text-ink-2">{q.hint ? `${q.hint} ` : ''}Up to {LIMITS[q.key].toLocaleString()} characters.</p>
-            <textarea id={q.key} name={q.key} rows={q.rows} required={q.required} maxlength={LIMITS[q.key]} class={fieldCls(q.key)} aria-invalid={!!errors[q.key]} aria-describedby={described(q.key, `${q.key}-hint`)}>{values[q.key]}</textarea>
+            {!q.bare && <p id={`${q.key}-hint`} class="text-sm text-ink-2">{q.hint ? `${q.hint} ` : ''}Up to {LIMITS[q.key].toLocaleString()} characters.</p>}
+            <textarea id={q.key} name={q.key} rows={q.rows} required={q.required} maxlength={LIMITS[q.key]} class={fieldCls(q.key)} aria-invalid={!!errors[q.key]} aria-describedby={described(q.key, q.bare ? undefined : `${q.key}-hint`)}>{values[q.key]}</textarea>
             <FieldError name={q.key} msg={errors[q.key]} />
           </div>
           </Fragment>
