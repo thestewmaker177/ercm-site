@@ -6,13 +6,23 @@
 export const QUANT_ROLE = 'Quantitative Research Analyst';
 export const ECON_ROLE = 'Economic Research Analyst';
 
-/** Quant applicants skip the sector ranking and share projects instead of a pitch. */
+/** Quant applicants skip the sector ranking, share projects instead of a pitch, and are asked about backtesting instead of the market outlook. */
 export const isQuant = (role: string) => role === QUANT_ROLE;
 
-export type PitchAbout = 'company' | 'sector';
-export const pitchAbout = (role: string): PitchAbout => (role === ECON_ROLE ? 'sector' : 'company');
-export const pitchQuestion = (about: PitchAbout) =>
-  `Tell us about a ${about} you have been watching. Why do you think it is a buy, hold, sell or short?`;
+/** Is this written question asked for this role? */
+export const asksFor = (role: string, key: string) =>
+  key === 'backtest' ? isQuant(role) : key === 'pitch' || key === 'outlook' ? !isQuant(role) : true;
+
+// Saved with each answer, so reviewers see the question that person was
+// asked. 'sector' is the economic wording used for a few hours on Dec 21, 2026.
+const PITCH = {
+  company: 'Tell us about a company you have been watching. Why do you think it is a buy, hold, sell or short?',
+  sector: 'Tell us about a sector you have been watching. Why do you think it is a buy, hold, sell or short?',
+  sector12m: 'Tell us about a sector you have been watching. How do you think it will perform over the next 12 months?',
+} as const;
+export type PitchAbout = keyof typeof PITCH;
+export const pitchAbout = (role: string): PitchAbout => (role === ECON_ROLE ? 'sector12m' : 'company');
+export const pitchQuestion = (about: PitchAbout) => PITCH[about];
 
 /** Project files (quant). */
 export const PROJECTS = {

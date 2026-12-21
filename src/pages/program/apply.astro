@@ -15,7 +15,7 @@ import FieldError from '../../components/program/FieldError.astro';
 import { PROGRAM as p, SITE_SETTINGS as site, programPhase, purgeAfter, fmtDateOnly, roleOptions, roleFromSlug } from '../../lib/settings';
 import { SECTORS } from '../../lib/taxonomy';
 import { validateApplication, LIMITS, YEARS, MONTHS, SCALE, HOURS, ESSAYS, FILES, gradYears, type Errors } from '../../lib/applications/validate';
-import { isQuant, pitchAbout, pitchQuestion, PROJECTS } from '../../lib/applications/roles';
+import { isQuant, asksFor, pitchAbout, pitchQuestion, PROJECTS } from '../../lib/applications/roles';
 import { saveApplication, allowSubmission, hashIp, setConfirmation } from '../../lib/applications/store';
 import { sendConfirmation, type SendEmailBinding } from '../../lib/applications/email';
 import { SITE } from '../../../site.config.mjs';
@@ -316,7 +316,8 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
               <FieldError name="projectLink" msg={errors.projectLink} />
             </div>
           )}
-          <div id={`${q.key}-block`} class:list={[q.key === 'pitch' && quant && 'hidden']}>
+          <div id={`${q.key}-block`} data-essay={q.key} class:list={[!asksFor(role, q.key) && 'hidden']}>
+            {q.key === 'backtest' && <noscript><style is:inline>#backtest-block{display:block!important}</style><p class="text-sm text-ink-2">For Quantitative Research Analyst applicants, instead of the question above.</p></noscript>}
             <label for={q.key} class="font-medium"><span id={`${q.key}-q`}>{q.key === 'pitch' ? pitchQuestion(pitchAbout(role)) : q.label}</span>{!q.required && <span class="font-normal text-ink-2"> (optional)</span>}</label>
             {!q.bare && <p id={`${q.key}-hint`} class="text-sm text-ink-2">{q.hint ? `${q.hint} ` : ''}Up to {LIMITS[q.key].toLocaleString()} characters.</p>}
             <textarea id={q.key} name={q.key} rows={q.rows} required={q.required} maxlength={LIMITS[q.key]} class={fieldCls(q.key)} aria-invalid={!!errors[q.key]} aria-describedby={described(q.key, q.bare ? undefined : `${q.key}-hint`)}>{values[q.key]}</textarea>
@@ -343,7 +344,7 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
 </BaseLayout>
 
 <script>
-  import { isQuant, pitchAbout, pitchQuestion, PROJECTS, extensionOf } from '../../lib/applications/roles';
+  import { isQuant, asksFor, pitchAbout, pitchQuestion, PROJECTS, extensionOf } from '../../lib/applications/roles';
 
   // Role dropdown: show the chosen role's description and questions.
   // Hidden questions are disabled, so they are not sent.
@@ -354,8 +355,11 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
       const quant = isQuant(roleSel.value);
       const sectors = document.getElementById('sectors') as HTMLFieldSetElement;
       sectors.classList.toggle('hidden', quant); sectors.disabled = quant;
-      document.getElementById('pitch-block')!.classList.toggle('hidden', quant);
-      (document.getElementById('pitch') as HTMLTextAreaElement).disabled = quant;
+      document.querySelectorAll<HTMLElement>('[data-essay]').forEach((el) => {
+        const asked = asksFor(roleSel.value, el.dataset.essay!);
+        el.classList.toggle('hidden', !asked);
+        el.querySelector('textarea')!.disabled = !asked;
+      });
       document.getElementById('projects-block')!.classList.toggle('hidden', !quant);
       for (const id of ['projects', 'projectLink']) (document.getElementById(id) as HTMLInputElement).disabled = !quant;
       document.getElementById('pitch-q')!.textContent = pitchQuestion(pitchAbout(roleSel.value));

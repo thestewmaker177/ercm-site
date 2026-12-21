@@ -112,7 +112,7 @@ describe('validateApplication', () => {
     for (const role of [ANALYST_ROLE, 'Economic Research Analyst']) {
       const full = await validateApplication(form({ role }), opts);
       expect(full.ok && full.value.answers.sectorRanking).toHaveLength(SECTOR_LIST.length);
-      expect(full.ok && full.value.answers.pitchAbout).toBe(role === ANALYST_ROLE ? 'company' : 'sector');
+      expect(full.ok && full.value.answers.pitchAbout).toBe(role === ANALYST_ROLE ? 'company' : 'sector12m');
       const blank = await validateApplication(form({ role, ...noRanks, pitch: '' }), opts);
       expect(!blank.ok && Object.keys(blank.errors).sort()).toEqual(['pitch', 'rank']);
       const extra = form({ role, projectLink: 'nonsense' }); extra.append('projects', new File(['x'], 'a.exe'));
@@ -121,7 +121,7 @@ describe('validateApplication', () => {
   });
 
   it('takes projects instead of the ranking and pitch for quant', async () => {
-    const f = form({ role: QUANT, ...noRanks, pitch: null, projectLink: 'github.com/someone' });
+    const f = form({ role: QUANT, backtest: 'Walk-forward, with costs.', ...noRanks, pitch: null, projectLink: 'github.com/someone' });
     f.append('projects', new File(['print(1)'], 'back test (v2).py')); f.append('projects', new File(['{}'], 'n.ipynb'));
     const r = await validateApplication(f, opts);
     expect(r.ok).toBe(true);
@@ -130,19 +130,28 @@ describe('validateApplication', () => {
     expect(r.value.answers.projectLink).toBe('https://github.com/someone');
     expect(r.value.files.project1?.name).toBe('back test _v2_.py');
     expect(Object.keys(r.value.files).sort()).toEqual(['coverLetter', 'project1', 'project2', 'resume']);
-    expect((await validateApplication(form({ role: QUANT, ...noRanks, pitch: null }), opts)).ok).toBe(true); // all optional
+    expect((await validateApplication(form({ role: QUANT, backtest: 'Walk-forward, with costs.', ...noRanks, pitch: null }), opts)).ok).toBe(true); // all optional
+  });
+
+  it('asks quant about backtesting instead of the outlook', async () => {
+    const r = await validateApplication(form({ role: QUANT, ...noRanks, pitch: null, outlook: null, backtest: 'Walk-forward.' }), opts);
+    expect(r.ok && r.value.answers.backtest).toBe('Walk-forward.');
+    const blank = await validateApplication(form({ role: QUANT, ...noRanks, pitch: null, outlook: null }), opts);
+    expect(!blank.ok && Object.keys(blank.errors)).toEqual(['backtest']);
+    const econ = await validateApplication(form({ role: 'Economic Research Analyst', outlook: '' }), opts);
+    expect(!econ.ok && Object.keys(econ.errors)).toEqual(['outlook']);
   });
 
   it('checks project files and links', async () => {
     const withFiles = async (...files: File[]) => {
-      const f = form({ role: QUANT }); files.forEach((x) => f.append('projects', x));
+      const f = form({ role: QUANT, backtest: 'Walk-forward, with costs.' }); files.forEach((x) => f.append('projects', x));
       const r = await validateApplication(f, opts); return r.ok ? undefined : r.errors.projects;
     };
     expect(await withFiles(new File(['x'], 'a.exe'))).toMatch(/accepted/);
     expect(await withFiles(new File([new Uint8Array(1_500_001)], 'a.zip'))).toMatch(/1\.5 MB/);
     expect(await withFiles(...[1, 2, 3, 4].map((n) => new File(['x'], `${n}.py`)))).toMatch(/up to 3/);
     for (const bad of ['javascript:alert(1)', 'data:text/html,x', 'my github', 'nodots', 'https://a:b@x.com']) {
-      const r = await validateApplication(form({ role: QUANT, projectLink: bad }), opts);
+      const r = await validateApplication(form({ role: QUANT, backtest: 'Walk-forward, with costs.', projectLink: bad }), opts);
       expect(!r.ok && r.errors.projectLink, bad).toBeTruthy();
     }
   });
@@ -150,7 +159,7 @@ describe('validateApplication', () => {
   it('accepts the old role names and links as the new roles', async () => {
     expect(roleOptions()).toEqual(ROLES);
     for (const [from, to] of Object.entries(RENAMED_ROLES)) {
-      const r = await validateApplication(form({ role: from }), opts);
+      const r = await validateApplication(form({ role: from, backtest: 'x' }), opts);
       expect(r.ok && r.value.answers.role).toBe(to);
     }
     expect(roleFromSlug('economic-analyst', ROLES)).toBe('Economic Research Analyst');

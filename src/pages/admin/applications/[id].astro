@@ -72,7 +72,8 @@ const mail = a.confirmation === 'sent' ? 'Sent' : a.confirmation === 'not config
   </dl>
 
   <div class="mt-10 max-w-[70ch] space-y-8">
-    {ESSAYS.filter((q) => q.key !== 'pitch' || x.pitch || !isQuant(x.role)).map((q) => (
+    {/* A required question with no answer was not asked of this applicant. */}
+    {ESSAYS.filter((q) => x[q.key] || !q.required).map((q) => (
       <section>
         <h2 class="text-2xl">{q.key === 'pitch' ? pitchQuestion(x.pitchAbout ?? 'company') : q.label}</h2>
         {x[q.key] ? <p class="mt-2 whitespace-pre-line">{x[q.key]}</p> : <p class="mt-2 text-ink-2">Left blank.</p>}

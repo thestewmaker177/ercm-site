@@ -33,6 +33,7 @@ const COLS: [string, (a: ApplicationRow, x: Answers) => unknown][] = [
   ['project_link', (_, x) => x.projectLink],
   ['why_uacms', (_, x) => x.why],
   ['market_outlook_12m', (_, x) => x.outlook],
+  ['backtesting', (_, x) => x.backtest],
   ['anything_else', (_, x) => x.extra],
   ['files', (a) => a.file_kinds],
   ['confirmation_email', (a) => a.confirmation],

@@ -7,7 +7,7 @@
 // Answers are stored as one JSON record, so changing a question later
 // needs no database change.
 
-import { isQuant, pitchAbout, pitchQuestion, PROJECTS, extensionOf, type PitchAbout } from './roles';
+import { isQuant, asksFor, pitchAbout, pitchQuestion, PROJECTS, extensionOf, type PitchAbout } from './roles';
 
 export const LIMITS = {
   short: 120,        // name, faculty, major, minor, position
@@ -15,6 +15,7 @@ export const LIMITS = {
   pitch: 2500,
   why: 2500,
   outlook: 2000,
+  backtest: 2000,
   extra: 1500,
   link: 300,
   fileBytes: 1_500_000, // a D1 row holds up to ~2 MB; each file has its own row
@@ -71,17 +72,19 @@ export interface Answers {
   pitchAbout?: PitchAbout;     // what the pitch question asked about; missing = company
   projectLink?: string;        // quant only, always http(s)
   why: string;
-  outlook: string;
+  outlook?: string;            // not asked for quant
+  backtest?: string;           // quant only
   hours: number;
   extra?: string;
 }
 
-/** Written answers, in form order. */
-export const ESSAYS: { key: 'coursework' | 'pitch' | 'why' | 'outlook' | 'extra'; label: string; hint?: string; bare?: boolean /* no line under the question */; rows: number; required: boolean }[] = [
+/** Written answers, in form order. asksFor() in roles.ts says which roles get each. */
+export const ESSAYS: { key: 'coursework' | 'pitch' | 'why' | 'outlook' | 'backtest' | 'extra'; label: string; hint?: string; bare?: boolean /* no line under the question */; rows: number; required: boolean }[] = [
   { key: 'coursework', label: 'Please list your relevant coursework.', bare: true, rows: 4, required: true },
   { key: 'pitch', label: pitchQuestion('company'), hint: "We're looking at how you think, not whether you pick a winner.", rows: 7, required: true },
   { key: 'why', label: 'Why are you interested, and what will you contribute if admitted to UACMS?', rows: 7, required: true },
   { key: 'outlook', label: 'What is your broad perspective on market performance over the next 12 months?', rows: 6, required: true },
+  { key: 'backtest', label: 'How do you backtest your models?', rows: 6, required: true },
   { key: 'extra', label: 'Is there anything else you would like us to know about you?', rows: 4, required: false },
 ];
 
@@ -209,7 +212,7 @@ export async function validateApplication(
   for (const e of ESSAYS) {
     const v = values[e.key];
     const max = LIMITS[e.key];
-    if (!v) { if (e.required && !(quant && e.key === 'pitch')) errors[e.key] = 'Please answer this question.'; }
+    if (!v) { if (e.required && asksFor(values.role, e.key)) errors[e.key] = 'Please answer this question.'; }
     else if (v.length > max) errors[e.key] = `Keep it under ${max.toLocaleString()} characters (you have ${v.length.toLocaleString()}).`;
   }
 
@@ -256,7 +259,8 @@ export async function validateApplication(
         pitchAbout: values.pitch ? pitchAbout(values.role) : undefined,
         projectLink,
         why: values.why,
-        outlook: values.outlook,
+        outlook: values.outlook || undefined,
+        backtest: quant ? values.backtest : undefined,
         hours: hours!,
         extra: values.extra || undefined,
       },
