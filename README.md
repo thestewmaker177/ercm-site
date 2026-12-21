@@ -116,7 +116,7 @@ To check sending, open `/admin/applications`, expand **Send a test email** at th
 
 Until sending works, applications still go through: applicants see their reference on screen and the reviewer page shows why no email went out. A failed send never loses an application.
 
-- The form at `/program/apply` works without JavaScript. The server checks the dates, the origin, a hidden spam field, a rate limit (5 per hour per connection) and every field (`src/lib/applications/validate.ts`).
+- The form at `/program/apply` works without JavaScript. The server checks the dates, the origin, a hidden spam field, a rate limit (60 per hour per connection) and every field (`src/lib/applications/validate.ts`).
 - Applying again with the same email before the deadline replaces the earlier application.
 - Applications are deleted automatically `retentionDays` after the decision date, by the 4-hourly job.
 

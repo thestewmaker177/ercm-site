@@ -195,8 +195,8 @@ export async function purgeExpired(db: D1Database, today: string): Promise<numbe
   return expired.length;
 }
 
-// ── Rate limit: at most 5 submissions per hour per (hashed) IP ──
-export const RATE_LIMIT = 5;
+// ── Rate limit: at most 60 submissions per hour per (hashed) IP ──
+export const RATE_LIMIT = 60;
 
 export async function hashIp(ip: string, salt: string): Promise<string> {
   const data = new TextEncoder().encode(`${salt}:${ip}`);
