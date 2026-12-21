@@ -1,6 +1,6 @@
 cohort: Winter 2027
 placeholder: false
-opens: 2026-12-21T00:00:00-06:00
+opens: 2026-12-21T07:00:00-06:00
 closes: 2027-01-18T23:59:00-06:00
 decisionsBy: 2027-02-01
 programStart: 2027-02-01
@@ -17,11 +17,11 @@ programSize: 8 to 10 analysts
 analystsPerSector: 1 or 2 analysts
 structureIntro: The program has 8 to 10 analysts in total. Each analyst joins
   one of seven sectors, so a sector has 1 or 2 analysts depending on its size.
-  Two presidents with equal authority lead the program, and each oversees 3 to
-  4 of the sectors. Each analyst takes a company in their sector from first
-  look to finished report over the semester and owns that report through
-  review. As the program grows, the top analysts will have the opportunity to
-  move up into more senior roles.
+  Two presidents with equal authority lead the program, and each oversees 3 to 4
+  of the sectors. Each analyst takes a company in their sector from first look
+  to finished report over the semester and owns that report through review. As
+  the program grows, the top analysts will have the opportunity to move up into
+  more senior roles.
 curriculum:
   - when: Weeks 1-2
     title: Reading a business
@@ -60,8 +60,8 @@ faq:
   - question: How do sectors work?
     answer: You join one of seven sectors as an individual analyst and cover
       companies in that sector for the semester. On the form you rank all seven
-      sectors in order of preference. Each sector has 1 or 2 analysts,
-      and each is overseen by one of the two presidents.
+      sectors in order of preference. Each sector has 1 or 2 analysts, and each
+      is overseen by one of the two presidents.
   - question: Will my report be published?
     answer: Every analyst completes a full report. The strongest reports each term
       are published on this site under the analysts' names and enter our track
@@ -71,22 +71,22 @@ faq:
       on, we recruit once a year, for a year-long class running through the fall
       and winter terms.
   - question: What happens after I apply?
-    answer: You get a confirmation email at your university address. The
-      presidents review every application after the closing date and reply by
-      the decision date shown above.
+    answer: You get a confirmation email at your university address. The presidents
+      review every application after the closing date and reply by the decision
+      date shown above.
 otherRoles:
   - title: Quantitative Research Analyst
     openings: 1
     description: The Quantitative Research Analyst works with the presidents on
-      data-driven research projects, using programming and statistics to
-      study markets.
-    lookingFor: Strong programming and quantitative skills, an interest in
-      markets, and the ability to work independently.
+      data-driven research projects, using programming and statistics to study
+      markets.
+    lookingFor: Strong programming and quantitative skills, an interest in markets,
+      and the ability to work independently.
   - title: Economic Research Analyst
     openings: 1
-    description: The Economic Research Analyst researches and writes on macro and micro
-      trends across Canada and the United States, from rates, inflation and
-      employment to the industries and consumers behind them.
+    description: The Economic Research Analyst researches and writes on macro and
+      micro trends across Canada and the United States, from rates, inflation
+      and employment to the industries and consumers behind them.
     lookingFor: A strong interest in the economy, a grounding in economics or
       finance, and clear, concise writing.
 allowedEmailDomains:
