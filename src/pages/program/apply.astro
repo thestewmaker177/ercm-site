@@ -14,7 +14,8 @@ import KeyDates from '../../components/program/KeyDates.astro';
 import FieldError from '../../components/program/FieldError.astro';
 import { PROGRAM as p, SITE_SETTINGS as site, programPhase, purgeAfter, fmtDateOnly, roleOptions, roleFromSlug } from '../../lib/settings';
 import { SECTORS } from '../../lib/taxonomy';
-import { validateApplication, LIMITS, YEARS, MONTHS, SCALE, HOURS, ESSAYS, FILES, gradYears, type Errors, type FileKind } from '../../lib/applications/validate';
+import { validateApplication, LIMITS, YEARS, MONTHS, SCALE, HOURS, ESSAYS, FILES, gradYears, type Errors } from '../../lib/applications/validate';
+import { isQuant, pitchAbout, pitchQuestion, PROJECTS } from '../../lib/applications/roles';
 import { saveApplication, allowSubmission, hashIp, setConfirmation } from '../../lib/applications/store';
 import { sendConfirmation, type SendEmailBinding } from '../../lib/applications/email';
 import { SITE } from '../../../site.config.mjs';
@@ -85,6 +86,7 @@ const ordinal = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Sevent
 // (the links under "Other openings" on the program page).
 const roleFromLink = roleFromSlug(Astro.url.searchParams.get('role'), roles);
 const role = values.role ?? roleFromLink ?? '';
+const quant = isQuant(role);
 const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.hours) : HOURS.start;
 ---
 <BaseLayout title="Apply" description={`Apply to the UACMS Analyst Program or an open role, ${p.cohort}.`}>
@@ -161,7 +163,7 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
       <fieldset class="mt-12 space-y-6">
         <legend class="font-serif text-2xl">Resume and cover letter</legend>
         <p class="text-sm text-ink-2">Please attach both, as PDFs under 1.5 MB each.{retry && <strong class="font-medium text-ink"> Please attach them again: files cannot be kept between attempts.</strong>}</p>
-        {(Object.keys(FILES) as FileKind[]).map((k) => (
+        {(Object.keys(FILES) as (keyof typeof FILES)[]).map((k) => (
           <div>
             <label for={k} class="font-medium">{FILES[k]}</label>
             <input id={k} name={k} type="file" accept="application/pdf,.pdf" required class="mt-1.5 block w-full text-sm file:mr-4 file:rounded-sm file:border file:border-ink/30 file:bg-surface file:px-3 file:py-2 file:text-ink" aria-invalid={!!errors[k]} aria-describedby={described(k)} />
@@ -236,7 +238,7 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
         </div>
       </fieldset>
 
-      <fieldset id="sectors" class="mt-12" aria-describedby={described('rank', 'rank-hint')}>
+      <fieldset id="sectors" class:list={['mt-12', quant && 'hidden']} disabled={quant} aria-describedby={described('rank', 'rank-hint')}>
         <legend class="font-serif text-2xl">Sectors</legend>
         <p id="rank-hint" class="mt-2 text-sm text-ink-2">Each analyst joins one of seven sectors. Rank all seven in order of preference. Use each sector once.</p>
         <div class="mt-4 space-y-3">
@@ -294,12 +296,34 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
       <fieldset class="mt-12 space-y-6">
         <legend class="font-serif text-2xl">Your answers</legend>
         {ESSAYS.map((q) => (
-          <div>
-            <label for={q.key} class="font-medium">{q.label}{!q.required && <span class="font-normal text-ink-2"> (optional)</span>}</label>
+          <Fragment>
+          {q.key === 'pitch' && (
+            <div id="projects-block" class:list={[!quant && 'hidden']}>
+              <label for="projects" class="font-medium">Share any projects you have worked on.<span class="font-normal text-ink-2"> (optional)</span></label>
+              <p id="projects-hint" class="text-sm text-ink-2">Code, notebooks, models, reports or anything else that shows your work. Up to {PROJECTS.max} files, 1.5 MB each.{retry && <strong class="font-medium text-ink"> Please attach them again.</strong>}</p>
+              <noscript><style is:inline>#projects-block{display:block!important}</style><p class="text-sm text-ink-2">For Quantitative Research Analyst applicants, instead of the sector ranking and the next question.</p></noscript>
+              <div id="projects-drop" class="relative mt-1.5 flex flex-col items-center justify-center gap-1 rounded-sm border border-dashed border-ink/40 bg-surface px-4 py-10 text-center hover:border-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-gold">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="text-ink-2" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <p class="font-medium">Drop files here or <span class="underline decoration-gold underline-offset-4">choose files</span></p>
+                <p class="text-sm text-ink-2">{PROJECTS.names}</p>
+                <input id="projects" name="projects" type="file" multiple accept={PROJECTS.extensions.map((x) => `.${x}`).join(',')} class="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-invalid={!!errors.projects} aria-describedby={described('projects', 'projects-hint projects-note')} />
+              </div>
+              <ul id="projects-list" class="mt-2 space-y-1 text-sm"></ul>
+              <p id="projects-note" class="mt-1 text-sm text-neg" role="status"></p>
+              <FieldError name="projects" msg={errors.projects} />
+              <label for="projectLink" class="mt-6 block font-medium">Project link<span class="font-normal text-ink-2"> (optional)</span></label>
+              <p id="projectLink-hint" class="text-sm text-ink-2">GitHub, a website or anywhere else your work is online.</p>
+              <input id="projectLink" name="projectLink" type="url" inputmode="url" maxlength={LIMITS.link} placeholder="https://github.com/yourname" value={values.projectLink} class={fieldCls('projectLink')} aria-invalid={!!errors.projectLink} aria-describedby={described('projectLink', 'projectLink-hint')} />
+              <FieldError name="projectLink" msg={errors.projectLink} />
+            </div>
+          )}
+          <div id={`${q.key}-block`} class:list={[q.key === 'pitch' && quant && 'hidden']}>
+            <label for={q.key} class="font-medium"><span id={`${q.key}-q`}>{q.key === 'pitch' ? pitchQuestion(pitchAbout(role)) : q.label}</span>{!q.required && <span class="font-normal text-ink-2"> (optional)</span>}</label>
             <p id={`${q.key}-hint`} class="text-sm text-ink-2">{q.hint ? `${q.hint} ` : ''}Up to {LIMITS[q.key].toLocaleString()} characters.</p>
             <textarea id={q.key} name={q.key} rows={q.rows} required={q.required} maxlength={LIMITS[q.key]} class={fieldCls(q.key)} aria-invalid={!!errors[q.key]} aria-describedby={described(q.key, `${q.key}-hint`)}>{values[q.key]}</textarea>
             <FieldError name={q.key} msg={errors[q.key]} />
           </div>
+          </Fragment>
         ))}
       </fieldset>
 
@@ -320,14 +344,55 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
 </BaseLayout>
 
 <script>
-  // Role dropdown: show the chosen role's description.
+  import { isQuant, pitchAbout, pitchQuestion, PROJECTS, extensionOf } from '../../lib/applications/roles';
+
+  // Role dropdown: show the chosen role's description and questions.
+  // Hidden questions are disabled, so they are not sent.
   const roleSel = document.getElementById('role') as HTMLSelectElement | null;
   if (roleSel) {
     const sync = () => {
       document.querySelectorAll<HTMLElement>('.role-info').forEach((el) => el.classList.toggle('hidden', el.dataset.role !== roleSel.value));
+      const quant = isQuant(roleSel.value);
+      const sectors = document.getElementById('sectors') as HTMLFieldSetElement;
+      sectors.classList.toggle('hidden', quant); sectors.disabled = quant;
+      document.getElementById('pitch-block')!.classList.toggle('hidden', quant);
+      (document.getElementById('pitch') as HTMLTextAreaElement).disabled = quant;
+      document.getElementById('projects-block')!.classList.toggle('hidden', !quant);
+      for (const id of ['projects', 'projectLink']) (document.getElementById(id) as HTMLInputElement).disabled = !quant;
+      document.getElementById('pitch-q')!.textContent = pitchQuestion(pitchAbout(roleSel.value));
     };
     roleSel.addEventListener('change', sync);
     sync();
+  }
+
+  // Project drop box: files add up across drops, each can be removed.
+  const proj = document.getElementById('projects') as HTMLInputElement | null;
+  const list = document.getElementById('projects-list');
+  if (proj && list) {
+    let kept: File[] = [];
+    const render = () => {
+      const dt = new DataTransfer(); kept.forEach((f) => dt.items.add(f)); proj.files = dt.files;
+      list.replaceChildren(...kept.map((f, i) => {
+        const li = document.createElement('li'); li.className = 'flex items-center justify-between border border-rule bg-surface px-3 py-2';
+        const n = document.createElement('span'); n.textContent = `${f.name} (${Math.max(1, Math.round(f.size / 1024))} KB)`;
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Remove'; b.className = 'text-ink-2 underline'; b.setAttribute('aria-label', `Remove ${f.name}`);
+        b.onclick = () => { kept.splice(i, 1); render(); proj.focus(); };
+        li.append(n, b); return li;
+      }));
+    };
+    const note = document.getElementById('projects-note')!;
+    proj.addEventListener('change', () => {
+      const problems: string[] = [];
+      for (const f of Array.from(proj.files ?? [])) {
+        if (kept.some((k) => k.name === f.name && k.size === f.size)) continue;
+        if (!(PROJECTS.extensions as readonly string[]).includes(extensionOf(f.name))) problems.push(`"${f.name}" is not an accepted file type.`);
+        else if (f.size > PROJECTS.bytes) problems.push(`"${f.name}" is over 1.5 MB. Try a smaller file or share a link.`);
+        else if (kept.length >= PROJECTS.max) problems.push(`"${f.name}" was not added: the limit is ${PROJECTS.max} files.`);
+        else kept.push(f);
+      }
+      note.textContent = problems.join(' ');
+      render();
+    });
   }
 
   // Show the hours value while dragging. Without JavaScript the slider

@@ -7,6 +7,8 @@
 // Answers are stored as one JSON record, so changing a question later
 // needs no database change.
 
+import { isQuant, pitchAbout, pitchQuestion, PROJECTS, extensionOf, type PitchAbout } from './roles';
+
 export const LIMITS = {
   short: 120,        // name, faculty, major, minor, position
   coursework: 1500,
@@ -14,6 +16,7 @@ export const LIMITS = {
   why: 2500,
   outlook: 2000,
   extra: 1500,
+  link: 300,
   fileBytes: 1_500_000, // a D1 row holds up to ~2 MB; each file has its own row
 } as const;
 
@@ -48,7 +51,9 @@ export const HOURS = { min: 1, max: 20, start: 5 } as const;
 
 export const FILES = { resume: 'Resume', coverLetter: 'Cover letter' } as const;
 
-export type FileKind = keyof typeof FILES;
+/** Project files (quant only) are stored as project1, project2, project3. */
+export type ProjectKind = 'project1' | 'project2' | 'project3';
+export type FileKind = keyof typeof FILES | ProjectKind;
 
 export interface Answers {
   role: string;                // "Equity Research Analyst" or one of the other openings
@@ -58,11 +63,13 @@ export interface Answers {
   year: string;
   graduation: string;          // e.g. "April 2028"
   position?: string;           // current position in UACMS
-  sectorRanking: string[];     // every sector, ranked, first choice first (empty on other-role applications from before Dec 21, 2026)
+  sectorRanking: string[];     // every sector, ranked, first choice first (empty for quant)
   modellingExperience: number; // 1-5
   marketsExperience: number;   // 1-5
   coursework: string;
-  pitch: string;
+  pitch?: string;              // not asked for quant
+  pitchAbout?: PitchAbout;     // what the pitch question asked about; missing = company
+  projectLink?: string;        // quant only, always http(s)
   why: string;
   outlook: string;
   hours: number;
@@ -72,7 +79,7 @@ export interface Answers {
 /** Written answers, in form order. */
 export const ESSAYS: { key: 'coursework' | 'pitch' | 'why' | 'outlook' | 'extra'; label: string; hint?: string; rows: number; required: boolean }[] = [
   { key: 'coursework', label: 'Please list your relevant coursework.', hint: 'Course codes and names are fine, e.g. FIN 201, ACCTG 211.', rows: 4, required: true },
-  { key: 'pitch', label: 'Tell us about a company you have been watching. Why do you think it is a buy, hold, sell or short?', hint: "We're looking at how you think, not whether you pick a winner.", rows: 7, required: true },
+  { key: 'pitch', label: pitchQuestion('company'), hint: "We're looking at how you think, not whether you pick a winner.", rows: 7, required: true },
   { key: 'why', label: 'Why are you interested, and what will you contribute if admitted to UACMS?', rows: 7, required: true },
   { key: 'outlook', label: 'What is your broad perspective on market performance over the next 12 months?', rows: 6, required: true },
   { key: 'extra', label: 'Is there anything else you would like us to know about you?', rows: 4, required: false },
@@ -84,13 +91,13 @@ export interface ApplicationInput {
   email: string;
   fullName: string;
   answers: Answers;
-  files: Record<FileKind, UploadedFile>;
+  files: Partial<Record<FileKind, UploadedFile>>;
 }
 
 type FieldName =
   | 'role' | 'email' | 'fullName' | 'faculty' | 'major' | 'minor' | 'year' | 'gradMonth' | 'gradYear' | 'position'
   | 'rank' | 'modellingExperience' | 'marketsExperience' | 'hours'
-  | (typeof ESSAYS)[number]['key'] | FileKind | 'consent' | 'form';
+  | (typeof ESSAYS)[number]['key'] | keyof typeof FILES | 'projects' | 'projectLink' | 'consent' | 'form';
 export type Errors = Partial<Record<FieldName, string>>;
 
 export interface Validated { ok: true; value: ApplicationInput }
@@ -118,13 +125,36 @@ async function readPdf(file: FormDataEntryValue | null, label: string): Promise<
   return { name: (file.name || `${label.toLowerCase().replace(/\s+/g, '-')}.pdf`).replace(/[^\w.\- ]+/g, '_').slice(0, 100), bytes };
 }
 
+/** Project files: up to 3, by extension and size. Nothing attached is fine. */
+async function readProjects(entries: FormDataEntryValue[]): Promise<UploadedFile[] | string> {
+  const files = entries.filter((f): f is File => typeof f !== 'string' && f.size > 0);
+  if (files.length > PROJECTS.max) return `Attach up to ${PROJECTS.max} project files.`;
+  for (const f of files) {
+    if (!(PROJECTS.extensions as readonly string[]).includes(extensionOf(f.name))) return `"${f.name}" is not an accepted file type. Use ${PROJECTS.names}.`;
+    if (f.size > PROJECTS.bytes) return `"${f.name}" is over 1.5 MB. Attach a smaller file or share a link instead.`;
+  }
+  return Promise.all(files.map(async (f) => {
+    const ext = extensionOf(f.name);
+    const base = f.name.slice(0, -(ext.length + 1)).replace(/[^\w.\- ]+/g, '_').slice(0, 90) || 'project';
+    return { name: `${base}.${ext}`, bytes: new Uint8Array(await f.arrayBuffer()) };
+  }));
+}
+
+/** A web address, with https:// added if it was left off. Undefined if it isn't one. */
+function webLink(s: string): string | undefined {
+  try {
+    const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : `https://${s}`);
+    return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && !u.username && !/\s/.test(s) ? u.href : undefined;
+  } catch { return undefined; }
+}
+
 export async function validateApplication(
   form: FormData,
   opts: { allowedDomains: string[]; sectors: readonly string[]; roles: readonly string[]; now?: Date },
 ): Promise<Validated | Invalid> {
   const g = (k: string) => clean(form.get(k));
   const values: Record<string, string> = {};
-  for (const k of ['role', 'email', 'fullName', 'faculty', 'major', 'minor', 'year', 'gradMonth', 'gradYear', 'position', 'modellingExperience', 'marketsExperience', 'hours', ...ESSAYS.map((e) => e.key)]) {
+  for (const k of ['role', 'email', 'fullName', 'faculty', 'major', 'minor', 'year', 'gradMonth', 'gradYear', 'position', 'modellingExperience', 'marketsExperience', 'hours', 'projectLink', ...ESSAYS.map((e) => e.key)]) {
     values[k] = g(k);
   }
   values.email = values.email.toLowerCase();
@@ -136,6 +166,8 @@ export async function validateApplication(
   if (g('website')) errors.form = 'Your submission could not be accepted.';
 
   if (!opts.roles.includes(values.role)) errors.role = 'Choose the role you are applying for.';
+
+  const quant = isQuant(values.role);
 
   const domain = values.email.split('@')[1] ?? '';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.email = 'Enter a valid email address.';
@@ -159,9 +191,10 @@ export async function validateApplication(
   if (!(MONTHS as readonly string[]).includes(values.gradMonth)) errors.gradMonth = 'Choose your expected graduation month.';
   if (!intIn(values.gradYear, years[0], years.at(-1)!)) errors.gradYear = 'Choose your expected graduation year.';
 
-  // Sector ranking (every role): every sector exactly once.
-  const ranking = opts.sectors.map((_, i) => values[`rank${i + 1}`]);
-  if (ranking.some((r) => !r)) errors.rank = 'Rank every sector.';
+  // Sector ranking (every role but quant): every sector exactly once.
+  const ranking = quant ? [] : opts.sectors.map((_, i) => values[`rank${i + 1}`]);
+  if (quant) { /* not asked */ }
+  else if (ranking.some((r) => !r)) errors.rank = 'Rank every sector.';
   else if (ranking.some((r) => !opts.sectors.includes(r)) || new Set(ranking).size !== opts.sectors.length) {
     errors.rank = 'Use each sector once.';
   }
@@ -176,17 +209,29 @@ export async function validateApplication(
   for (const e of ESSAYS) {
     const v = values[e.key];
     const max = LIMITS[e.key];
-    if (!v) { if (e.required) errors[e.key] = 'Please answer this question.'; }
+    if (!v) { if (e.required && !(quant && e.key === 'pitch')) errors[e.key] = 'Please answer this question.'; }
     else if (v.length > max) errors[e.key] = `Keep it under ${max.toLocaleString()} characters (you have ${v.length.toLocaleString()}).`;
   }
 
   if (form.get('consent') !== 'yes') errors.consent = 'Please confirm you have read how your application is handled.';
 
-  const files = {} as Record<FileKind, UploadedFile>;
-  for (const kind of Object.keys(FILES) as FileKind[]) {
+  const files: ApplicationInput['files'] = {};
+  for (const kind of Object.keys(FILES) as (keyof typeof FILES)[]) {
     const r = await readPdf(form.get(kind), FILES[kind]);
     if (typeof r === 'string') errors[kind] = r;
     else files[kind] = r;
+  }
+
+  let projectLink: string | undefined;
+  if (quant) {
+    const projects = await readProjects(form.getAll('projects'));
+    if (typeof projects === 'string') errors.projects = projects;
+    else projects.forEach((f, i) => { files[`project${i + 1}` as ProjectKind] = f; });
+    if (values.projectLink) {
+      projectLink = webLink(values.projectLink);
+      if (!projectLink) errors.projectLink = 'Enter a full web address, e.g. https://github.com/yourname.';
+      else if (projectLink.length > LIMITS.link) errors.projectLink = `Keep it under ${LIMITS.link} characters.`;
+    }
   }
 
   if (Object.keys(errors).length) return { ok: false, errors, values };
@@ -207,7 +252,9 @@ export async function validateApplication(
         modellingExperience: modelling!,
         marketsExperience: markets!,
         coursework: values.coursework,
-        pitch: values.pitch,
+        pitch: values.pitch || undefined,
+        pitchAbout: values.pitch ? pitchAbout(values.role) : undefined,
+        projectLink,
         why: values.why,
         outlook: values.outlook,
         hours: hours!,

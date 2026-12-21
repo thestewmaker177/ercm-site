@@ -8,7 +8,7 @@
 //                      per applicant per cohort, before the role dropdown)
 //                      are moved here automatically as Equity Research Analyst.
 //                      Rows saved under the old role names are renamed.
-//   application_files  resume and cover letter, one row each, so listing
+//   application_files  resume, cover letter and project files, one row each, so listing
 //                      applications never loads PDFs and no row passes
 //                      D1's ~2 MB limit
 //
@@ -127,6 +127,8 @@ export async function saveApplication(db: D1Database, cohort: string, a: Applica
          updated_at = excluded.updated_at, purge_after = excluded.purge_after, confirmation = NULL`,
     ).bind(id, cohort, a.email, a.fullName, JSON.stringify(a.answers), now, purgeAfter, role),
   ];
+  // A resubmission replaces the whole set of project files, not just some.
+  stmts.push(db.prepare("DELETE FROM application_files WHERE application_id = ? AND kind LIKE 'project%'").bind(id));
   for (const [kind, f] of Object.entries(a.files)) {
     stmts.push(db.prepare(
       `INSERT INTO application_files (application_id, kind, name, size, content) VALUES (?, ?, ?, ?, ?)
@@ -162,7 +164,7 @@ export async function getApplication(db: D1Database, id: string): Promise<Applic
 
 export async function listFiles(db: D1Database, id: string): Promise<FileMeta[]> {
   await ensureSchema(db);
-  return (await db.prepare('SELECT kind, name, size FROM application_files WHERE application_id = ? ORDER BY kind DESC').bind(id).all<FileMeta>()).results;
+  return (await db.prepare('SELECT kind, name, size FROM application_files WHERE application_id = ? ORDER BY CASE kind WHEN \'resume\' THEN \'0\' WHEN \'coverLetter\' THEN \'1\' ELSE kind END').bind(id).all<FileMeta>()).results;
 }
 
 export async function getFile(db: D1Database, id: string, kind: FileKind): Promise<{ name: string; content: ArrayBuffer } | null> {

@@ -376,7 +376,7 @@ DECAP_FILE_COLLECTIONS.push({
           fields: [str('question', 'Question'), text('answer', 'Answer')] },
         { name: 'otherRoles', label: 'Other openings', label_singular: 'Role', widget: 'list', required: false, summary: '{{fields.title}}',
           hint: 'Roles recruited through the same application form. Each one appears in the "Role" dropdown on the form and under "Other openings" on the program page. Applicants who choose one of these skip the sector ranking.',
-          fields: [str('title', 'Role title', { hint: 'e.g. Quantitative Research Analyst' }), int('openings', 'Number of openings', { default: 1 }), text('description', 'Description'), text('lookingFor', 'What we look for (optional)', opt)] } as Field,
+          fields: [str('title', 'Role title', { hint: 'e.g. Quantitative Research Analyst. The Quantitative and Economic titles also set which questions the form asks, so ask before renaming them.' }), int('openings', 'Number of openings', { default: 1 }), text('description', 'Description'), text('lookingFor', 'What we look for (optional)', opt)] } as Field,
         { name: 'allowedEmailDomains', label: 'Allowed email domains', widget: 'list', field: str('domain', 'Domain'), hint: 'Applicants must use an email at one of these, e.g. ualberta.ca.' },
         int('retentionDays', 'Keep applications for (days after decisions)', { default: 180, hint: 'Applications are deleted automatically after this.' }),
       ],

@@ -111,6 +111,7 @@ const fmt = (iso: string) => fmtWhen(new Date(iso)).replace(' Edmonton time', ''
               <td class="px-3 py-3">
                 {a.files.includes('resume') && <a href={`/admin/applications/${a.id}/resume`}>Resume</a>}
                 {a.files.includes('coverLetter') && <a href={`/admin/applications/${a.id}/cover-letter`} class="block">Cover letter</a>}
+                {a.files.filter((f) => f.startsWith('project')).sort().map((f, i) => <a href={`/admin/applications/${a.id}/${f}`} class="block">Project {i + 1}</a>)}
                 {a.files.length === 0 && <span class="text-ink-2">none</span>}
               </td>
               <td class="px-3 py-3 text-xs text-ink-2">{fmt(a.submitted_at)}{a.updated_at !== a.submitted_at && <span class="block">updated {fmt(a.updated_at)}</span>}</td>
