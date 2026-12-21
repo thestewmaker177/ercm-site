@@ -3,9 +3,9 @@
 import { describe, it, expect } from 'vitest';
 
 
-import { validateApplication, LIMITS, ANALYST_ROLE } from '../src/lib/applications/validate';
+import { validateApplication, LIMITS, ANALYST_ROLE, RENAMED_ROLES } from '../src/lib/applications/validate';
 import { createSession, readSession, actionToken } from '../src/lib/server/session';
-import { programPhase, purgeAfter, isAllowedEmail } from '../src/lib/settings';
+import { programPhase, purgeAfter, isAllowedEmail, roleOptions, roleFromSlug } from '../src/lib/settings';
 import { SECTORS as SECTOR_LIST } from '../src/lib/taxonomy';
 
 const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37, 0x0a]); // "%PDF-1.7\n"
@@ -28,7 +28,7 @@ function form(overrides: Record<string, string | File | null> = {}) {
   for (const [k, v] of Object.entries({ ...base, ...overrides })) if (v !== null) f.append(k, v as any);
   return f;
 }
-const ROLES = [ANALYST_ROLE, 'Quantitative Analyst', 'Economic Analyst'];
+const ROLES = [ANALYST_ROLE, 'Quantitative Research Analyst', 'Economic Research Analyst'];
 const opts = { allowedDomains: ['ualberta.ca'], sectors: SECTOR_LIST, roles: ROLES, now: NOW };
 
 describe('validateApplication', () => {
@@ -100,20 +100,31 @@ describe('validateApplication', () => {
     expect(!bogus.ok && bogus.errors.role).toBeTruthy();
   });
 
-  it('stores the role and the sector ranking for the Analyst Program', async () => {
+  it('stores the role and the sector ranking', async () => {
     const r = await validateApplication(form(), opts);
     expect(r.ok && r.value.answers.role).toBe(ANALYST_ROLE);
     expect(r.ok && r.value.answers.sectorRanking).toHaveLength(SECTOR_LIST.length);
   });
 
-  it('skips the sector ranking for the other roles', async () => {
+  it('needs the sector ranking for every role', async () => {
     const blanks = Object.fromEntries(SECTOR_LIST.map((_, i) => [`rank${i + 1}`, null]));
-    const r = await validateApplication(form({ role: 'Quantitative Analyst', ...blanks }), opts);
-    expect(r.ok).toBe(true);
-    expect(r.ok && r.value.answers.role).toBe('Quantitative Analyst');
-    expect(r.ok && r.value.answers.sectorRanking).toEqual([]);
-    const analystBlank = await validateApplication(form({ ...blanks }), opts);
-    expect(!analystBlank.ok && analystBlank.errors.rank).toMatch(/every/);
+    for (const role of ROLES) {
+      const full = await validateApplication(form({ role }), opts);
+      expect(full.ok && full.value.answers.sectorRanking).toHaveLength(SECTOR_LIST.length);
+      const blank = await validateApplication(form({ role, ...blanks }), opts);
+      expect(!blank.ok && blank.errors.rank).toMatch(/every/);
+    }
+  });
+
+  it('accepts the old role names and links as the new roles', async () => {
+    expect(roleOptions()).toEqual(ROLES);
+    for (const [from, to] of Object.entries(RENAMED_ROLES)) {
+      const r = await validateApplication(form({ role: from }), opts);
+      expect(r.ok && r.value.answers.role).toBe(to);
+    }
+    expect(roleFromSlug('economic-analyst', ROLES)).toBe('Economic Research Analyst');
+    expect(roleFromSlug('quantitative-research-analyst', ROLES)).toBe('Quantitative Research Analyst');
+    expect(roleFromSlug(null, ROLES)).toBeUndefined();
   });
 
   it('returns typed values so the form can re-render', async () => {
@@ -124,7 +135,7 @@ describe('validateApplication', () => {
 });
 
 describe('confirmation email', () => {
-  const c = { to: 'test@ualberta.ca', name: 'Test Applicant', id: 'ABC123XYZ', cohort: 'Winter 2027', role: 'Analyst Program', decisionsBy: 'Monday, January 4, 2027', updated: false, replyTo: 'uacms@ualberta.ca', siteUrl: 'https://uacms.ca' };
+  const c = { to: 'test@ualberta.ca', name: 'Test Applicant', id: 'ABC123XYZ', cohort: 'Winter 2027', role: ANALYST_ROLE, decisionsBy: 'Monday, January 4, 2027', updated: false, replyTo: 'uacms@ualberta.ca', siteUrl: 'https://uacms.ca' };
   it('is off until the key is set', async () => {
     const { sendConfirmation } = await import('../src/lib/applications/email');
     let called = false;
@@ -165,11 +176,11 @@ describe('confirmation email', () => {
   it('names the role the applicant chose', async () => {
     const { confirmationMessage } = await import('../src/lib/applications/email');
     const program = confirmationMessage(c);
-    expect(program.subject).toBe('UACMS Analyst Program: application received');
-    expect(program.text).toContain('applying to the UACMS Analyst Program, Winter 2027');
-    const econ = confirmationMessage({ ...c, role: 'Economic Analyst' });
-    expect(econ.subject).toBe('UACMS Economic Analyst: application received');
-    expect(econ.text).toContain('applying for the Economic Analyst role at UACMS, Winter 2027');
+    expect(program.subject).toBe('UACMS Equity Research Analyst: application received');
+    expect(program.text).toContain('applying for the Equity Research Analyst role at UACMS, Winter 2027');
+    const econ = confirmationMessage({ ...c, role: 'Economic Research Analyst' });
+    expect(econ.subject).toBe('UACMS Economic Research Analyst: application received');
+    expect(econ.text).toContain('applying for the Economic Research Analyst role at UACMS, Winter 2027');
   });
   it('escapes names in the HTML version', async () => {
     const { confirmationMessage } = await import('../src/lib/applications/email');

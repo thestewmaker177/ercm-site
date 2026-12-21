@@ -9,14 +9,12 @@
 // Sent from applications@uacms.ca. Replies go to the first person in
 // Site settings > Contact people.
 
-import { ANALYST_ROLE } from './validate';
-
 export interface ConfirmationInput {
   to: string;
   name: string;
   id: string;            // internal application ID; never shown to the applicant
   cohort: string;
-  role: string;          // "Analyst Program" or another opening, e.g. "Quantitative Analyst"
+  role: string;          // e.g. "Equity Research Analyst"
   decisionsBy: string;   // already formatted, e.g. "Monday, January 4, 2027"
   updated: boolean;      // resubmission that replaced an earlier application
   replyTo?: string;
@@ -61,8 +59,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 export function confirmationMessage(c: ConfirmationInput): { subject: string; text: string; html: string } {
   const first = c.name.split(/\s+/)[0] || c.name;
-  const program = c.role === ANALYST_ROLE;
-  const what = program ? `the UACMS Analyst Program, ${c.cohort}` : `the ${c.role} role at UACMS, ${c.cohort}`;
+  const what = `the ${c.role} role at UACMS, ${c.cohort}`;
   const subject = c.updated
     ? `UACMS ${c.role}: your application was updated`
     : `UACMS ${c.role}: application received`;
@@ -71,7 +68,7 @@ export function confirmationMessage(c: ConfirmationInput): { subject: string; te
     '',
     c.updated
       ? `We received your updated application for ${what}. It replaces your earlier one.`
-      : `Thank you for applying ${program ? 'to' : 'for'} ${what}. We received your application.`,
+      : `Thank you for applying for ${what}. We received your application.`,
     '',
     'This email is your confirmation. You do not need to do anything else.',
     '',

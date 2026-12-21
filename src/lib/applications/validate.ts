@@ -18,7 +18,18 @@ export const LIMITS = {
 } as const;
 
 /** The first option in the form's Role dropdown. */
-export const ANALYST_ROLE = 'Analyst Program';
+export const ANALYST_ROLE = 'Equity Research Analyst';
+
+/**
+ * Role names used until Dec 21, 2026, and what each is called now. Lets a
+ * form page opened before the change still submit, keeps old
+ * ?role= links working, and renames saved applications (store.ts).
+ */
+export const RENAMED_ROLES: Record<string, string> = {
+  'Analyst Program': ANALYST_ROLE,
+  'Quantitative Analyst': 'Quantitative Research Analyst',
+  'Economic Analyst': 'Economic Research Analyst',
+};
 
 export const YEARS = ['1st year', '2nd year', '3rd year', '4th year', '5th year or later', 'Graduate student'] as const;
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
@@ -40,14 +51,14 @@ export const FILES = { resume: 'Resume', coverLetter: 'Cover letter' } as const;
 export type FileKind = keyof typeof FILES;
 
 export interface Answers {
-  role: string;                // "Analyst Program" or one of the other openings
+  role: string;                // "Equity Research Analyst" or one of the other openings
   faculty: string;
   major: string;
   minor?: string;
   year: string;
   graduation: string;          // e.g. "April 2028"
   position?: string;           // current position in UACMS
-  sectorRanking: string[];     // every sector, ranked, first choice first (Analyst Program only; empty otherwise)
+  sectorRanking: string[];     // every sector, ranked, first choice first (empty on other-role applications from before Dec 21, 2026)
   modellingExperience: number; // 1-5
   marketsExperience: number;   // 1-5
   coursework: string;
@@ -117,6 +128,7 @@ export async function validateApplication(
     values[k] = g(k);
   }
   values.email = values.email.toLowerCase();
+  values.role = RENAMED_ROLES[values.role] ?? values.role;
   opts.sectors.forEach((_, i) => (values[`rank${i + 1}`] = g(`rank${i + 1}`)));
   const errors: Errors = {};
 
@@ -124,7 +136,6 @@ export async function validateApplication(
   if (g('website')) errors.form = 'Your submission could not be accepted.';
 
   if (!opts.roles.includes(values.role)) errors.role = 'Choose the role you are applying for.';
-  const isAnalyst = values.role === ANALYST_ROLE;
 
   const domain = values.email.split('@')[1] ?? '';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.email = 'Enter a valid email address.';
@@ -148,13 +159,11 @@ export async function validateApplication(
   if (!(MONTHS as readonly string[]).includes(values.gradMonth)) errors.gradMonth = 'Choose your expected graduation month.';
   if (!intIn(values.gradYear, years[0], years.at(-1)!)) errors.gradYear = 'Choose your expected graduation year.';
 
-  // Sector ranking (Analyst Program only): every sector exactly once.
-  const ranking = isAnalyst ? opts.sectors.map((_, i) => values[`rank${i + 1}`]) : [];
-  if (isAnalyst) {
-    if (ranking.some((r) => !r)) errors.rank = 'Rank every sector.';
-    else if (ranking.some((r) => !opts.sectors.includes(r)) || new Set(ranking).size !== opts.sectors.length) {
-      errors.rank = 'Use each sector once.';
-    }
+  // Sector ranking (every role): every sector exactly once.
+  const ranking = opts.sectors.map((_, i) => values[`rank${i + 1}`]);
+  if (ranking.some((r) => !r)) errors.rank = 'Rank every sector.';
+  else if (ranking.some((r) => !opts.sectors.includes(r)) || new Set(ranking).size !== opts.sectors.length) {
+    errors.rank = 'Use each sector once.';
   }
 
   const modelling = intIn(values.modellingExperience, 1, 5);

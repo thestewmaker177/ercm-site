@@ -9,7 +9,7 @@
 import { z } from 'astro/zod';
 import { parse } from 'yaml';
 import programRaw from '../data/program.yml?raw';
-import { ANALYST_ROLE } from './applications/validate';
+import { ANALYST_ROLE, RENAMED_ROLES } from './applications/validate';
 import siteRaw from '../data/site.yml?raw';
 
 const text = z.string().optional().transform((v) => v?.trim() || undefined);
@@ -80,10 +80,15 @@ export const siteSettingsSchema = z.object({
 export const PROGRAM = programSchema.parse(parse(programRaw));
 
 // ── Roles on the application form ──
-// The Analyst Program is always the first option; the other roles come
+// Equity Research Analyst is always the first option; the other roles come
 // from Site settings > Analyst Program > Other openings.
 export { ANALYST_ROLE };
 export const roleSlug = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** The role a ?role= link points to; links with the old names still work. */
+export function roleFromSlug(slug: string | null, roles: string[]): string | undefined {
+  const renamed = Object.entries(RENAMED_ROLES).find(([from]) => roleSlug(from) === slug)?.[1];
+  return roles.find((t) => t === renamed || roleSlug(t) === slug);
+}
 export function roleOptions(p = PROGRAM): string[] {
   return [ANALYST_ROLE, ...p.otherRoles.map((r) => r.title).filter((t) => t !== ANALYST_ROLE)];
 }

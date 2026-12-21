@@ -12,7 +12,7 @@ import { env } from 'cloudflare:workers';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import KeyDates from '../../components/program/KeyDates.astro';
 import FieldError from '../../components/program/FieldError.astro';
-import { PROGRAM as p, SITE_SETTINGS as site, programPhase, purgeAfter, fmtDateOnly, ANALYST_ROLE, roleOptions, roleSlug } from '../../lib/settings';
+import { PROGRAM as p, SITE_SETTINGS as site, programPhase, purgeAfter, fmtDateOnly, ANALYST_ROLE, roleOptions, roleFromSlug } from '../../lib/settings';
 import { SECTORS } from '../../lib/taxonomy';
 import { validateApplication, LIMITS, YEARS, MONTHS, SCALE, HOURS, ESSAYS, FILES, gradYears, type Errors, type FileKind } from '../../lib/applications/validate';
 import { saveApplication, allowSubmission, hashIp, setConfirmation } from '../../lib/applications/store';
@@ -81,11 +81,10 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 const fieldCls = (k: string) => `mt-1.5 w-full rounded-sm border bg-surface px-3 py-2 text-ink ${errors[k as keyof Errors] ? 'border-neg' : 'border-rule focus:border-ink'}`;
 const described = (k: keyof Errors, hint?: string) => [errors[k] ? `${k}-err` : '', hint ?? ''].filter(Boolean).join(' ') || undefined;
 const ordinal = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'];
-// Role: kept after an error, or preselected from ?role=quantitative-analyst
+// Role: kept after an error, or preselected from ?role=quantitative-research-analyst
 // (the links under "Other openings" on the program page).
-const roleFromLink = roles.find((t) => roleSlug(t) === Astro.url.searchParams.get('role'));
+const roleFromLink = roleFromSlug(Astro.url.searchParams.get('role'), roles);
 const role = values.role ?? roleFromLink ?? '';
-const showSectors = !role || role === ANALYST_ROLE;
 const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.hours) : HOURS.start;
 ---
 <BaseLayout title="Apply" description={`Apply to the UACMS Analyst Program or an open role, ${p.cohort}.`}>
@@ -237,9 +236,9 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
         </div>
       </fieldset>
 
-      <fieldset id="sectors" class:list={['mt-12', !showSectors && 'hidden']} disabled={!showSectors} aria-describedby={described('rank', 'rank-hint')}>
+      <fieldset id="sectors" class="mt-12" aria-describedby={described('rank', 'rank-hint')}>
         <legend class="font-serif text-2xl">Sectors</legend>
-        <p id="rank-hint" class="mt-2 text-sm text-ink-2">For Analyst Program applicants only. Each analyst joins one of seven sectors. Rank all seven in order of preference. Use each sector once.</p>
+        <p id="rank-hint" class="mt-2 text-sm text-ink-2">Each analyst joins one of seven sectors. Rank all seven in order of preference. Use each sector once.</p>
         <div class="mt-4 space-y-3">
           {sectors.map((_, i) => (
             <div class="grid items-center gap-2 sm:grid-cols-[9rem_1fr]">
@@ -277,7 +276,7 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
         ))}
         <div>
           <label for="hours" class="font-medium">How many hours a week are you willing to commit in this role?</label>
-          <p id="hours-hint" class="text-sm text-ink-2">The Analyst Program expects {p.hoursPerWeek} a week. Drag to set, from {HOURS.min} to {HOURS.max}.</p>
+          <p id="hours-hint" class="text-sm text-ink-2">The {ANALYST_ROLE} role expects {p.hoursPerWeek} a week. Drag to set, from {HOURS.min} to {HOURS.max}.</p>
           <div class="mt-3 flex items-center gap-4">
             <input id="hours" name="hours" type="range" min={HOURS.min} max={HOURS.max} step="1" value={hoursValue} list="hours-ticks" class="w-full accent-ink" aria-describedby={described('hours', 'hours-hint')} />
             <output id="hours-out" for="hours" class="num w-24 shrink-0 text-right text-lg">{hoursValue} hours</output>
@@ -321,20 +320,11 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
 </BaseLayout>
 
 <script>
-  // Role dropdown: show the chosen role's description, and the sector
-  // ranking only for the Analyst Program. Without JavaScript the sectors
-  // stay visible (marked "Analyst Program applicants only") and the server
-  // ignores them for other roles.
+  // Role dropdown: show the chosen role's description.
   const roleSel = document.getElementById('role') as HTMLSelectElement | null;
-  const sectorsSet = document.getElementById('sectors') as HTMLFieldSetElement | null;
   if (roleSel) {
     const sync = () => {
       document.querySelectorAll<HTMLElement>('.role-info').forEach((el) => el.classList.toggle('hidden', el.dataset.role !== roleSel.value));
-      if (sectorsSet) {
-        const analyst = !roleSel.value || roleSel.value === 'Analyst Program';
-        sectorsSet.classList.toggle('hidden', !analyst);
-        sectorsSet.disabled = !analyst;
-      }
     };
     roleSel.addEventListener('change', sync);
     sync();

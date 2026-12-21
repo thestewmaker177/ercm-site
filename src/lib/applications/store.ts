@@ -6,7 +6,8 @@
 //                      are one JSON record, so changing a question needs
 //                      no database change. Rows from applications_v2 (one
 //                      per applicant per cohort, before the role dropdown)
-//                      are moved here automatically as Analyst Program.
+//                      are moved here automatically as Equity Research Analyst.
+//                      Rows saved under the old role names are renamed.
 //   application_files  resume and cover letter, one row each, so listing
 //                      applications never loads PDFs and no row passes
 //                      D1's ~2 MB limit
@@ -15,7 +16,7 @@
 // it (and its files) after that date. The tables used by the first form
 // (applications, resumes) are still purged by date if they exist.
 
-import { ANALYST_ROLE, type ApplicationInput, type Answers, type FileKind } from './validate';
+import { ANALYST_ROLE, RENAMED_ROLES, type ApplicationInput, type Answers, type FileKind } from './validate';
 
 export interface ApplicationRow {
   id: string;
@@ -39,8 +40,9 @@ export function answersOf(row: ApplicationRow): Answers {
   // ranking as groupRanking.
   x.sectorRanking ??= x.groupRanking ?? [];
   delete x.groupRanking;
-  // Applications saved before the role dropdown were all Analyst Program.
+  // Applications saved before the role dropdown were all for the analyst role.
   x.role ??= ANALYST_ROLE;
+  x.role = RENAMED_ROLES[x.role] ?? x.role;
   return x;
 }
 
@@ -76,6 +78,10 @@ const SCHEMA = [
    SELECT id, cohort, email, COALESCE(json_extract(answers, '$.role'), 'Analyst Program'), full_name, answers, submitted_at, updated_at, purge_after, confirmation
    FROM applications_v2`,
   `DELETE FROM applications_v2`,
+  // Rename roles on saved applications, so resubmitting under the new name
+  // still replaces the earlier application instead of adding a second one.
+  ...Object.entries(RENAMED_ROLES).map(([from, to]) =>
+    `UPDATE OR IGNORE applications_v3 SET role = '${to}', answers = json_set(answers, '$.role', '${to}') WHERE role = '${from}'`),
   `CREATE TABLE IF NOT EXISTS application_files (
     application_id TEXT NOT NULL,
     kind TEXT NOT NULL,
