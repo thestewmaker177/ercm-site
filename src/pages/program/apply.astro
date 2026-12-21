@@ -12,7 +12,7 @@ import { env } from 'cloudflare:workers';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import KeyDates from '../../components/program/KeyDates.astro';
 import FieldError from '../../components/program/FieldError.astro';
-import { PROGRAM as p, SITE_SETTINGS as site, programPhase, purgeAfter, fmtDateOnly, ANALYST_ROLE, roleOptions, roleFromSlug } from '../../lib/settings';
+import { PROGRAM as p, SITE_SETTINGS as site, programPhase, purgeAfter, fmtDateOnly, roleOptions, roleFromSlug } from '../../lib/settings';
 import { SECTORS } from '../../lib/taxonomy';
 import { validateApplication, LIMITS, YEARS, MONTHS, SCALE, HOURS, ESSAYS, FILES, gradYears, type Errors, type FileKind } from '../../lib/applications/validate';
 import { saveApplication, allowSubmission, hashIp, setConfirmation } from '../../lib/applications/store';
@@ -276,7 +276,7 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
         ))}
         <div>
           <label for="hours" class="font-medium">How many hours a week are you willing to commit in this role?</label>
-          <p id="hours-hint" class="text-sm text-ink-2">The {ANALYST_ROLE} role expects {p.hoursPerWeek} a week. Drag to set, from {HOURS.min} to {HOURS.max}.</p>
+          <p id="hours-hint" class="text-sm text-ink-2">Each role expects {p.hoursPerWeek} a week. Drag to set, from {HOURS.min} to {HOURS.max}.</p>
           <div class="mt-3 flex items-center gap-4">
             <input id="hours" name="hours" type="range" min={HOURS.min} max={HOURS.max} step="1" value={hoursValue} list="hours-ticks" class="w-full accent-ink" aria-describedby={described('hours', 'hours-hint')} />
             <output id="hours-out" for="hours" class="num w-24 shrink-0 text-right text-lg">{hoursValue} hours</output>
