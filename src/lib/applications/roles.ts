@@ -6,7 +6,10 @@
 export const QUANT_ROLE = 'Quantitative Research Analyst';
 export const ECON_ROLE = 'Economic Research Analyst';
 
-/** Quant applicants skip the sector ranking, share projects instead of a pitch, and are asked about backtesting instead of the market outlook. */
+/** Only Equity Research Analyst applicants rank the seven sectors. */
+export const ranksSectors = (role: string) => role !== QUANT_ROLE && role !== ECON_ROLE;
+
+/** Quant applicants share projects instead of a pitch, and are asked about backtesting instead of the market outlook. */
 export const isQuant = (role: string) => role === QUANT_ROLE;
 
 /** Is this written question asked for this role? */

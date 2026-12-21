@@ -15,7 +15,7 @@ import FieldError from '../../components/program/FieldError.astro';
 import { PROGRAM as p, SITE_SETTINGS as site, programPhase, purgeAfter, fmtDateOnly, roleOptions, roleFromSlug } from '../../lib/settings';
 import { SECTORS } from '../../lib/taxonomy';
 import { validateApplication, LIMITS, YEARS, MONTHS, SCALE, HOURS, ESSAYS, FILES, gradYears, type Errors } from '../../lib/applications/validate';
-import { isQuant, asksFor, pitchAbout, pitchQuestion, PROJECTS } from '../../lib/applications/roles';
+import { isQuant, ranksSectors, asksFor, pitchAbout, pitchQuestion, PROJECTS } from '../../lib/applications/roles';
 import { saveApplication, allowSubmission, hashIp, setConfirmation } from '../../lib/applications/store';
 import { sendConfirmation, type SendEmailBinding } from '../../lib/applications/email';
 import { SITE } from '../../../site.config.mjs';
@@ -238,8 +238,9 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
         </div>
       </fieldset>
 
-      <fieldset id="sectors" class:list={['mt-12', quant && 'hidden']} disabled={quant} aria-describedby={described('rank', 'rank-hint')}>
+      <fieldset id="sectors" class:list={['mt-12', !ranksSectors(role) && 'hidden']} disabled={!ranksSectors(role)} aria-describedby={described('rank', 'rank-hint')}>
         <legend class="font-serif text-2xl">Sectors</legend>
+        <noscript><p class="mt-2 text-sm text-ink-2">For Equity Research Analyst applicants only.</p></noscript>
         <p id="rank-hint" class="mt-2 text-sm text-ink-2">Each analyst joins one of seven sectors. Rank all seven in order of preference. Use each sector once.</p>
         <div class="mt-4 space-y-3">
           {sectors.map((_, i) => (
@@ -344,7 +345,7 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
 </BaseLayout>
 
 <script>
-  import { isQuant, asksFor, pitchAbout, pitchQuestion, PROJECTS, extensionOf } from '../../lib/applications/roles';
+  import { isQuant, ranksSectors, asksFor, pitchAbout, pitchQuestion, PROJECTS, extensionOf } from '../../lib/applications/roles';
 
   // Role dropdown: show the chosen role's description and questions.
   // Hidden questions are disabled, so they are not sent.
@@ -354,7 +355,8 @@ const hoursValue = values.hours && /^\d+$/.test(values.hours) ? Number(values.ho
       document.querySelectorAll<HTMLElement>('.role-info').forEach((el) => el.classList.toggle('hidden', el.dataset.role !== roleSel.value));
       const quant = isQuant(roleSel.value);
       const sectors = document.getElementById('sectors') as HTMLFieldSetElement;
-      sectors.classList.toggle('hidden', quant); sectors.disabled = quant;
+      const ranks = ranksSectors(roleSel.value);
+      sectors.classList.toggle('hidden', !ranks); sectors.disabled = !ranks;
       document.querySelectorAll<HTMLElement>('[data-essay]').forEach((el) => {
         const asked = asksFor(roleSel.value, el.dataset.essay!);
         el.classList.toggle('hidden', !asked);

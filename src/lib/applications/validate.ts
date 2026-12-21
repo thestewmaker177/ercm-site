@@ -7,7 +7,7 @@
 // Answers are stored as one JSON record, so changing a question later
 // needs no database change.
 
-import { isQuant, asksFor, pitchAbout, pitchQuestion, PROJECTS, extensionOf, type PitchAbout } from './roles';
+import { isQuant, ranksSectors, asksFor, pitchAbout, pitchQuestion, PROJECTS, extensionOf, type PitchAbout } from './roles';
 
 export const LIMITS = {
   short: 120,        // name, faculty, major, minor, position
@@ -64,7 +64,7 @@ export interface Answers {
   year: string;
   graduation: string;          // e.g. "April 2028"
   position?: string;           // current position in UACMS
-  sectorRanking: string[];     // every sector, ranked, first choice first (empty for quant)
+  sectorRanking: string[];     // every sector, ranked, first choice first (equity only; empty otherwise)
   modellingExperience: number; // 1-5
   marketsExperience: number;   // 1-5
   coursework: string;
@@ -194,9 +194,10 @@ export async function validateApplication(
   if (!(MONTHS as readonly string[]).includes(values.gradMonth)) errors.gradMonth = 'Choose your expected graduation month.';
   if (!intIn(values.gradYear, years[0], years.at(-1)!)) errors.gradYear = 'Choose your expected graduation year.';
 
-  // Sector ranking (every role but quant): every sector exactly once.
-  const ranking = quant ? [] : opts.sectors.map((_, i) => values[`rank${i + 1}`]);
-  if (quant) { /* not asked */ }
+  // Sector ranking (equity only): every sector exactly once.
+  const ranks = ranksSectors(values.role);
+  const ranking = !ranks ? [] : opts.sectors.map((_, i) => values[`rank${i + 1}`]);
+  if (!ranks) { /* not asked */ }
   else if (ranking.some((r) => !r)) errors.rank = 'Rank every sector.';
   else if (ranking.some((r) => !opts.sectors.includes(r)) || new Set(ranking).size !== opts.sectors.length) {
     errors.rank = 'Use each sector once.';

@@ -108,13 +108,13 @@ describe('validateApplication', () => {
 
   const noRanks = Object.fromEntries(SECTOR_LIST.map((_, i) => [`rank${i + 1}`, null]));
   const QUANT = 'Quantitative Research Analyst';
-  it('needs the sector ranking and pitch for equity and economic', async () => {
+  it('needs the pitch for equity and economic, and the ranking for equity only', async () => {
     for (const role of [ANALYST_ROLE, 'Economic Research Analyst']) {
       const full = await validateApplication(form({ role }), opts);
-      expect(full.ok && full.value.answers.sectorRanking).toHaveLength(SECTOR_LIST.length);
+      expect(full.ok && full.value.answers.sectorRanking).toHaveLength(role === ANALYST_ROLE ? SECTOR_LIST.length : 0);
       expect(full.ok && full.value.answers.pitchAbout).toBe(role === ANALYST_ROLE ? 'company' : 'sector12m');
       const blank = await validateApplication(form({ role, ...noRanks, pitch: '' }), opts);
-      expect(!blank.ok && Object.keys(blank.errors).sort()).toEqual(['pitch', 'rank']);
+      expect(!blank.ok && Object.keys(blank.errors).sort()).toEqual(role === ANALYST_ROLE ? ['pitch', 'rank'] : ['pitch']);
       const extra = form({ role, projectLink: 'nonsense' }); extra.append('projects', new File(['x'], 'a.exe'));
       expect((await validateApplication(extra, opts)).ok).toBe(true); // not asked, so ignored
     }
