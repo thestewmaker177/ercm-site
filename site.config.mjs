@@ -34,5 +34,5 @@ export const SITE = {
   // GitHub usernames allowed to read Analyst Program applications at
   // /admin/applications. Reviewers need a free GitHub account but NO
   // access to this repo. Case doesn't matter.
-  applicationReviewers: ['thestewmaker177'],
+  applicationReviewers: ['thestewmaker177', 'mmbullbear'],
 };
